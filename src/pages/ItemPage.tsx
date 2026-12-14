@@ -1,0 +1,140 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { api } from '../lib/api';
+import { useLoad, useSession } from '../lib/session';
+import { actionLabel, fmtDate, fmtDateTime, fmtQty, kindLabel } from '../lib/labels';
+import type { Stock } from '../lib/types';
+import { LocationImage } from '../components/LocationImage';
+import { StockDialogView, type StockDialog } from '../components/StockDialogs';
+import { Badge, Empty, ErrorBox, useAction } from '../components/ui';
+
+export function ItemPage() {
+  const id = Number(useParams().id);
+  const { itemTypes, teams, locations, can } = useSession();
+  const item = useLoad(() => api.item(id), [id]);
+  const stock = useLoad(() => api.stock({ item: id }), [id]);
+  const homes = useLoad(() => api.homes({ item: id }), [id]);
+  const log = useLoad(() => api.movements({ item: id }), [id]);
+  const [dialog, setDialog] = useState<StockDialog | null>(null);
+  const [shownLoc, setShownLoc] = useState<number | null>(null);
+  const act = useAction();
+  const reloadAll = () => { stock.reload(); log.reload(); };
+
+  const it = item.data;
+  if (item.error) return <ErrorBox error={item.error} />;
+  if (!it) return <div className="muted pad">טוען…</div>;
+  const type = itemTypes.find((t) => t.id === it.item_type_id);
+  const moveOnly = type?.quantity_mode === 'move_only';
+  const mayAdjust = can('inventory.adjust') && (!moveOnly || it.can_edit);
+  const total = (stock.data ?? []).reduce((a, s) => a + Number(s.quantity), 0);
+  const imgLocId = shownLoc ?? homes.data?.[0]?.location_id ?? null;
+  const imgLoc = locations.find((l) => l.id === imgLocId);
+  const imgHome = homes.data?.find((h) => h.location_id === imgLocId);
+  const showOn = (s: Stock) => {
+    const target = s.home_location_id ?? s.location_id;
+    setShownLoc(target);
+    document.getElementById('item-image')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  return (
+    <div className="page">
+      <div className="page-head">
+        <div>
+          <h1>{it.name} {!it.active && <span className="muted">(לא פעיל)</span>}</h1>
+          <div className="chips">
+            {type && <Badge>{type.name}{moveOnly ? ' · רק הזזה' : ''}</Badge>}
+            {it.teams.length ? it.teams.map((t) => <Badge key={t}>{teams.find((x) => x.id === t)?.name ?? t}</Badge>) : <Badge>כללי</Badge>}
+            <Badge>סה״כ {fmtQty(total)}</Badge>
+          </div>
+        </div>
+        <div className="actions">
+          {mayAdjust && <button className="primary" onClick={() => setDialog({ kind: 'add', itemId: id, homes: homes.data ?? [] })}>+ הוספה</button>}
+          {it.can_edit && <Link className="button" to={`/item/${id}/edit`}>עריכה</Link>}
+        </div>
+      </div>
+
+      {it.description && <p>{it.description}</p>}
+      <dl className="facts">
+        {it.sku && <><dt>מק״ט</dt><dd>{it.sku}</dd></>}
+        {it.unit_price != null && <><dt>מחיר יחידה</dt><dd>₪{it.unit_price}</dd></>}
+        {it.unit_weight_g != null && <><dt>משקל יחידה</dt><dd>{it.unit_weight_g} ג׳</dd></>}
+        {it.purchase_url && <><dt>קנייה</dt><dd><a href={it.purchase_url} target="_blank" rel="noreferrer">קישור</a></dd></>}
+        {it.cad_url && <><dt>CAD</dt><dd><a href={it.cad_url} target="_blank" rel="noreferrer">קישור</a></dd></>}
+        {it.notes && <><dt>הערות</dt><dd>{it.notes}</dd></>}
+      </dl>
+
+      <h2>איפה זה</h2>
+      <ErrorBox error={stock.error ?? act.error} />
+      {stock.data && stock.data.length === 0 && <Empty>אין מלאי של החלק הזה.</Empty>}
+      <div className="stock-list">
+        {(stock.data ?? []).map((s) => (
+          <div key={s.id} className={'stock-row' + (s.is_away ? ' away' : '') + (s.is_overdue ? ' overdue' : '')}>
+            <div className="stock-main" onClick={() => showOn(s)}>
+              <strong className="qty">{fmtQty(s.quantity)}</strong>
+              <div>
+                <div>
+                  <Link to={`/location/${s.location_id}`} onClick={(e) => e.stopPropagation()}>{s.location_code}</Link> · {s.location_name}
+                  <span className="muted"> ({kindLabel[s.location_kind]})</span>
+                  {' '}<Badge color={s.state_color}>{s.state_name}</Badge>
+                </div>
+                {s.is_away && (
+                  <div className="muted">
+                    שייך ל-{s.home_code} · לא בבית מאז {fmtDate(s.away_since)}
+                    {s.expected_return_at && <> · חוזר עד {fmtDate(s.expected_return_at)}</>}
+                    {s.away_reason && <> · {s.away_reason}</>}
+                    {s.is_overdue && <strong className="bad"> · באיחור</strong>}
+                  </div>
+                )}
+                {!s.home_location_id && <div className="muted">בלי בית קבוע</div>}
+                {s.notes && <div className="note">{s.notes}</div>}
+              </div>
+            </div>
+            <div className="row-actions">
+              {can('inventory.move') && <button onClick={() => setDialog({ kind: 'move', stock: s })}>הזזה</button>}
+              {can('inventory.move') && s.is_away && <button onClick={() => act.run(() => api.returnHome(s.id), reloadAll)} disabled={act.busy}>החזרה ל-{s.home_code}</button>}
+              {can('inventory.adjust') && <button onClick={() => setDialog({ kind: 'state', stock: s })}>מצב</button>}
+              {can('inventory.adjust') && <button onClick={() => setDialog({ kind: 'count', stock: s })}>ספירה</button>}
+              {mayAdjust && <button onClick={() => setDialog({ kind: 'remove', stock: s })}>−</button>}
+              {can('inventory.adjust') && <button onClick={() => setDialog({ kind: 'notes', stock: s })}>הערה</button>}
+              {can('inventory.move') && (homes.data?.length ?? 0) > 0 && <button onClick={() => setDialog({ kind: 'home', stock: s, homes: homes.data ?? [] })}>בית</button>}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <h2 id="item-image">על התמונה</h2>
+      {(homes.data ?? []).length > 1 && (
+        <div className="chips">
+          {homes.data!.map((h) => (
+            <button key={h.location_id} className={h.location_id === imgLocId ? 'chip on' : 'chip'} onClick={() => setShownLoc(h.location_id)}>{h.location_code}</button>
+          ))}
+        </div>
+      )}
+      {imgLoc ? (
+        <LocationImage src={imgLoc.image} alt={imgLoc.name}
+          marks={imgHome?.image_rect ? [{ key: 'h', rect: imgHome.image_rect, label: it.name, active: true }] : []} />
+      ) : <Empty>לחלק הזה עוד אין בית קבוע.{it.can_edit && <> <Link to={`/item/${id}/edit`}>הוספת בית</Link></>}</Empty>}
+      {imgHome?.cell && <p className="muted">תא: {imgHome.cell}</p>}
+
+      <h2>יומן</h2>
+      <ErrorBox error={log.error} />
+      <table className="log">
+        <thead><tr><th>מתי</th><th>מי</th><th>מה</th><th>כמה</th><th>מאיפה</th><th>לאן</th></tr></thead>
+        <tbody>
+          {(log.data ?? []).map((m) => (
+            <tr key={m.id}>
+              <td>{fmtDateTime(m.at)}</td>
+              <td>{m.actor_name ?? ''}</td>
+              <td>{actionLabel[m.action] ?? m.action}{m.action === 'state_change' && <> ({m.from_state} → {m.to_state})</>}{m.note && <div className="muted">{m.note}</div>}</td>
+              <td>{fmtQty(m.quantity)}</td>
+              <td>{m.from_code ?? ''}</td>
+              <td>{m.to_code ?? ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      {dialog && <StockDialogView dialog={dialog} onClose={() => setDialog(null)} onDone={reloadAll} />}
+    </div>
+  );
+}

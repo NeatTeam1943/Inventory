@@ -1,0 +1,65 @@
+export type Kind = 'storage' | 'temporary' | 'competition';
+export type Position = 'member' | 'team_lead' | 'captain' | 'mentor' | 'rookie';
+export type ProfileStatus = 'pending' | 'active' | 'rejected' | 'archived';
+export type PackingStatus = 'packing_out' | 'packed_out' | 'packing_home' | 'packed_home' | 'unpacked';
+
+export interface Me {
+  id: string; full_name: string; team: string | null; position: Position | null;
+  is_admin: boolean; status: ProfileStatus; permissions: string[];
+}
+export interface Team { id: string; name: string; kind: 'team' | 'subteam'; sort: number }
+export interface State { id: number; name: string; counts_as_usable: boolean; is_default: boolean; color: string; active: boolean; sort: number }
+export interface ItemType { id: number; name: string; quantity_mode: 'free_edit' | 'move_only'; active: boolean; sort: number }
+export interface Location {
+  id: number; code: string; name: string; description: string | null; kind: Kind; parent_id: number | null;
+  team_id: string | null; image: string | null; active: boolean; count_interval_days: number | null;
+  last_counted_at: string | null; created_at: string; total_quantity: number; next_count_due: string | null; can_edit: boolean;
+}
+export interface Item {
+  id: number; name: string; description: string | null; item_type_id: number; unit_weight_g: number | null;
+  sku: string | null; unit_price: number | null; purchase_url: string | null; cad_url: string | null;
+  notes: string | null; active: boolean; teams: string[]; can_edit: boolean; updated_at: string;
+}
+export interface Rect { x: number; y: number; w: number; h: number }
+export interface ItemHome {
+  item_id: number; location_id: number; image_rect: Rect | null; cell: string | null; notes: string | null;
+  location_code: string; location_name: string;
+}
+export interface Stock {
+  id: number; item_id: number; state_id: number; home_location_id: number | null; location_id: number;
+  quantity: number; away_since: string | null; expected_return_at: string | null; away_reason: string | null;
+  packing_list_id: number | null; notes: string | null; updated_at: string;
+  item_name: string; state_name: string; counts_as_usable: boolean; state_color: string;
+  location_code: string; location_name: string; location_kind: Kind;
+  home_code: string | null; home_name: string | null; is_away: boolean; is_overdue: boolean;
+}
+export interface ItemSummary {
+  id: number; name: string; item_type_id: number; active: boolean; sku: string | null; teams: string[];
+  total: number; available: number; in_use: number; away_competition: number; not_usable: number;
+  has_overdue: boolean | null; home_codes: string[]; location_ids: number[]; state_ids: number[];
+}
+export interface Movement {
+  id: number; at: string; actor: string | null; item_id: number; action: string; quantity: number;
+  from_location_id: number | null; to_location_id: number | null; note: string | null;
+  actor_name: string | null; item_name: string; from_code: string | null; to_code: string | null;
+  from_state: string | null; to_state: string | null;
+}
+export interface PackingList {
+  id: number; name: string; event_date: string | null; return_date: string | null; is_template: boolean;
+  status: PackingStatus; status_changed_at: string | null; item_count: number; checked_count: number;
+}
+export interface PackingItem {
+  id: number; list_id: number; item_id: number; quantity: number; source_location_id: number | null;
+  container_location_id: number | null; cell: string | null; checked: boolean; checked_at: string | null;
+  item_name: string; source_code: string | null; container_code: string | null; container_name: string | null;
+}
+export interface PackingContainer { list_id: number; location_id: number; checked: boolean; code: string; name: string }
+export interface Loan {
+  id: number; list_id: number | null; item_id: number; quantity: number; borrower: string; note: string | null;
+  lent_at: string; returned_at: string | null; item_name: string;
+}
+export interface Person {
+  id: string; full_name: string; team: string | null; position: Position | null; is_admin: boolean;
+  status: ProfileStatus; requested_team: string | null; join_note: string | null; email: string | null; created_at: string;
+}
+export interface Permission { key: string; label: string; grp: string; module: string; sort: number }

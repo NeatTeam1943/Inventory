@@ -1,0 +1,84 @@
+import { useRef, useState, type PointerEvent } from 'react';
+import type { Rect } from '../lib/types';
+
+export interface Mark { key: string; rect: Rect; label: string; active?: boolean; dim?: boolean; onClick?: () => void }
+
+// A location photo with highlighted squares on it.
+export function LocationImage({ src, marks, alt }: { src: string | null; marks: Mark[]; alt: string }) {
+  if (!src) return <div className="noimg">אין תמונה למקום הזה</div>;
+  return (
+    <div className="locimg">
+      <img src={src} alt={alt} />
+      {marks.map((m) => (
+        <button
+          key={m.key}
+          className={'mark' + (m.active ? ' active' : '') + (m.dim ? ' dim' : '')}
+          style={{ left: `${m.rect.x * 100}%`, top: `${m.rect.y * 100}%`, width: `${m.rect.w * 100}%`, height: `${m.rect.h * 100}%` }}
+          title={m.label}
+          onClick={m.onClick}
+        >
+          <span>{m.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Draw one rectangle on the photo (desktop: drag; touch works too).
+export function RectPicker({ src, value, onChange }: { src: string; value: Rect | null; onChange: (r: Rect | null) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [start, setStart] = useState<{ x: number; y: number } | null>(null);
+  const [draft, setDraft] = useState<Rect | null>(null);
+  const pos = (e: PointerEvent) => {
+    const b = box.current!.getBoundingClientRect();
+    return { x: Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)), y: Math.min(1, Math.max(0, (e.clientY - b.top) / b.height)) };
+  };
+  const rectOf = (a: { x: number; y: number }, b: { x: number; y: number }): Rect => ({
+    x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y),
+  });
+  const shown = draft ?? value;
+  return (
+    <div>
+      <div
+        ref={box}
+        className="locimg picker"
+        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); const p = pos(e); setStart(p); setDraft({ ...p, w: 0, h: 0 }); }}
+        onPointerMove={(e) => { if (start) setDraft(rectOf(start, pos(e))); }}
+        onPointerUp={(e) => {
+          if (!start) return;
+          const r = rectOf(start, pos(e));
+          setStart(null); setDraft(null);
+          if (r.w > 0.01 && r.h > 0.01) onChange(round(r));
+        }}
+      >
+        <img src={src} alt="" draggable={false} />
+        {shown && (
+          <div className="mark active" style={{ left: `${shown.x * 100}%`, top: `${shown.y * 100}%`, width: `${shown.w * 100}%`, height: `${shown.h * 100}%` }} />
+        )}
+      </div>
+      <small>גוררים על התמונה כדי לסמן איפה החלק נמצא. {value && <button type="button" className="link" onClick={() => onChange(null)}>ניקוי הסימון</button>}</small>
+    </div>
+  );
+}
+const round = (r: Rect): Rect => ({ x: +r.x.toFixed(4), y: +r.y.toFixed(4), w: +r.w.toFixed(4), h: +r.h.toFixed(4) });
+
+// Shrink a photo so it fits the database column (< 300 KB as a JPEG data URL).
+export async function compressImage(file: File, maxSide = 1400): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    let side = maxSide;
+    for (let q = 0.82; ; q -= 0.12) {
+      const scale = Math.min(1, side / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+      const data = c.toDataURL('image/jpeg', Math.max(q, 0.4));
+      if (data.length < 300_000) return data;
+      if (q <= 0.4) { side = Math.round(side * 0.75); q = 0.94; }
+      if (side < 300) throw new Error('התמונה גדולה מדי');
+    }
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}

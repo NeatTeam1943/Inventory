@@ -1,0 +1,129 @@
+import { inv, supabase } from './supabase';
+import type {
+  Item, ItemHome, ItemSummary, ItemType, Loan, Location, Me, Movement, PackingContainer, PackingItem,
+  PackingList, PackingStatus, Rect, State, Stock, Team,
+} from './types';
+
+// Errors from the database come back in Hebrew already (raise exception '...').
+export class ApiError extends Error {}
+
+async function rows<T>(q: PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T[]> {
+  const { data, error } = await q;
+  if (error) throw new ApiError(error.message);
+  return (data ?? []) as T[];
+}
+async function rpc<T = unknown>(schema: 'inventory_api', fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  const { data, error } = await supabase.schema(schema).rpc(fn, args);
+  if (error) throw new ApiError(error.message);
+  return data as T;
+}
+const r = <T = unknown>(fn: string, args: Record<string, unknown> = {}) => rpc<T>('inventory_api', fn, args);
+
+export const api = {
+  // ---- who am I
+  me: async (): Promise<Me | null> => (await rows<Me>(inv().from('me').select('*')))[0] ?? null,
+
+  // ---- lookups
+  teams: () => rows<Team>(inv().from('teams').select('*').order('sort')),
+  states: () => rows<State>(inv().from('states').select('*').order('sort')),
+  itemTypes: () => rows<ItemType>(inv().from('item_types').select('*').order('sort')),
+  saveState: (s: Partial<State>) => r<number>('save_state', {
+    p_id: s.id ?? null, p_name: s.name, p_usable: s.counts_as_usable ?? true, p_is_default: s.is_default ?? false,
+    p_color: s.color ?? '#4caf50', p_active: s.active ?? true, p_sort: s.sort ?? 0,
+  }),
+  saveItemType: (t: Partial<ItemType>) => r<number>('save_item_type', {
+    p_id: t.id ?? null, p_name: t.name, p_mode: t.quantity_mode ?? 'free_edit', p_active: t.active ?? true, p_sort: t.sort ?? 0,
+  }),
+
+  // ---- locations
+  locations: () => rows<Location>(inv().from('locations').select('*').order('code')),
+  saveLocation: (l: Partial<Location>) => r<number>('save_location', {
+    p_id: l.id ?? null, p_code: l.code, p_name: l.name, p_description: l.description ?? null, p_kind: l.kind,
+    p_parent_id: l.parent_id ?? null, p_team_id: l.team_id ?? null, p_active: l.active ?? true,
+    p_count_interval_days: l.count_interval_days ?? null,
+  }),
+  setLocationImage: (id: number, image: string | null) => r('set_location_image', { p_id: id, p_image: image }),
+  deleteLocation: (id: number) => r('delete_location', { p_id: id }),
+  markCounted: (id: number) => r('mark_counted', { p_location: id }),
+
+  // ---- items
+  summary: () => rows<ItemSummary>(inv().from('item_summary').select('*').order('name')),
+  item: async (id: number) => (await rows<Item>(inv().from('items').select('*').eq('id', id)))[0] ?? null,
+  items: () => rows<Item>(inv().from('items').select('*').order('name')),
+  saveItem: (i: Partial<Item>) => r<number>('save_item', {
+    p_id: i.id ?? null, p_name: i.name, p_description: i.description ?? null, p_item_type_id: i.item_type_id,
+    p_unit_weight_g: i.unit_weight_g ?? null, p_sku: i.sku ?? null, p_unit_price: i.unit_price ?? null,
+    p_purchase_url: i.purchase_url ?? null, p_cad_url: i.cad_url ?? null, p_notes: i.notes ?? null,
+    p_teams: i.teams ?? [], p_active: i.active ?? true,
+  }),
+  deleteItem: (id: number) => r('delete_item', { p_id: id }),
+  homes: (filter: { item?: number; location?: number }) => {
+    let q = inv().from('item_homes').select('*');
+    if (filter.item) q = q.eq('item_id', filter.item);
+    if (filter.location) q = q.eq('location_id', filter.location);
+    return rows<ItemHome>(q);
+  },
+  setHome: (item: number, location: number, rect: Rect | null, cell: string | null, notes: string | null) =>
+    r('set_item_home', { p_item: item, p_location: location, p_image_rect: rect, p_cell: cell, p_notes: notes }),
+  removeHome: (item: number, location: number) => r('remove_item_home', { p_item: item, p_location: location }),
+
+  // ---- stock
+  stock: (filter: { item?: number; location?: number; home?: number; away?: boolean }) => {
+    let q = inv().from('stock').select('*');
+    if (filter.item) q = q.eq('item_id', filter.item);
+    if (filter.location) q = q.eq('location_id', filter.location);
+    if (filter.home) q = q.eq('home_location_id', filter.home);
+    if (filter.away) q = q.eq('is_away', true);
+    return rows<Stock>(q.order('location_code'));
+  },
+  addStock: (item: number, location: number, qty: number, state: number | null, home: number | null, note: string | null) =>
+    r<number>('add_stock', { p_item: item, p_location: location, p_quantity: qty, p_state: state, p_home: home, p_note: note }),
+  removeStock: (stock: number, qty: number, note: string | null) => r('remove_stock', { p_stock: stock, p_quantity: qty, p_note: note }),
+  setCount: (stock: number, qty: number) => r('set_count', { p_stock: stock, p_quantity: qty, p_note: null }),
+  moveStock: (stock: number, qty: number, to: number, note: string | null, expected: string | null, reason: string | null) =>
+    r<number>('move_stock', { p_stock: stock, p_quantity: qty, p_to: to, p_note: note, p_expected_return: expected, p_reason: reason, p_packing_list: null }),
+  returnHome: (stock: number) => r('return_home', { p_stock: stock, p_note: null }),
+  returnLocationHome: (location: number) => r<number>('return_location_home', { p_location: location, p_note: null }),
+  changeState: (stock: number, qty: number, state: number, note: string | null) =>
+    r<number>('change_state', { p_stock: stock, p_quantity: qty, p_state: state, p_note: note }),
+  setStockHome: (stock: number, home: number | null) => r('set_stock_home', { p_stock: stock, p_home: home }),
+  setStockNotes: (stock: number, notes: string) => r('set_stock_notes', { p_stock: stock, p_notes: notes }),
+  movements: (filter: { item?: number; location?: number }, limit = 100) => {
+    let q = inv().from('movements').select('*');
+    if (filter.item) q = q.eq('item_id', filter.item);
+    if (filter.location) q = q.or(`from_location_id.eq.${filter.location},to_location_id.eq.${filter.location}`);
+    return rows<Movement>(q.order('at', { ascending: false }).limit(limit));
+  },
+
+  // ---- competitions
+  packingLists: () => rows<PackingList>(inv().from('packing_lists').select('*').order('event_date', { ascending: false, nullsFirst: true })),
+  packingList: async (id: number) => (await rows<PackingList>(inv().from('packing_lists').select('*').eq('id', id)))[0] ?? null,
+  packingItems: (list: number) => rows<PackingItem>(inv().from('packing_items').select('*').eq('list_id', list).order('sort').order('id')),
+  packingContainers: (list: number) => rows<PackingContainer>(inv().from('packing_containers').select('*').eq('list_id', list).order('code')),
+  savePackingList: (p: Partial<PackingList>) => r<number>('save_packing_list', {
+    p_id: p.id ?? null, p_name: p.name, p_event_date: p.event_date || null, p_return_date: p.return_date || null, p_is_template: p.is_template ?? false,
+  }),
+  copyPackingList: (from: number, name: string, event: string | null, ret: string | null) =>
+    r<number>('copy_packing_list', { p_from: from, p_name: name, p_event_date: event, p_return_date: ret }),
+  deletePackingList: (id: number) => r('delete_packing_list', { p_id: id }),
+  addContainer: (list: number, location: number | null, code: string | null, name: string | null) =>
+    r<number>('add_packing_container', { p_list: list, p_location: location, p_code: code, p_name: name }),
+  savePackingItem: (p: Partial<PackingItem> & { list_id: number }) => r<number>('save_packing_item', {
+    p_id: p.id ?? null, p_list: p.list_id, p_item: p.item_id, p_quantity: p.quantity,
+    p_source: p.source_location_id ?? null, p_container: p.container_location_id ?? null, p_cell: p.cell ?? null,
+  }),
+  deletePackingItem: (id: number) => r('delete_packing_item', { p_id: id }),
+  setPackingCheck: (id: number, checked: boolean) => r('set_packing_check', { p_id: id, p_checked: checked }),
+  setContainerCheck: (list: number, location: number, checked: boolean) =>
+    r('set_container_check', { p_list: list, p_location: location, p_checked: checked }),
+  setPackingStatus: (list: number, status: PackingStatus) => r('set_packing_status', { p_list: list, p_status: status }),
+  loans: (list?: number) => {
+    let q = inv().from('loans').select('*');
+    if (list) q = q.eq('list_id', list);
+    return rows<Loan>(q.order('lent_at', { ascending: false }));
+  },
+  lend: (list: number | null, item: number, qty: number, borrower: string, note: string | null) =>
+    r<number>('lend', { p_list: list, p_item: item, p_quantity: qty, p_borrower: borrower, p_note: note }),
+  returnLoan: (id: number) => r('return_loan', { p_id: id }),
+
+};
