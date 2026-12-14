@@ -1,0 +1,21 @@
+import type { Kind, PackingStatus, Position } from './types';
+
+export const kindLabel: Record<Kind, string> = { storage: 'אחסון קבוע', temporary: 'מיקום זמני', competition: 'תחרות' };
+export const positionLabel: Record<Position, string> = {
+  rookie: 'רוקי', member: 'חבר/ת צוות', team_lead: 'רש"צ', captain: 'קפטן/ית', mentor: 'מנטור/ית',
+};
+export const roleLabel: Record<string, string> = { ...positionLabel, admin: 'מנהל/ת מערכת' };
+export const packingStatusLabel: Record<PackingStatus, string> = {
+  packing_out: 'אורזים לתחרות',
+  packed_out: 'הכל ארוז לקראת התחרות',
+  packing_home: 'אורזים חזרה לסדנה',
+  packed_home: 'הכל ארוז לקראת חזרה לסדנה',
+  unpacked: 'הכל פרוק בסדנה',
+};
+export const actionLabel: Record<string, string> = {
+  add: 'הוספה', remove: 'הורדה', move: 'הזזה', return: 'החזרה למקום', state_change: 'שינוי מצב', count: 'ספירה',
+};
+export const fmtQty = (n: number) => (Number.isInteger(Number(n)) ? String(Number(n)) : Number(n).toFixed(2).replace(/\.?0+$/, ''));
+export const fmtDate = (s: string | null) => (s ? new Date(s).toLocaleDateString('he-IL') : '');
+export const fmtDateTime = (s: string | null) =>
+  s ? new Date(s).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' }) : '';

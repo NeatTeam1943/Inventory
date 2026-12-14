@@ -1,0 +1,110 @@
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { api } from '../lib/api';
+import { useLoad, useSession } from '../lib/session';
+import { fmtQty } from '../lib/labels';
+import type { ItemHome, ItemSummary } from '../lib/types';
+import { LocationImage } from '../components/LocationImage';
+import { Empty, ErrorBox } from '../components/ui';
+
+export function PartsPage() {
+  const { teams, itemTypes, locations, states, can } = useSession();
+  const nav = useNavigate();
+  const { data, error } = useLoad(() => api.summary(), []);
+  const [q, setQ] = useState('');
+  const [type, setType] = useState('');
+  const [loc, setLoc] = useState('');
+  const [team, setTeam] = useState('');
+  const [faulty, setFaulty] = useState(false);
+  const [showInactive, setShowInactive] = useState(false);
+  const [selected, setSelected] = useState<ItemSummary | null>(null);
+  const [cabinet, setCabinet] = useState<number | null>(null);
+
+  const badStates = useMemo(() => new Set(states.filter((s) => !s.counts_as_usable).map((s) => s.id)), [states]);
+  const rows = useMemo(() => (data ?? []).filter((r) =>
+    (showInactive || r.active)
+    && (!q || r.name.toLowerCase().includes(q.toLowerCase()) || (r.sku ?? '').toLowerCase().includes(q.toLowerCase()))
+    && (!type || r.item_type_id === Number(type))
+    && (!loc || r.location_ids.includes(Number(loc)))
+    && (!team || (team === '-' ? r.teams.length === 0 : r.teams.includes(team)))
+    && (!faulty || r.state_ids.some((s) => badStates.has(s)))), [data, q, type, loc, team, faulty, showInactive, badStates]);
+
+  const storage = locations.filter((l) => l.kind === 'storage' && l.active);
+  const cab = locations.find((l) => l.id === cabinet) ?? null;
+  const homes = useLoad<ItemHome[]>(() => (cabinet ? api.homes({ location: cabinet }) : Promise.resolve([])), [cabinet]);
+  const selectItem = async (r: ItemSummary) => {
+    setSelected(r);
+    const h = await api.homes({ item: r.id });
+    if (h.length) setCabinet(h[0].location_id);
+  };
+
+  return (
+    <div className="split">
+      <section className="list-pane">
+        <div className="toolbar">
+          <input className="search" placeholder="חיפוש חלק או מק״ט…" value={q} onChange={(e) => setQ(e.target.value)} />
+          {(can('inventory.edit_team') || can('inventory.edit_all')) && <Link className="button primary" to="/item/new">+ חלק חדש</Link>}
+        </div>
+        <div className="filters">
+          <select value={type} onChange={(e) => setType(e.target.value)} aria-label="סוג חלק">
+            <option value="">כל הסוגים</option>
+            {itemTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </select>
+          <select value={loc} onChange={(e) => setLoc(e.target.value)} aria-label="מיקום">
+            <option value="">כל המקומות</option>
+            {locations.filter((l) => l.active).map((l) => <option key={l.id} value={l.id}>{l.code} · {l.name}</option>)}
+          </select>
+          <select value={team} onChange={(e) => setTeam(e.target.value)} aria-label="תחום אחריות">
+            <option value="">כל הצוותים</option>
+            {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            <option value="-">כללי</option>
+          </select>
+          <label className="check"><input type="checkbox" checked={faulty} onChange={(e) => setFaulty(e.target.checked)} /> יש תקולים</label>
+          <label className="check hide-sm"><input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} /> גם לא פעילים</label>
+        </div>
+        <ErrorBox error={error} />
+        {data && rows.length === 0 && <Empty>לא נמצאו חלקים.</Empty>}
+        <table className="parts">
+          <thead>
+            <tr><th>חלק</th><th>זמין</th><th>בשימוש</th><th className="hide-sm">בתחרות</th><th className="hide-sm">תקול</th><th className="hide-sm">מקום</th></tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id} className={selected?.id === r.id ? 'sel' : ''} onClick={() => (window.innerWidth < 900 ? nav(`/item/${r.id}`) : selectItem(r))}>
+                <td>
+                  <Link to={`/item/${r.id}`} onClick={(e) => e.stopPropagation()}>{r.name}</Link>
+                  {!r.active && <span className="muted"> (לא פעיל)</span>}
+                  {r.has_overdue && <span className="warn" title="משהו לא חזר בזמן"> ⏰</span>}
+                </td>
+                <td>{fmtQty(r.available)}</td>
+                <td>{Number(r.in_use) ? fmtQty(r.in_use) : ''}</td>
+                <td className="hide-sm">{Number(r.away_competition) ? fmtQty(r.away_competition) : ''}</td>
+                <td className="hide-sm">{Number(r.not_usable) ? <span className="bad">{fmtQty(r.not_usable)}</span> : ''}</td>
+                <td className="hide-sm">{r.home_codes.join(', ')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+      <section className="image-pane hide-sm">
+        <div className="toolbar">
+          <select value={cabinet ?? ''} onChange={(e) => setCabinet(e.target.value ? Number(e.target.value) : null)} aria-label="ארון">
+            <option value="">בחירת ארון…</option>
+            {storage.map((l) => <option key={l.id} value={l.id}>{l.code} · {l.name}</option>)}
+          </select>
+          {cab && <Link to={`/location/${cab.id}`}>לדף המקום</Link>}
+        </div>
+        {cab ? (
+          <LocationImage
+            src={cab.image}
+            alt={cab.name}
+            marks={(homes.data ?? []).filter((h) => h.image_rect).map((h) => {
+              const name = data?.find((d) => d.id === h.item_id)?.name ?? '';
+              return { key: String(h.item_id), rect: h.image_rect!, label: name, active: selected?.id === h.item_id, dim: !!selected && selected.id !== h.item_id, onClick: () => nav(`/item/${h.item_id}`) };
+            })}
+          />
+        ) : <Empty>בוחרים חלק מהרשימה או ארון כדי לראות איפה הדברים נמצאים.</Empty>}
+      </section>
+    </div>
+  );
+}

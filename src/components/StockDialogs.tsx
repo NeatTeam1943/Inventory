@@ -1,0 +1,184 @@
+import { useState } from 'react';
+import { api } from '../lib/api';
+import { useSession } from '../lib/session';
+import { fmtQty, kindLabel } from '../lib/labels';
+import type { ItemHome, Stock } from '../lib/types';
+import { ErrorBox, Field, Modal, useAction } from './ui';
+
+export type StockDialog =
+  | { kind: 'move'; stock: Stock }
+  | { kind: 'remove'; stock: Stock }
+  | { kind: 'state'; stock: Stock }
+  | { kind: 'count'; stock: Stock }
+  | { kind: 'notes'; stock: Stock }
+  | { kind: 'home'; stock: Stock; homes: ItemHome[] }
+  | { kind: 'add'; itemId: number; homes: ItemHome[]; locationId?: number };
+
+export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDialog; onClose: () => void; onDone: () => void }) {
+  const { locations, states } = useSession();
+  const { busy, error, run } = useAction();
+  const done = () => { onDone(); onClose(); };
+  const active = locations.filter((l) => l.active);
+
+  const [qty, setQty] = useState<string>(
+    dialog.kind === 'add' ? '1' : dialog.kind === 'count' ? fmtQty(dialog.stock.quantity) : 'stock' in dialog ? fmtQty(dialog.stock.quantity) : '1');
+  const [to, setTo] = useState<number | ''>(dialog.kind === 'add' ? (dialog.locationId ?? dialog.homes[0]?.location_id ?? '') : '');
+  const [note, setNote] = useState(dialog.kind === 'notes' ? dialog.stock.notes ?? '' : '');
+  const [expected, setExpected] = useState('');
+  const [reason, setReason] = useState('');
+  const [state, setState] = useState<number | ''>(
+    dialog.kind === 'add' ? (states.find((s) => s.is_default)?.id ?? '') : '');
+  const [home, setHome] = useState<number | ''>(dialog.kind === 'home' ? (dialog.stock.home_location_id ?? '') : '');
+  const n = Number(qty);
+  const qtyOk = Number.isFinite(n) && n > 0;
+  const max = 'stock' in dialog ? Number(dialog.stock.quantity) : Infinity;
+
+  const head = 'stock' in dialog ? `${dialog.stock.item_name} · ${dialog.stock.location_code} · ${dialog.stock.state_name} (${fmtQty(dialog.stock.quantity)})` : '';
+  const qtyField = (label = 'כמות') => (
+    <Field label={label}>
+      <input type="number" inputMode="decimal" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)} />
+    </Field>
+  );
+
+  switch (dialog.kind) {
+    case 'move': {
+      const s = dialog.stock;
+      const toLoc = active.find((l) => l.id === to);
+      const leavingHome = toLoc && s.home_location_id !== toLoc.id;
+      return (
+        <Modal title="הזזה" onClose={onClose}>
+          <p className="muted">{head}</p>
+          {qtyField()}
+          <Field label="לאן">
+            <select value={to} onChange={(e) => setTo(e.target.value ? Number(e.target.value) : '')}>
+              <option value="">בחירה…</option>
+              {(['temporary', 'storage', 'competition'] as const).map((k) => (
+                <optgroup key={k} label={kindLabel[k]}>
+                  {active.filter((l) => l.kind === k && l.id !== s.location_id).map((l) => (
+                    <option key={l.id} value={l.id}>{l.code} · {l.name}{l.id === s.home_location_id ? ' (הבית)' : ''}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </Field>
+          {leavingHome && s.home_location_id && (
+            <>
+              <Field label="חוזר עד (לא חובה)"><input type="date" value={expected} onChange={(e) => setExpected(e.target.value)} /></Field>
+              <Field label="למה (לא חובה)"><input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="רובוט 2026, תחרות…" /></Field>
+            </>
+          )}
+          <Field label="הערה ליומן (לא חובה)"><input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+          <ErrorBox error={error} />
+          <div className="actions">
+            <button className="primary" disabled={busy || !qtyOk || n > max || !to}
+              onClick={() => run(() => api.moveStock(s.id, n, Number(to), note || null, expected || null, reason || null), done)}>הזזה</button>
+          </div>
+        </Modal>
+      );
+    }
+    case 'remove':
+      return (
+        <Modal title="הורדה מהמלאי" onClose={onClose}>
+          <p className="muted">{head}</p>
+          {qtyField('כמה להוריד')}
+          <Field label="למה"><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="נגמר, נזרק, נשבר…" /></Field>
+          <ErrorBox error={error} />
+          <div className="actions">
+            <button className="danger" disabled={busy || !qtyOk || n > max}
+              onClick={() => run(() => api.removeStock(dialog.stock.id, n, note || null), done)}>הורדה</button>
+          </div>
+        </Modal>
+      );
+    case 'state':
+      return (
+        <Modal title="שינוי מצב" onClose={onClose}>
+          <p className="muted">{head}</p>
+          {qtyField('כמה יחידות')}
+          <Field label="מצב חדש">
+            <select value={state} onChange={(e) => setState(e.target.value ? Number(e.target.value) : '')}>
+              <option value="">בחירה…</option>
+              {states.filter((x) => x.active && x.id !== dialog.stock.state_id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+          </Field>
+          <Field label="הערה (מה קרה?)"><input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+          <ErrorBox error={error} />
+          <div className="actions">
+            <button className="primary" disabled={busy || !qtyOk || n > max || !state}
+              onClick={() => run(() => api.changeState(dialog.stock.id, n, Number(state), note || null), done)}>שמירה</button>
+          </div>
+        </Modal>
+      );
+    case 'count':
+      return (
+        <Modal title="ספירה" onClose={onClose}>
+          <p className="muted">{head}</p>
+          <Field label="כמה ספרת?"><input type="number" inputMode="decimal" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)} /></Field>
+          <ErrorBox error={error} />
+          <div className="actions">
+            <button className="primary" disabled={busy || !(Number.isFinite(n) && n >= 0)}
+              onClick={() => run(() => api.setCount(dialog.stock.id, n), done)}>שמירה</button>
+          </div>
+        </Modal>
+      );
+    case 'notes':
+      return (
+        <Modal title="הערה על היחידות" onClose={onClose}>
+          <p className="muted">{head}</p>
+          <Field label="הערה"><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} /></Field>
+          <ErrorBox error={error} />
+          <div className="actions">
+            <button className="primary" disabled={busy} onClick={() => run(() => api.setStockNotes(dialog.stock.id, note), done)}>שמירה</button>
+          </div>
+        </Modal>
+      );
+    case 'home':
+      return (
+        <Modal title="לאן זה שייך?" onClose={onClose}>
+          <p className="muted">{head}</p>
+          <Field label="בית">
+            <select value={home} onChange={(e) => setHome(e.target.value ? Number(e.target.value) : '')}>
+              <option value="">בלי בית</option>
+              {dialog.homes.map((h) => <option key={h.location_id} value={h.location_id}>{h.location_code} · {h.location_name}</option>)}
+            </select>
+          </Field>
+          <ErrorBox error={error} />
+          <div className="actions">
+            <button className="primary" disabled={busy} onClick={() => run(() => api.setStockHome(dialog.stock.id, home === '' ? null : home), done)}>שמירה</button>
+          </div>
+        </Modal>
+      );
+    case 'add': {
+      const atHome = dialog.homes.some((h) => h.location_id === to);
+      return (
+        <Modal title="הוספה למלאי" onClose={onClose}>
+          {qtyField()}
+          <Field label="איפה זה עכשיו">
+            <select value={to} onChange={(e) => setTo(e.target.value ? Number(e.target.value) : '')}>
+              <option value="">בחירה…</option>
+              {active.map((l) => <option key={l.id} value={l.id}>{l.code} · {l.name}{dialog.homes.some((h) => h.location_id === l.id) ? ' (בית)' : ''}</option>)}
+            </select>
+          </Field>
+          {!atHome && dialog.homes.length > 0 && to !== '' && (
+            <Field label="לאן זה שייך">
+              <select value={home} onChange={(e) => setHome(e.target.value ? Number(e.target.value) : '')}>
+                <option value="">בלי בית</option>
+                {dialog.homes.map((h) => <option key={h.location_id} value={h.location_id}>{h.location_code} · {h.location_name}</option>)}
+              </select>
+            </Field>
+          )}
+          <Field label="מצב">
+            <select value={state} onChange={(e) => setState(e.target.value ? Number(e.target.value) : '')}>
+              {states.filter((x) => x.active).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+          </Field>
+          <Field label="הערה ליומן (לא חובה)"><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="הגיע מהזמנה…" /></Field>
+          <ErrorBox error={error} />
+          <div className="actions">
+            <button className="primary" disabled={busy || !qtyOk || to === ''}
+              onClick={() => run(() => api.addStock(dialog.itemId, Number(to), n, state === '' ? null : state, atHome ? null : (home === '' ? null : home), note || null), done)}>הוספה</button>
+          </div>
+        </Modal>
+      );
+    }
+  }
+}
