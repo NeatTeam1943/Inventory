@@ -1,5 +1,6 @@
 import { inv, supabase } from './supabase';
 import type {
+  Bom, BomLine,
   Item, ItemHome, ItemSummary, ItemType, Loan, Location, Me, Movement, PackingContainer, PackingItem,
   PackingList, PackingStatus, Permission, Person, Position, Rect, State, Stock, Team,
 } from './types';
@@ -144,5 +145,18 @@ export const api = {
   lend: (list: number | null, item: number, qty: number, borrower: string, note: string | null) =>
     r<number>('lend', { p_list: list, p_item: item, p_quantity: qty, p_borrower: borrower, p_note: note }),
   returnLoan: (id: number) => r('return_loan', { p_id: id }),
+
+  // ---- BOM
+  boms: () => rows<Bom>(inv().from('boms').select('*').order('name')),
+  bom: async (id: number) => (await rows<Bom>(inv().from('boms').select('*').eq('id', id)))[0] ?? null,
+  bomLines: (bom: number) => rows<BomLine>(inv().from('bom_lines').select('*').eq('bom_id', bom).order('sort').order('id')),
+  saveBom: (b: Partial<Bom>) => r<number>('save_bom', {
+    p_id: b.id ?? null, p_name: b.name, p_description: b.description ?? null, p_team: b.team_id ?? null,
+    p_location: b.location_id ?? null, p_active: b.active ?? true,
+  }),
+  copyBom: (from: number, name: string) => r<number>('copy_bom', { p_from: from, p_name: name }),
+  deleteBom: (id: number) => r('delete_bom', { p_id: id }),
+  setBomLine: (bom: number, item: number, qty: number, notes: string | null) =>
+    r('set_bom_line', { p_bom: bom, p_item: item, p_quantity: qty, p_notes: notes }),
 
 };

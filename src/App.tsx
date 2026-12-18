@@ -8,6 +8,7 @@ import { AwayPage, LocationPage, LocationsPage } from './pages/LocationsPage';
 import { PackingListsPage, PackingPage } from './pages/PackingPages';
 import { AdminPage } from './pages/AdminPage';
 import { JoinForm, PeoplePage } from './pages/PeoplePage';
+import { BomListPage, BomPage } from './pages/BomPages';
 
 function Gate() {
   const { session, me, loading, signIn, signOut, can } = useSession();
@@ -40,6 +41,7 @@ function Gate() {
           <NavLink to="/locations">מקומות</NavLink>
           <NavLink to="/away">מחוץ למקום</NavLink>
           <NavLink to="/packing">תחרויות</NavLink>
+          <NavLink to="/bom">BOM</NavLink>
           {(can('users.approve') || can('users.edit_membership')) && <NavLink to="/people">אנשים</NavLink>}
           {(can('inventory.manage') || can('users.grant_permissions')) && <NavLink to="/admin">ניהול</NavLink>}
         </nav>
@@ -58,6 +60,8 @@ function Gate() {
           <Route path="/packing/:id" element={<PackingPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/people" element={<PeoplePage />} />
+          <Route path="/bom" element={<BomListPage />} />
+          <Route path="/bom/:id" element={<BomPage />} />
           <Route path="*" element={<div className="pad">הדף לא נמצא.</div>} />
         </Routes>
       </main>

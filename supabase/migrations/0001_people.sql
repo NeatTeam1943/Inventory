@@ -30,11 +30,7 @@ insert into inventory.teams (id, name, kind, sort)
 select * from (values
   ('cad',       'שרטוט',            'team',    1),
   ('build',     'בנייה',            'team',    2),
-  ('software',  'תוכנה',            'team',    3),
-  ('media',     'מדיה',             'subteam', 10),
-  ('finance',   'פיננסי',           'subteam', 11),
-  ('community', 'קהילה והתנדבויות', 'subteam', 12),
-  ('awards',    'פרסים ושופטים',    'subteam', 13)
+  ('software',  'תוכנה',            'team',    3)
 ) v(id, name, kind, sort)
 where not exists (select 1 from inventory.teams);
 

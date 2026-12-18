@@ -15,7 +15,7 @@ begin
 
   execute $q$
     insert into inventory.teams (id, name, kind, sort)
-    select id, name, kind, sort from hub.teams
+    select id, name, kind, sort from hub.teams where kind = 'team'
     on conflict (id) do nothing
   $q$;
 
@@ -23,13 +23,15 @@ begin
   execute $q$
     insert into inventory.profiles (id, email, full_name, team, position, is_admin, status, invited,
                                     requested_team, join_note, decided_by, decided_at, created_at)
-    select p.id, coalesce(p.email, ''), p.full_name, p.team,
+    select p.id, coalesce(p.email, ''), p.full_name,
+           case when exists (select 1 from inventory.teams t where t.id = p.team) then p.team end,
            case when p.position is null then null
                 when p.position::text in ('member', 'team_lead', 'captain', 'mentor') then p.position::text
                 else 'member' end,
            p.is_admin,
            case when p.status::text in ('pending', 'active', 'rejected', 'archived') then p.status::text else 'archived' end,
-           coalesce((to_jsonb(p) ->> 'invited')::boolean, false), p.requested_team, p.join_note, p.decided_by, p.decided_at, p.created_at
+           coalesce((to_jsonb(p) ->> 'invited')::boolean, false),
+           case when exists (select 1 from inventory.teams t where t.id = p.requested_team) then p.requested_team end, p.join_note, p.decided_by, p.decided_at, p.created_at
     from hub.profiles p
     on conflict (id) do nothing
   $q$;

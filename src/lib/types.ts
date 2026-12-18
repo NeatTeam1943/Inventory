@@ -69,3 +69,14 @@ export interface Person {
   status: ProfileStatus; requested_team: string | null; join_note: string | null; email: string | null; created_at: string;
 }
 export interface Permission { key: string; label: string; grp: string; module: string; sort: number }
+
+export interface Bom {
+  id: number; name: string; description: string | null; team_id: string | null; location_id: number | null; active: boolean;
+  created_at: string; location_code: string | null; location_name: string | null;
+  line_count: number; short_count: number; short_cost: number | null;
+}
+export interface BomLine {
+  id: number; bom_id: number; item_id: number; quantity: number; notes: string | null; sort: number;
+  item_name: string; sku: string | null; unit_price: number | null; purchase_url: string | null;
+  installed: number; available: number; short: number;
+}

@@ -27,6 +27,7 @@
 | `inventory.edit_all` | כל החלקים והמקומות | מנטור, מנהל |
 | `inventory.pack` | רשימות אריזה, השאלות, "הכל ארוז" | רש"צ, קפטן, מנטור, מנהל |
 | `inventory.manage` | מצבים, סוגי חלקים, מחיקות | מנטור, מנהל |
+| `inventory.bom` | עריכת BOM (רשימות חלקים לרובוט) | רש"צ, קפטן, מנטור, מנהל |
 | `users.approve` | אישור בקשות הצטרפות | מנטור, מנהל |
 | `users.edit_membership` | צוות, תפקיד, ארכיון, הוספה מראש, צוותים | מנטור, מנהל |
 | `users.grant_permissions` | עריכת טבלת ההרשאות, הוספת מנטורים | מנהל |
@@ -43,7 +44,7 @@
 npm install
 cp .env.production .env.local   # אותם ערכים ציבוריים לפיתוח
 npm run dev
-npm run test:db              # המיגרציות + 78 בדיקות על Postgres מקומי (16+, לא כ-root)
+npm run test:db              # המיגרציות + 89 בדיקות על Postgres מקומי (16+, לא כ-root)
 ```
 
 ## הקמה (פעם אחת)
@@ -62,8 +63,9 @@ npm run test:db              # המיגרציות + 78 בדיקות על Postgre
 supabase/migrations/0001_people.sql      משתמשים, צוותים, הרשאות
 supabase/migrations/0002_inventory.sql   הטבלאות, התצוגות והפונקציות של המלאי
 supabase/migrations/0003_leave_neatsystem.sql  העתקה חד-פעמית של המשתמשים מ-NeatSystem (לא עושה כלום בלי hub)
+supabase/migrations/0004_bom.sql         BOM, ושלושה צוותים בלבד (בנייה, תוכנה, שרטוט)
 supabase/tests/                          בדיקות SQL
 src/lib/                                 api, session, types
-src/pages/                               חלקים, חלק, מקומות, מחוץ למקום, תחרויות, אנשים, ניהול
+src/pages/                               חלקים, חלק, מקומות, מחוץ למקום, תחרויות, BOM, אנשים, ניהול
 src/components/                          תמונת מקום עם סימונים, דיאלוגים של מלאי
 ```
