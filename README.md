@@ -34,7 +34,7 @@
 
 ```bash
 npm install
-cp .env.example .env.local   # למלא את המפתח הציבורי (anon) מ-Supabase
+cp .env.production .env.local   # אותם ערכים ציבוריים לפיתוח
 npm run dev
 npm run test:db              # המיגרציה + 55 בדיקות על Postgres מקומי (16+, לא כ-root)
 ```
@@ -47,7 +47,7 @@ npm run test:db              # המיגרציה + 55 בדיקות על Postgres 
    3. Authentication → URL Configuration → Redirect URLs: להוסיף `https://neatteam1943.github.io/Inventory/` (ולפיתוח `http://localhost:5173/`).
 2. **GitHub** (הריפו הזה):
    1. Settings → Pages → Source: GitHub Actions.
-   2. Settings → Secrets and variables → Actions: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (אותם ערכים של NeatSystem).
+   2. אין צורך ב-Secrets: הכתובת והמפתח הציבורי (publishable) נמצאים ב-`.env.production`. הם ציבוריים בכל מקרה, וההגנה היא ה-RLS והפונקציות בשרת.
 
 ## כשמצטרפים ל-NeatSystem
 
