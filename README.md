@@ -1,4 +1,4 @@
-# טימלאי · Teamlay
+# TeaMlay · טימלאי
 
 Teamlay = team + מלאי. המלאי של Neat Team 1943 (וגם FTC 17056).
 

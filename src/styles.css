@@ -273,3 +273,7 @@ table.plain input, table.plain select { width: auto; max-width: 11rem; }
 }
 .login-card p { text-wrap: balance; }
 input.tiny, table.plain input.tiny { width: 5.5rem; max-width: 5.5rem; }
+.wm-text { font-weight: 700; letter-spacing: -.02em; }
+.login-card h1.login-title { font-size: 2.2rem; letter-spacing: -.03em; margin-bottom: 0; }
+.login-he { color: var(--muted); font-size: .95rem; font-weight: 500; margin: .1rem 0 .9rem; letter-spacing: .02em; }
+[data-theme="neat"] .wm-a { color: #fff4e8; }
