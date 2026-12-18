@@ -146,7 +146,7 @@ function LineRow({ l, showInstalled, may, run, busy, onDone }: { l: BomLine; sho
         onBlur={() => Number(qty) !== Number(l.quantity) && run(() => api.setBomLine(l.bom_id, l.item_id, Number(qty), l.notes), onDone)} /> : fmtQty(l.quantity)}</td>
       {showInstalled && <td>{fmtQty(l.installed)}</td>}
       <td>{fmtQty(l.available)}</td>
-      <td>{short > 0 ? <span className="bad">{fmtQty(short)}</span> : <span style={{ color: '#2e7d32' }}>✓</span>}</td>
+      <td>{short > 0 ? <span className="bad">{fmtQty(short)}</span> : <span className="ok">✓</span>}</td>
       <td className="hide-sm">{short > 0 && l.unit_price != null ? money(short * Number(l.unit_price)) : ''}{short > 0 && l.purchase_url && <> <a href={l.purchase_url} target="_blank" rel="noreferrer">קנייה</a></>}</td>
       <td className="hide-sm muted">{l.notes}</td>
       {may && <td><button disabled={busy} onClick={() => run(() => api.setBomLine(l.bom_id, l.item_id, 0, null), onDone)}>הסרה</button></td>}

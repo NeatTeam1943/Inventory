@@ -85,7 +85,7 @@ export function PartsPage() {
                 <td>{Number(r.in_use) ? fmtQty(r.in_use) : ''}</td>
                 <td className="hide-sm">{Number(r.away_competition) ? fmtQty(r.away_competition) : ''}</td>
                 <td className="hide-sm">{Number(r.not_usable) ? <span className="bad">{fmtQty(r.not_usable)}</span> : ''}</td>
-                <td className="hide-sm">{r.home_codes.join(', ')}</td>
+                <td className="hide-sm nowrap">{r.home_codes.join(', ')}</td>
               </tr>
             ))}
           </tbody>
@@ -97,7 +97,7 @@ export function PartsPage() {
             <option value="">בחירת ארון…</option>
             {storage.map((l) => <option key={l.id} value={l.id}>{l.code} · {l.name}</option>)}
           </select>
-          {cab && <Link to={`/location/${cab.id}`}>לדף המקום</Link>}
+          {cab && <Link className="nowrap" to={`/location/${cab.id}`}>לדף המקום</Link>}
         </div>
         {selected && (
           <div className="card">
