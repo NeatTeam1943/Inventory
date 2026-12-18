@@ -1,5 +1,5 @@
 export type Kind = 'storage' | 'temporary' | 'competition';
-export type Position = 'member' | 'team_lead' | 'captain' | 'mentor' | 'rookie';
+export type Position = 'member' | 'team_lead' | 'captain' | 'mentor';
 export type ProfileStatus = 'pending' | 'active' | 'rejected' | 'archived';
 export type PackingStatus = 'packing_out' | 'packed_out' | 'packing_home' | 'packed_home' | 'unpacked';
 
@@ -7,7 +7,13 @@ export interface Me {
   id: string; full_name: string; team: string | null; position: Position | null;
   is_admin: boolean; status: ProfileStatus; permissions: string[];
 }
-export interface Team { id: string; name: string; kind: 'team' | 'subteam'; sort: number }
+export interface Team { id: string; name: string; kind: 'team' | 'subteam'; sort: number; active: boolean }
+export interface Person {
+  id: string; full_name: string; team: string | null; position: Position | null; is_admin: boolean;
+  status: ProfileStatus; invited: boolean; requested_team: string | null; join_note: string | null;
+  email: string | null; decided_at: string | null; created_at: string;
+}
+export interface Permission { key: string; label: string; grp: string; sort: number; roles: string[] }
 export interface State { id: number; name: string; counts_as_usable: boolean; is_default: boolean; color: string; active: boolean; sort: number }
 export interface ItemType { id: number; name: string; quantity_mode: 'free_edit' | 'move_only'; active: boolean; sort: number }
 export interface Location {
@@ -29,7 +35,7 @@ export interface Stock {
   id: number; item_id: number; state_id: number; home_location_id: number | null; location_id: number;
   quantity: number; away_since: string | null; expected_return_at: string | null; away_reason: string | null;
   packing_list_id: number | null; notes: string | null; updated_at: string;
-  item_name: string; state_name: string; counts_as_usable: boolean; state_color: string;
+  item_name: string; unit_weight_g: number | null; state_name: string; counts_as_usable: boolean; state_color: string;
   location_code: string; location_name: string; location_kind: Kind;
   home_code: string | null; home_name: string | null; is_away: boolean; is_overdue: boolean;
 }
@@ -63,3 +69,14 @@ export interface Person {
   status: ProfileStatus; requested_team: string | null; join_note: string | null; email: string | null; created_at: string;
 }
 export interface Permission { key: string; label: string; grp: string; module: string; sort: number }
+
+export interface Bom {
+  id: number; name: string; description: string | null; team_id: string | null; location_id: number | null; active: boolean;
+  created_at: string; location_code: string | null; location_name: string | null;
+  line_count: number; short_count: number; short_cost: number | null;
+}
+export interface BomLine {
+  id: number; bom_id: number; item_id: number; quantity: number; notes: string | null; sort: number;
+  item_name: string; sku: string | null; unit_price: number | null; purchase_url: string | null;
+  installed: number; available: number; short: number;
+}

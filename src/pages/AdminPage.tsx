@@ -1,18 +1,98 @@
 import { useState } from 'react';
 import { api } from '../lib/api';
 import { useSession } from '../lib/session';
-import type { ItemType, State } from '../lib/types';
+import { useLoad } from '../lib/session';
+import { roleLabel } from '../lib/labels';
+import type { ItemType, State, Team } from '../lib/types';
 import { ErrorBox, useAction } from '../components/ui';
 
-// States and item types. People and permissions are managed in NeatSystem.
+const ROLES = ['member', 'team_lead', 'captain', 'mentor', 'admin'];
+
+// States, item types, teams and the permission matrix. People are on the people page.
 export function AdminPage() {
-  const { states, itemTypes, reloadLookups, can } = useSession();
-  const a = useAction();
-  if (!can('inventory.manage')) return <div className="pad">אין הרשאה לדף הזה.</div>;
+  const { can } = useSession();
+  if (!can('inventory.manage') && !can('users.grant_permissions')) return <div className="pad">אין הרשאה לדף הזה.</div>;
   return (
     <div className="page narrow">
       <h1>ניהול</h1>
-      <p className="muted">משתמשים, צוותים והרשאות מנוהלים ב-NeatSystem (טבלת ההרשאות, קבוצת "מלאי").</p>
+      {can('users.grant_permissions') && <PermissionMatrix />}
+      {can('users.edit_membership') && <Teams />}
+      {can('inventory.manage') && <Lookups />}
+    </div>
+  );
+}
+
+function PermissionMatrix() {
+  const { data, error, reload } = useLoad(() => api.permissions(), []);
+  const { reloadMe } = useSession();
+  const a = useAction();
+  return (
+    <>
+      <h2>הרשאות לפי תפקיד</h2>
+      <p className="muted">"מנהל/ת מערכת" = כל מי שמסומן/ת כמנהל/ת בדף האנשים, בנוסף לתפקיד שלו/ה.</p>
+      <ErrorBox error={error ?? a.error} />
+      <table className="parts plain matrix">
+        <thead><tr><th>הרשאה</th>{ROLES.map((r) => <th key={r}>{roleLabel[r]}</th>)}</tr></thead>
+        <tbody>
+          {(data ?? []).map((p) => (
+            <tr key={p.key}>
+              <td>{p.label} <span className="muted">· {p.grp}</span></td>
+              {ROLES.map((r) => (
+                <td key={r}>
+                  <input type="checkbox" disabled={a.busy} checked={p.roles.includes(r)}
+                    onChange={(e) => a.run(() => api.setRolePermission(r, p.key, e.target.checked), () => { reload(); reloadMe(); })} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+}
+
+function Teams() {
+  const { teams, reloadLookups } = useSession();
+  const a = useAction();
+  return (
+    <>
+      <h2>צוותים</h2>
+      <ErrorBox error={a.error} />
+      <table className="parts plain">
+        <thead><tr><th>מזהה</th><th>שם</th><th>סוג</th><th>פעיל</th><th>סדר</th><th></th></tr></thead>
+        <tbody>
+          {teams.map((t) => <TeamRow key={t.id} value={t} onSave={(v) => a.run(() => api.saveTeam(v), reloadLookups)} busy={a.busy} />)}
+          <TeamRow value={{ id: '', name: '', kind: 'team', active: true, sort: teams.length + 1 }}
+            onSave={(v) => a.run(() => api.saveTeam(v), reloadLookups)} busy={a.busy} isNew />
+        </tbody>
+      </table>
+    </>
+  );
+}
+
+function TeamRow({ value, onSave, busy, isNew }: { value: Partial<Team>; onSave: (v: Partial<Team>) => void; busy: boolean; isNew?: boolean }) {
+  const [v, setV] = useState(value);
+  return (
+    <tr>
+      <td>{isNew ? <input dir="ltr" placeholder="english_id" value={v.id} onChange={(e) => setV({ ...v, id: e.target.value })} /> : <code>{v.id}</code>}</td>
+      <td><input value={v.name ?? ''} placeholder={isNew ? 'צוות חדש…' : ''} onChange={(e) => setV({ ...v, name: e.target.value })} /></td>
+      <td>
+        <select value={v.kind} onChange={(e) => setV({ ...v, kind: e.target.value as Team['kind'] })}>
+          <option value="team">צוות</option><option value="subteam">תת-צוות</option>
+        </select>
+      </td>
+      <td><input type="checkbox" checked={v.active} onChange={(e) => setV({ ...v, active: e.target.checked })} /></td>
+      <td><input type="number" className="tiny" value={v.sort} onChange={(e) => setV({ ...v, sort: Number(e.target.value) })} /></td>
+      <td><button disabled={busy || !v.name || !v.id} onClick={() => { onSave(v); if (isNew) setV(value); }}>{isNew ? 'הוספה' : 'שמירה'}</button></td>
+    </tr>
+  );
+}
+
+function Lookups() {
+  const { states, itemTypes, reloadLookups } = useSession();
+  const a = useAction();
+  return (
+    <>
       <ErrorBox error={a.error} />
       <h2>מצבים</h2>
       <table className="parts">
@@ -33,7 +113,7 @@ export function AdminPage() {
             onSave={(v) => a.run(() => api.saveItemType(v), reloadLookups)} busy={a.busy} isNew />
         </tbody>
       </table>
-    </div>
+    </>
   );
 }
 

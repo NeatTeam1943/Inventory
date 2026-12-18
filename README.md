@@ -5,8 +5,8 @@
 
 ## איך זה בנוי
 
-- **Supabase**: פרויקט `teamlay`, אותו פרויקט של NeatSystem. המשתמשים, הצוותים וההרשאות הם של NeatSystem (`hub`).
-  המלאי מוסיף שתי סכימות:
+- **Supabase**: פרויקט `teamlay`. המלאי עצמאי: יש לו משתמשים, צוותים והרשאות משלו, ולא משתמש ב-NeatSystem.
+  (הפרויקט מכיל גם את NeatSystem, שהמלאי לא נוגע בו.) שתי סכימות:
   - `inventory`: הטבלאות. סגורות לגמרי ללקוח.
   - `inventory_api`: מה שהאתר קורא. כל שינוי עובר דרך פונקציה שבודקת הרשאה ורושמת ביומן.
 - **האתר**: Vite + React + TypeScript, בעברית, מתאים לטלפון ולמחשב.
@@ -17,7 +17,7 @@
 הבית הוא הארון שהחלק שייך אליו. המיקום הנוכחי הוא איפה הוא באמת עכשיו (רובוט, טוט לתחרות).
 כשהם שונים, החלק "מחוץ למקום", עם תאריך חזרה. "החזרה למקום" מחזירה אותו לבית שלו.
 
-### הרשאות (בטבלת ההרשאות של NeatSystem, קבוצת "מלאי")
+### הרשאות (ניהול → הרשאות לפי תפקיד; אפשר לשנות באתר)
 
 | הרשאה | מה | ברירת מחדל |
 |---|---|---|
@@ -27,6 +27,14 @@
 | `inventory.edit_all` | כל החלקים והמקומות | מנטור, מנהל |
 | `inventory.pack` | רשימות אריזה, השאלות, "הכל ארוז" | רש"צ, קפטן, מנטור, מנהל |
 | `inventory.manage` | מצבים, סוגי חלקים, מחיקות | מנטור, מנהל |
+| `inventory.bom` | עריכת BOM (רשימות חלקים לרובוט) | רש"צ, קפטן, מנטור, מנהל |
+| `users.approve` | אישור בקשות הצטרפות | מנטור, מנהל |
+| `users.edit_membership` | צוות, תפקיד, ארכיון, הוספה מראש, צוותים | מנטור, מנהל |
+| `users.grant_permissions` | עריכת טבלת ההרשאות, הוספת מנטורים | מנהל |
+
+תפקידים: חבר/ת צוות, רש"צ, קפטן/ית, מנטור/ית, ועוד סימון "מנהל/ת" לכל אחד.
+מי שנכנס בפעם הראשונה ממלא בקשה, ומנטור מאשר בדף "אנשים". מי שנוסף מראש עם מייל נכנס ישר.
+המשתמשים הקיימים הועתקו מ-NeatSystem פעם אחת (0003), עם אותו צוות ותפקיד.
 
 לסוגי חלק "רק הזזה" (כלים, חלקים קבועים) חברי צוות לא משנים כמות, רק מזיזים.
 
@@ -36,30 +44,28 @@
 npm install
 cp .env.production .env.local   # אותם ערכים ציבוריים לפיתוח
 npm run dev
-npm run test:db              # המיגרציה + 55 בדיקות על Postgres מקומי (16+, לא כ-root)
+npm run test:db              # המיגרציות + 89 בדיקות על Postgres מקומי (16+, לא כ-root)
 ```
 
 ## הקמה (פעם אחת)
 
 1. **Supabase** (`teamlay`):
-   1. המיגרציה `supabase/migrations/0001_inventory.sql` כבר הורצה. מותר להריץ שוב.
+   1. המיגרציות ב-`supabase/migrations/` כבר הורצו. מותר להריץ שוב, לפי הסדר.
    2. Settings → API → Exposed schemas: להוסיף `inventory_api`.
-   3. Authentication → URL Configuration → Redirect URLs: להוסיף `https://neatteam1943.github.io/Inventory/` (ולפיתוח `http://localhost:5173/`).
+   3. Authentication → URL Configuration → Redirect URLs: להוסיף `https://meitallevy.github.io/Inventory/` (ולפיתוח `http://localhost:5173/`).
 2. **GitHub** (הריפו הזה):
    1. Settings → Pages → Source: GitHub Actions.
    2. אין צורך ב-Secrets: הכתובת והמפתח הציבורי (publishable) נמצאים ב-`.env.production`. הם ציבוריים בכל מקרה, וההגנה היא ה-RLS והפונקציות בשרת.
 
-## כשמצטרפים ל-NeatSystem
-
-המיגרציה כבר רצה על ה-`hub` האמיתי, אז אין העברת נתונים.
-מעבירים את `src/` לטאב `src/features/inventory`, ואת המיגרציה ל-`0004_inventory.sql` שם.
-
 ## מבנה
 
 ```
-supabase/migrations/0001_inventory.sql   הטבלאות, התצוגות והפונקציות
-supabase/tests/                          בדיקות SQL (00b_hub_stub.sql = תחליף ל-hub של NeatSystem, רק לבדיקות)
+supabase/migrations/0001_people.sql      משתמשים, צוותים, הרשאות
+supabase/migrations/0002_inventory.sql   הטבלאות, התצוגות והפונקציות של המלאי
+supabase/migrations/0003_leave_neatsystem.sql  העתקה חד-פעמית של המשתמשים מ-NeatSystem (לא עושה כלום בלי hub)
+supabase/migrations/0004_bom.sql         BOM, ושלושה צוותים בלבד (בנייה, תוכנה, שרטוט)
+supabase/tests/                          בדיקות SQL
 src/lib/                                 api, session, types
-src/pages/                               חלקים, חלק, מקומות, מחוץ למקום, תחרויות, ניהול
+src/pages/                               חלקים, חלק, מקומות, מחוץ למקום, תחרויות, BOM, אנשים, ניהול
 src/components/                          תמונת מקום עם סימונים, דיאלוגים של מלאי
 ```

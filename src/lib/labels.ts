@@ -2,7 +2,7 @@ import type { Kind, PackingStatus, Position } from './types';
 
 export const kindLabel: Record<Kind, string> = { storage: 'אחסון קבוע', temporary: 'מיקום זמני', competition: 'תחרות' };
 export const positionLabel: Record<Position, string> = {
-  rookie: 'רוקי', member: 'חבר/ת צוות', team_lead: 'רש"צ', captain: 'קפטן/ית', mentor: 'מנטור/ית',
+  member: 'חבר/ת צוות', team_lead: 'רש"צ', captain: 'קפטן/ית', mentor: 'מנטור/ית',
 };
 export const roleLabel: Record<string, string> = { ...positionLabel, admin: 'מנהל/ת מערכת' };
 export const packingStatusLabel: Record<PackingStatus, string> = {
@@ -19,3 +19,4 @@ export const fmtQty = (n: number) => (Number.isInteger(Number(n)) ? String(Numbe
 export const fmtDate = (s: string | null) => (s ? new Date(s).toLocaleDateString('he-IL') : '');
 export const fmtDateTime = (s: string | null) =>
   s ? new Date(s).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' }) : '';
+export const statusLabel: Record<string, string> = { pending: 'ממתין/ה לאישור', active: 'פעיל/ה', rejected: 'נדחה', archived: 'בארכיון' };

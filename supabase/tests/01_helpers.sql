@@ -40,11 +40,11 @@ $$;
 grant execute on function t.id(text) to public;
 insert into auth.users (id, email) select t.id(n), n || '@x.test'
 from unnest(array['mentor','admin','lead','member','pending','otherlead','stranger']) n on conflict do nothing;
-insert into hub.profiles (id, email, full_name, team, position, is_admin, status) values
+insert into inventory.profiles (id, email, full_name, team, position, is_admin, status) values
   (t.id('mentor'), 'mentor@x.test', 'מנטורית', null, 'mentor', false, 'active'),
   (t.id('admin'), 'admin@x.test', 'מנהל', null, 'member', true, 'active'),
   (t.id('lead'), 'lead@x.test', 'רשצ בנייה', 'build', 'team_lead', false, 'active'),
   (t.id('member'), 'member@x.test', 'חבר', 'build', 'member', false, 'active'),
   (t.id('otherlead'), 'ol@x.test', 'רשצ תוכנה', 'software', 'team_lead', false, 'active')
 on conflict (id) do nothing;
-insert into hub.profiles (id, email, full_name, status) values (t.id('pending'), 'p@x.test', 'ממתין', 'pending') on conflict do nothing;
+insert into inventory.profiles (id, email, full_name, status) values (t.id('pending'), 'p@x.test', 'ממתין', 'pending') on conflict do nothing;

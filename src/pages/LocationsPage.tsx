@@ -133,6 +133,8 @@ export function LocationPage() {
               להחזיר הכל למקום ({awayHere})
             </button>
           )}
+          {can('inventory.adjust') && <button onClick={() => setDialog({ kind: 'add', itemId: null, homes: [], locationId: id })}>+ הכנסת חלק לכאן</button>}
+          {can('inventory.move') && (here.data ?? []).length > 0 && <button onClick={() => setDialog({ kind: 'moveAll', locationId: id, locationName: loc.name })}>להעביר הכל ל…</button>}
           {can('inventory.adjust') && <button disabled={a.busy} onClick={() => a.run(() => api.markCounted(id), reload)}>סיימנו לספור</button>}
           {loc.can_edit && <button onClick={() => setEditing(true)}>עריכה</button>}
           {loc.can_edit && (

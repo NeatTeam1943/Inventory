@@ -8,4 +8,3 @@ export const supabase = createClient(url ?? 'http://localhost', key ?? 'missing'
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 });
 export const inv = () => supabase.schema('inventory_api');
-export const hub = () => supabase.schema('hub');

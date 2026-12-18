@@ -1,0 +1,20 @@
+-- BOM: needed vs on the robot vs free in storage.
+set role authenticated;
+select t.login(t.id('mentor'));
+select t.eq((select count(*) from inventory_api.teams)::int, 3, 'three teams');
+select inventory_api.save_location(null,'RBOM','רובוט BOM',null,'temporary',null,null,true,null);
+select inventory_api.save_location(null,'CBOM','ארון BOM',null,'storage',null,null,true,null);
+select inventory_api.save_item(null,'מנוע BOM',null,(select id from inventory_api.item_types where name='חלק קבוע'),null,null,100,null,null,null,array['build'],true);
+select inventory_api.add_stock((select id from inventory_api.items where name='מנוע BOM'), (select id from inventory_api.locations where code='CBOM'), 3);
+select inventory_api.add_stock((select id from inventory_api.items where name='מנוע BOM'), (select id from inventory_api.locations where code='RBOM'), 2);
+select t.login(t.id('member'));
+select t.eq(t.err($$select inventory_api.save_bom(null,'רובוט 2027',null,'build',null,true)$$), '42501', 'member cannot edit BOM');
+select t.login(t.id('lead'));
+select inventory_api.save_bom(null,'רובוט 2027',null,'build',(select id from inventory_api.locations where code='RBOM'),true);
+select inventory_api.set_bom_line((select id from inventory_api.boms where name='רובוט 2027'), (select id from inventory_api.items where name='מנוע BOM'), 8);
+select t.eq((select installed::int || '/' || available::int || '/' || short::int from inventory_api.bom_lines), '2/3/3', 'installed/available/short');
+select t.eq((select short_count::int || '/' || short_cost::int from inventory_api.boms where name='רובוט 2027'), '1/300', 'BOM shortage and cost');
+select inventory_api.copy_bom((select id from inventory_api.boms where name='רובוט 2027'), 'רובוט 2028');
+select t.eq((select line_count::int from inventory_api.boms where name='רובוט 2028'), 1, 'BOM copied');
+select inventory_api.set_bom_line((select id from inventory_api.boms where name='רובוט 2028'), (select id from inventory_api.items where name='מנוע BOM'), 0);
+select t.eq((select line_count::int from inventory_api.boms where name='רובוט 2028'), 0, 'line removed');

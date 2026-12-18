@@ -130,3 +130,17 @@ select t.eq(t.err($$select inventory_api.save_state((select id from inventory_ap
 select t.login(t.id('admin'));
 select t.eq(t.err($$select inventory_api.save_item(null,'מקדחה',null,1,null,null,null,null,null,null,null,true)$$), '', 'admin creates general item');
 reset role;
+
+-- empty a whole cabinet into a tote; everything comes back
+select t.login(t.id('mentor'));
+select inventory_api.save_location(null,'CAB9','ארון 9',null,'storage',null,null,true,null);
+select inventory_api.save_location(null,'TOTE9','טוט 9',null,'competition',null,null,true,null);
+select inventory_api.save_item(null,'מברג',null,(select id from inventory_api.item_types where name='כלי עבודה'),null,null,null,null,null,null,array[]::text[],true);
+select inventory_api.add_stock((select id from inventory_api.items where name='מברג'), (select id from inventory_api.locations where code='CAB9'), 3);
+select t.login(t.id('member'));
+select t.eq(inventory_api.move_location((select id from inventory_api.locations where code='CAB9'), (select id from inventory_api.locations where code='TOTE9'), null, 'תחרות', null), 1, 'cabinet emptied into tote');
+select t.eq((select count(*) from inventory_api.stock where location_code='CAB9')::int, 0, 'cabinet empty');
+select t.eq((select is_away and home_code = 'CAB9' from inventory_api.stock where location_code='TOTE9' and item_name='מברג'), true, 'tote contents away from CAB9');
+select inventory_api.return_location_home((select id from inventory_api.locations where code='TOTE9'));
+select t.eq((select quantity from inventory_api.stock where location_code='CAB9' and item_name='מברג')::int, 3, 'all back in CAB9');
+select t.eq((select unit_weight_g from inventory_api.stock where item_name='מברג' limit 1), null::numeric, 'stock shows unit weight');

@@ -1,7 +1,8 @@
 import { inv, supabase } from './supabase';
 import type {
+  Bom, BomLine,
   Item, ItemHome, ItemSummary, ItemType, Loan, Location, Me, Movement, PackingContainer, PackingItem,
-  PackingList, PackingStatus, Rect, State, Stock, Team,
+  PackingList, PackingStatus, Permission, Person, Position, Rect, State, Stock, Team,
 } from './types';
 
 // Errors from the database come back in Hebrew already (raise exception '...').
@@ -22,6 +23,23 @@ const r = <T = unknown>(fn: string, args: Record<string, unknown> = {}) => rpc<T
 export const api = {
   // ---- who am I
   me: async (): Promise<Me | null> => (await rows<Me>(inv().from('me').select('*')))[0] ?? null,
+
+  claimMyProfile: () => r<boolean>('claim_my_profile'),
+  requestJoin: (name: string, team: string | null, note: string | null) =>
+    r<string>('request_join', { p_full_name: name, p_team: team, p_note: note }),
+
+  // ---- people (users.approve / users.edit_membership / users.grant_permissions)
+  people: () => rows<Person>(inv().from('people').select('*').order('full_name')),
+  decideUser: (id: string, approve: boolean, team: string | null, position: Position, link: string | null) =>
+    r('decide_user', { p_user: id, p_approve: approve, p_team: team, p_position: position, p_link: link }),
+  saveUser: (p: Person) => r('save_user', {
+    p_user: p.id, p_full_name: p.full_name, p_team: p.team, p_position: p.position, p_is_admin: p.is_admin, p_status: p.status,
+  }),
+  inviteUser: (name: string, email: string, team: string | null, position: Position) =>
+    r<string>('invite_user', { p_full_name: name, p_email: email, p_team: team, p_position: position }),
+  permissions: () => rows<Permission>(inv().from('permissions').select('*').order('sort')),
+  setRolePermission: (role: string, perm: string, on: boolean) => r('set_role_permission', { p_role: role, p_perm: perm, p_on: on }),
+  saveTeam: (t: Partial<Team>) => r('save_team', { p_id: t.id, p_name: t.name, p_kind: t.kind ?? 'team', p_sort: t.sort ?? 0, p_active: t.active ?? true }),
 
   // ---- lookups
   teams: () => rows<Team>(inv().from('teams').select('*').order('sort')),
@@ -83,6 +101,8 @@ export const api = {
   moveStock: (stock: number, qty: number, to: number, note: string | null, expected: string | null, reason: string | null) =>
     r<number>('move_stock', { p_stock: stock, p_quantity: qty, p_to: to, p_note: note, p_expected_return: expected, p_reason: reason, p_packing_list: null }),
   returnHome: (stock: number) => r('return_home', { p_stock: stock, p_note: null }),
+  moveLocation: (from: number, to: number, expected: string | null, reason: string | null) =>
+    r<number>('move_location', { p_from: from, p_to: to, p_expected_return: expected, p_reason: reason, p_note: null }),
   returnLocationHome: (location: number) => r<number>('return_location_home', { p_location: location, p_note: null }),
   changeState: (stock: number, qty: number, state: number, note: string | null) =>
     r<number>('change_state', { p_stock: stock, p_quantity: qty, p_state: state, p_note: note }),
@@ -125,5 +145,18 @@ export const api = {
   lend: (list: number | null, item: number, qty: number, borrower: string, note: string | null) =>
     r<number>('lend', { p_list: list, p_item: item, p_quantity: qty, p_borrower: borrower, p_note: note }),
   returnLoan: (id: number) => r('return_loan', { p_id: id }),
+
+  // ---- BOM
+  boms: () => rows<Bom>(inv().from('boms').select('*').order('name')),
+  bom: async (id: number) => (await rows<Bom>(inv().from('boms').select('*').eq('id', id)))[0] ?? null,
+  bomLines: (bom: number) => rows<BomLine>(inv().from('bom_lines').select('*').eq('bom_id', bom).order('sort').order('id')),
+  saveBom: (b: Partial<Bom>) => r<number>('save_bom', {
+    p_id: b.id ?? null, p_name: b.name, p_description: b.description ?? null, p_team: b.team_id ?? null,
+    p_location: b.location_id ?? null, p_active: b.active ?? true,
+  }),
+  copyBom: (from: number, name: string) => r<number>('copy_bom', { p_from: from, p_name: name }),
+  deleteBom: (id: number) => r('delete_bom', { p_id: id }),
+  setBomLine: (bom: number, item: number, qty: number, notes: string | null) =>
+    r('set_bom_line', { p_bom: bom, p_item: item, p_quantity: qty, p_notes: notes }),
 
 };

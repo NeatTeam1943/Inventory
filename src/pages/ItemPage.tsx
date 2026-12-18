@@ -48,7 +48,7 @@ export function ItemPage() {
           </div>
         </div>
         <div className="actions">
-          {mayAdjust && <button className="primary" onClick={() => setDialog({ kind: 'add', itemId: id, homes: homes.data ?? [] })}>+ הוספה</button>}
+          {mayAdjust && <button className="primary" onClick={() => setDialog({ kind: 'add', itemId: id, homes: homes.data ?? [], unitWeight: it.unit_weight_g })}>+ הוספה</button>}
           {it.can_edit && <Link className="button" to={`/item/${id}/edit`}>עריכה</Link>}
         </div>
       </div>
@@ -94,7 +94,8 @@ export function ItemPage() {
               {can('inventory.move') && s.is_away && <button onClick={() => act.run(() => api.returnHome(s.id), reloadAll)} disabled={act.busy}>החזרה ל-{s.home_code}</button>}
               {can('inventory.adjust') && <button onClick={() => setDialog({ kind: 'state', stock: s })}>מצב</button>}
               {can('inventory.adjust') && <button onClick={() => setDialog({ kind: 'count', stock: s })}>ספירה</button>}
-              {mayAdjust && <button onClick={() => setDialog({ kind: 'remove', stock: s })}>−</button>}
+              {mayAdjust && <button title="הוספה כאן" onClick={() => setDialog({ kind: 'add', itemId: id, homes: homes.data ?? [], unitWeight: it.unit_weight_g, locationId: s.location_id, homeId: s.home_location_id, stateId: s.state_id })}>+</button>}
+              {mayAdjust && <button title="הורדה" onClick={() => setDialog({ kind: 'remove', stock: s })}>−</button>}
               {can('inventory.adjust') && <button onClick={() => setDialog({ kind: 'notes', stock: s })}>הערה</button>}
               {can('inventory.move') && (homes.data?.length ?? 0) > 0 && <button onClick={() => setDialog({ kind: 'home', stock: s, homes: homes.data ?? [] })}>בית</button>}
             </div>

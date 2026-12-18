@@ -127,3 +127,8 @@ table.log td { font-size: .9rem; }
   main { padding: .6rem; }
   .top .who { width: 100%; margin: 0; }
 }
+table.plain tbody tr { cursor: default; }
+table.plain tbody tr:hover { background: none; }
+table.plain input, table.plain select { width: auto; max-width: 11rem; }
+.matrix td, .matrix th { text-align: center; }
+.matrix td:first-child, .matrix th:first-child { text-align: start; }
