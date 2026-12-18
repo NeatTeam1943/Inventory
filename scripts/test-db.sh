@@ -10,7 +10,6 @@ cd "$(dirname "$0")/.."
 run_all() {
   local url="$1"
   psql "$url" -v ON_ERROR_STOP=1 -q -f supabase/tests/00_stub_supabase.sql
-  PGOPTIONS="-c client_min_messages=warning" psql "$url" -v ON_ERROR_STOP=1 -q -f supabase/tests/00b_hub_stub.sql
   local migs=(supabase/migrations/*.sql)
   local tests=(supabase/tests/[1-9]*_test.sql)
   for f in "${migs[@]}"; do

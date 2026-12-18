@@ -7,8 +7,7 @@ import { ItemEditPage } from './pages/ItemEditPage';
 import { AwayPage, LocationPage, LocationsPage } from './pages/LocationsPage';
 import { PackingListsPage, PackingPage } from './pages/PackingPages';
 import { AdminPage } from './pages/AdminPage';
-
-const NEATSYSTEM_URL = 'https://neatteam1943.github.io/NeatSystem/';
+import { JoinForm, PeoplePage } from './pages/PeoplePage';
 
 function Gate() {
   const { session, me, loading, signIn, signOut, can } = useSession();
@@ -17,18 +16,17 @@ function Gate() {
     return (
       <div className="center">
         <h1>מלאי · Neat Team 1943</h1>
-        <p>נכנסים עם אותו חשבון Google של NeatSystem.</p>
         <button className="primary big" onClick={signIn}>כניסה עם Google</button>
       </div>
     );
   }
   if (loading) return <div className="center muted">טוען…</div>;
-  if (!me || me.status !== 'active') {
+  if (!me || me.status === 'rejected') return <JoinForm rejected={me?.status === 'rejected'} />;
+  if (me.status !== 'active') {
     return (
       <div className="center">
         <h1>עוד אין גישה</h1>
-        <p>{me?.status === 'pending' ? 'הבקשה שלך ב-NeatSystem מחכה לאישור מנטור.' : 'ההצטרפות והאישור נעשים ב-NeatSystem. אחרי שמנטור מאשר, המלאי נפתח.'}</p>
-        <p><a className="button primary" href={NEATSYSTEM_URL}>ל-NeatSystem</a></p>
+        <p>{me.status === 'pending' ? 'הבקשה שלך מחכה לאישור מנטור/ית.' : 'החשבון שלך בארכיון. אפשר לפנות למנטור/ית.'}</p>
         <button className="link" onClick={signOut}>יציאה</button>
       </div>
     );
@@ -42,7 +40,8 @@ function Gate() {
           <NavLink to="/locations">מקומות</NavLink>
           <NavLink to="/away">מחוץ למקום</NavLink>
           <NavLink to="/packing">תחרויות</NavLink>
-          {can('inventory.manage') && <NavLink to="/admin">ניהול</NavLink>}
+          {(can('users.approve') || can('users.edit_membership')) && <NavLink to="/people">אנשים</NavLink>}
+          {(can('inventory.manage') || can('users.grant_permissions')) && <NavLink to="/admin">ניהול</NavLink>}
         </nav>
         <span className="who">{me.full_name} <button className="link" onClick={signOut}>יציאה</button></span>
       </header>
@@ -58,6 +57,7 @@ function Gate() {
           <Route path="/packing" element={<PackingListsPage />} />
           <Route path="/packing/:id" element={<PackingPage />} />
           <Route path="/admin" element={<AdminPage />} />
+          <Route path="/people" element={<PeoplePage />} />
           <Route path="*" element={<div className="pad">הדף לא נמצא.</div>} />
         </Routes>
       </main>

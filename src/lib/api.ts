@@ -1,7 +1,7 @@
 import { inv, supabase } from './supabase';
 import type {
   Item, ItemHome, ItemSummary, ItemType, Loan, Location, Me, Movement, PackingContainer, PackingItem,
-  PackingList, PackingStatus, Rect, State, Stock, Team,
+  PackingList, PackingStatus, Permission, Person, Position, Rect, State, Stock, Team,
 } from './types';
 
 // Errors from the database come back in Hebrew already (raise exception '...').
@@ -22,6 +22,23 @@ const r = <T = unknown>(fn: string, args: Record<string, unknown> = {}) => rpc<T
 export const api = {
   // ---- who am I
   me: async (): Promise<Me | null> => (await rows<Me>(inv().from('me').select('*')))[0] ?? null,
+
+  claimMyProfile: () => r<boolean>('claim_my_profile'),
+  requestJoin: (name: string, team: string | null, note: string | null) =>
+    r<string>('request_join', { p_full_name: name, p_team: team, p_note: note }),
+
+  // ---- people (users.approve / users.edit_membership / users.grant_permissions)
+  people: () => rows<Person>(inv().from('people').select('*').order('full_name')),
+  decideUser: (id: string, approve: boolean, team: string | null, position: Position, link: string | null) =>
+    r('decide_user', { p_user: id, p_approve: approve, p_team: team, p_position: position, p_link: link }),
+  saveUser: (p: Person) => r('save_user', {
+    p_user: p.id, p_full_name: p.full_name, p_team: p.team, p_position: p.position, p_is_admin: p.is_admin, p_status: p.status,
+  }),
+  inviteUser: (name: string, email: string, team: string | null, position: Position) =>
+    r<string>('invite_user', { p_full_name: name, p_email: email, p_team: team, p_position: position }),
+  permissions: () => rows<Permission>(inv().from('permissions').select('*').order('sort')),
+  setRolePermission: (role: string, perm: string, on: boolean) => r('set_role_permission', { p_role: role, p_perm: perm, p_on: on }),
+  saveTeam: (t: Partial<Team>) => r('save_team', { p_id: t.id, p_name: t.name, p_kind: t.kind ?? 'team', p_sort: t.sort ?? 0, p_active: t.active ?? true }),
 
   // ---- lookups
   teams: () => rows<Team>(inv().from('teams').select('*').order('sort')),

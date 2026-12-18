@@ -14,6 +14,7 @@ export interface Ctx {
   locations: Location[];
   can: (perm: string) => boolean;
   reloadLookups: () => Promise<void>;
+  reloadMe: () => void;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -28,6 +29,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [states, setStates] = useState<State[]>([]);
   const [itemTypes, setItemTypes] = useState<ItemType[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [meTick, setMeTick] = useState(0);
+  const reloadMe = useCallback(() => setMeTick((t) => t + 1), []);
 
   const reloadLookups = useCallback(async () => {
     const [t, s, it, l] = await Promise.all([api.teams(), api.states(), api.itemTypes(), api.locations()]);
@@ -46,7 +49,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setLoading(true);
       try {
         if (!session) { setMe(null); return; }
-        const m = await api.me();
+        let m = await api.me();
+        if (!m || m.status !== 'active') {
+          // a profile a mentor made ahead of time with my email becomes mine
+          if (await api.claimMyProfile().catch(() => false)) m = await api.me();
+        }
         if (!alive) return;
         setMe(m);
         if (m?.status === 'active') await reloadLookups();
@@ -57,7 +64,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
     })();
     return () => { alive = false; };
-  }, [session, reloadLookups]);
+  }, [session, reloadLookups, meTick]);
 
   const can = useCallback((perm: string) => Boolean(me?.permissions?.includes(perm)), [me]);
   const signIn = async () => {
@@ -66,7 +73,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signOut = async () => { await supabase.auth.signOut(); };
 
   return (
-    <SessionCtx.Provider value={{ session, me, loading, teams, states, itemTypes, locations, can, reloadLookups, signIn, signOut }}>
+    <SessionCtx.Provider value={{ session, me, loading, teams, states, itemTypes, locations, can, reloadLookups, reloadMe, signIn, signOut }}>
       {children}
     </SessionCtx.Provider>
   );

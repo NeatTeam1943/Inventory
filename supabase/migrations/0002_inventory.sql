@@ -3,12 +3,9 @@
 -- for competitions.
 --   inventory      tables. Private: no client access at all.
 --   inventory_api  views and functions the app calls. Every write checks a
---                  hub permission on the server and writes the movement log.
--- People, teams and permissions are hub's (hub.profiles, hub.teams,
--- hub.has_perm, hub.is_active, hub.register_permissions). This file never
--- writes hub tables (except through hub.register_permissions).
--- Runs on the teamlay Supabase project, which already holds NeatSystem's hub
--- (NeatTeam1943/NeatSystem migrations 0001-0003). Re-runnable.
+--                  permission on the server and writes the movement log.
+-- People, teams and permissions come from 0001_people.sql (inventory.profiles,
+-- inventory.teams, inventory.has_perm, ...). Standalone: no NeatSystem. Re-runnable.
 --
 -- Key idea: a stock row = item x state x HOME location x CURRENT location.
 --   home = where these units belong (a storage cabinet)
@@ -68,7 +65,7 @@ create table if not exists inventory.locations (
   description         text check (description is null or char_length(description) <= 500),
   kind                text not null check (kind in ('storage', 'temporary', 'competition')),
   parent_id           bigint references inventory.locations (id) on delete set null,
-  team_id             text references hub.teams (id),
+  team_id             text references inventory.teams (id),
   image               text check (image is null or (image ~ '^(data:image/|https://)' and char_length(image) < 400000)),
   active              boolean not null default true,
   count_interval_days int check (count_interval_days is null or count_interval_days between 1 and 730),
@@ -104,7 +101,7 @@ create index if not exists items_type_idx on inventory.items (item_type_id);
 -- Responsibility (multi-select). No rows = general.
 create table if not exists inventory.item_teams (
   item_id bigint not null references inventory.items (id) on delete cascade,
-  team_id text   not null references hub.teams (id) on delete cascade,
+  team_id text   not null references inventory.teams (id) on delete cascade,
   primary key (item_id, team_id)
 );
 
@@ -218,9 +215,9 @@ create table if not exists inventory.stock_movements (
 create index if not exists movements_item_idx on inventory.stock_movements (item_id, at desc);
 
 -- -----------------------------------------------------------------------------
--- Permissions (appear in the hub permissions page)
+-- Permissions (editable in the app's permissions table)
 -- -----------------------------------------------------------------------------
-select hub.register_permissions('inventory', '[
+select inventory.register_permissions('[
   {"key": "inventory.move",      "label": "הזזת חלקים, החזרה למקום וסימון באריזה",      "grp": "מלאי", "sort": 1, "roles": ["member", "team_lead", "captain", "mentor", "admin"]},
   {"key": "inventory.adjust",    "label": "הוספה והורדה של כמות, שינוי מצב, ספירה",      "grp": "מלאי", "sort": 2, "roles": ["member", "team_lead", "captain", "mentor", "admin"]},
   {"key": "inventory.edit_team", "label": "עריכת חלקים ומקומות של הצוות שלי",           "grp": "מלאי", "sort": 3, "roles": ["team_lead", "captain"]},
@@ -234,20 +231,20 @@ select hub.register_permissions('inventory', '[
 -- -----------------------------------------------------------------------------
 create or replace function inventory.my_team() returns text
 language sql stable security definer set search_path = '' as $$
-  select p.team from hub.profiles p where p.id = auth.uid() and p.status = 'active';
+  select p.team from inventory.profiles p where p.id = auth.uid() and p.status = 'active';
 $$;
 
 -- May I edit things that belong to team p_team (null = general)?
 create or replace function inventory.can_edit_team(p_team text) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select hub.has_perm('inventory.edit_all')
-      or (p_team is not null and hub.has_perm('inventory.edit_team') and p_team = inventory.my_team());
+  select inventory.has_perm('inventory.edit_all')
+      or (p_team is not null and inventory.has_perm('inventory.edit_team') and p_team = inventory.my_team());
 $$;
 
 create or replace function inventory.can_edit_item(p_item bigint) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select hub.has_perm('inventory.edit_all')
-      or (hub.has_perm('inventory.edit_team')
+  select inventory.has_perm('inventory.edit_all')
+      or (inventory.has_perm('inventory.edit_team')
           and exists (select 1 from inventory.item_teams t where t.item_id = p_item and t.team_id = inventory.my_team()));
 $$;
 
@@ -360,17 +357,17 @@ drop view if exists inventory_api.states, inventory_api.item_types, inventory_ap
 
 create view inventory_api.me with (security_barrier = true) as
 select p.id, p.full_name, p.team, p.position, p.is_admin, p.status,
-       array(select hub.my_permissions()) as permissions
-from hub.profiles p where p.id = auth.uid();
+       array(select inventory.my_permissions()) as permissions
+from inventory.profiles p where p.id = auth.uid();
 
 create view inventory_api.states with (security_barrier = true) as
-select * from inventory.states where hub.is_active();
+select * from inventory.states where inventory.is_active();
 
 create view inventory_api.item_types with (security_barrier = true) as
-select * from inventory.item_types where hub.is_active();
+select * from inventory.item_types where inventory.is_active();
 
 create view inventory_api.teams with (security_barrier = true) as
-select * from hub.teams where hub.is_active();
+select * from inventory.teams where auth.uid() is not null;  -- team names: also for the join form
 
 create view inventory_api.locations with (security_barrier = true) as
 select l.*,
@@ -378,18 +375,18 @@ select l.*,
   case when l.count_interval_days is not null
        then coalesce(l.last_counted_at, l.created_at) + make_interval(days => l.count_interval_days) end as next_count_due,
   inventory.can_edit_team(l.team_id) as can_edit
-from inventory.locations l where hub.is_active();
+from inventory.locations l where inventory.is_active();
 
 create view inventory_api.items with (security_barrier = true) as
 select i.*,
   array(select t.team_id from inventory.item_teams t where t.item_id = i.id order by t.team_id) as teams,
   inventory.can_edit_item(i.id) as can_edit
-from inventory.items i where hub.is_active();
+from inventory.items i where inventory.is_active();
 
 create view inventory_api.item_homes with (security_barrier = true) as
 select h.*, l.code as location_code, l.name as location_name
 from inventory.item_homes h join inventory.locations l on l.id = h.location_id
-where hub.is_active();
+where inventory.is_active();
 
 create view inventory_api.stock with (security_barrier = true) as
 select s.*,
@@ -404,7 +401,7 @@ join inventory.items i on i.id = s.item_id
 join inventory.states st on st.id = s.state_id
 join inventory.locations l on l.id = s.location_id
 left join inventory.locations h on h.id = s.home_location_id
-where hub.is_active();
+where inventory.is_active();
 
 -- One row per item for the main list.
 create view inventory_api.item_summary with (security_barrier = true) as
@@ -425,7 +422,7 @@ from inventory.items i
 left join inventory.stock s on s.item_id = i.id
 left join inventory.states st on st.id = s.state_id
 left join inventory.locations l on l.id = s.location_id
-where hub.is_active()
+where inventory.is_active()
 group by i.id;
 
 create view inventory_api.movements with (security_barrier = true) as
@@ -433,18 +430,18 @@ select m.*, p.full_name as actor_name, i.name as item_name,
   lf.code as from_code, lt.code as to_code, sf.name as from_state, stt.name as to_state
 from inventory.stock_movements m
 join inventory.items i on i.id = m.item_id
-left join hub.profiles p on p.id = m.actor
+left join inventory.profiles p on p.id = m.actor
 left join inventory.locations lf on lf.id = m.from_location_id
 left join inventory.locations lt on lt.id = m.to_location_id
 left join inventory.states sf on sf.id = m.from_state_id
 left join inventory.states stt on stt.id = m.to_state_id
-where hub.is_active();
+where inventory.is_active();
 
 create view inventory_api.packing_lists with (security_barrier = true) as
 select pl.*,
   (select count(*) from inventory.packing_items pi where pi.list_id = pl.id) as item_count,
   (select count(*) from inventory.packing_items pi where pi.list_id = pl.id and pi.checked) as checked_count
-from inventory.packing_lists pl where hub.is_active();
+from inventory.packing_lists pl where inventory.is_active();
 
 create view inventory_api.packing_items with (security_barrier = true) as
 select pi.*, i.name as item_name, ls.code as source_code, lc.code as container_code, lc.name as container_name
@@ -452,15 +449,15 @@ from inventory.packing_items pi
 join inventory.items i on i.id = pi.item_id
 left join inventory.locations ls on ls.id = pi.source_location_id
 left join inventory.locations lc on lc.id = pi.container_location_id
-where hub.is_active();
+where inventory.is_active();
 
 create view inventory_api.packing_containers with (security_barrier = true) as
 select pc.*, l.code, l.name from inventory.packing_containers pc join inventory.locations l on l.id = pc.location_id
-where hub.is_active();
+where inventory.is_active();
 
 create view inventory_api.loans with (security_barrier = true) as
 select ln.*, i.name as item_name from inventory.loans ln join inventory.items i on i.id = ln.item_id
-where hub.is_active();
+where inventory.is_active();
 
 -- =============================================================================
 -- inventory_api: lookups (inventory.manage)
@@ -470,7 +467,7 @@ create or replace function inventory_api.save_state(
 ) returns bigint language plpgsql security definer set search_path = '' as $$
 declare v_id bigint;
 begin
-  perform hub.require_perm('inventory.manage');
+  perform inventory.require_perm('inventory.manage');
   if p_is_default then update inventory.states set is_default = false where is_default and id is distinct from p_id; end if;
   if p_id is null then
     insert into inventory.states (name, counts_as_usable, is_default, color, active, sort)
@@ -484,7 +481,7 @@ begin
   if not exists (select 1 from inventory.states where is_default and active) then
     raise exception 'צריך מצב ברירת מחדל פעיל אחד' using errcode = '23514';
   end if;
-  perform hub.audit('inventory.state_saved', 'inventory_state', v_id::text, jsonb_build_object('name', p_name));
+  perform inventory.audit('inventory.state_saved', 'inventory_state', v_id::text, jsonb_build_object('name', p_name));
   return v_id;
 end $$;
 
@@ -493,7 +490,7 @@ create or replace function inventory_api.save_item_type(
 ) returns bigint language plpgsql security definer set search_path = '' as $$
 declare v_id bigint;
 begin
-  perform hub.require_perm('inventory.manage');
+  perform inventory.require_perm('inventory.manage');
   if p_id is null then
     insert into inventory.item_types (name, quantity_mode, active, sort)
     values (btrim(p_name), p_mode, p_active, coalesce(p_sort, 0)) returning id into v_id;
@@ -502,7 +499,7 @@ begin
     where id = p_id returning id into v_id;
     if v_id is null then raise exception 'לא נמצא' using errcode = 'P0002'; end if;
   end if;
-  perform hub.audit('inventory.item_type_saved', 'inventory_item_type', v_id::text, jsonb_build_object('name', p_name));
+  perform inventory.audit('inventory.item_type_saved', 'inventory_item_type', v_id::text, jsonb_build_object('name', p_name));
   return v_id;
 end $$;
 
@@ -541,7 +538,7 @@ begin
       team_id = p_team_id, active = coalesce(p_active, active), count_interval_days = p_count_interval_days
     where id = p_id returning id into v_id;
   end if;
-  perform hub.audit('inventory.location_saved', 'inventory_location', v_id::text, jsonb_build_object('code', p_code));
+  perform inventory.audit('inventory.location_saved', 'inventory_location', v_id::text, jsonb_build_object('code', p_code));
   return v_id;
 end $$;
 
@@ -556,7 +553,7 @@ end $$;
 create or replace function inventory_api.delete_location(p_id bigint) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  perform hub.require_perm('inventory.manage');
+  perform inventory.require_perm('inventory.manage');
   if exists (select 1 from inventory.stock where location_id = p_id or home_location_id = p_id) then
     raise exception 'יש במקום הזה מלאי. קודם להעביר אותו' using errcode = '23503';
   end if;
@@ -565,13 +562,13 @@ begin
   else
     delete from inventory.locations where id = p_id;
   end if;
-  perform hub.audit('inventory.location_deleted', 'inventory_location', p_id::text, '{}'::jsonb);
+  perform inventory.audit('inventory.location_deleted', 'inventory_location', p_id::text, '{}'::jsonb);
 end $$;
 
 create or replace function inventory_api.mark_counted(p_location bigint) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  perform hub.require_perm('inventory.adjust');
+  perform inventory.require_perm('inventory.adjust');
   update inventory.locations set last_counted_at = now() where id = p_location;
   if not found then raise exception 'המקום לא נמצא' using errcode = 'P0002'; end if;
 end $$;
@@ -589,9 +586,9 @@ declare
   v_teams text[] := coalesce(p_teams, '{}');
 begin
   if p_id is not null and not inventory.can_edit_item(p_id) then perform inventory.deny('עריכת החלק'); end if;
-  if not hub.has_perm('inventory.edit_all') then
+  if not inventory.has_perm('inventory.edit_all') then
     -- a team lead may only file items under their own team
-    if not hub.has_perm('inventory.edit_team') or inventory.my_team() is null or not (inventory.my_team() = any (v_teams)) then
+    if not inventory.has_perm('inventory.edit_team') or inventory.my_team() is null or not (inventory.my_team() = any (v_teams)) then
       perform inventory.deny('חלק שלא שייך לצוות שלך');
     end if;
   end if;
@@ -614,19 +611,19 @@ begin
   end if;
   delete from inventory.item_teams where item_id = v_id and not (team_id = any (v_teams));
   insert into inventory.item_teams (item_id, team_id) select v_id, t from unnest(v_teams) t on conflict do nothing;
-  perform hub.audit('inventory.item_saved', 'inventory_item', v_id::text, jsonb_build_object('name', p_name, 'teams', v_teams));
+  perform inventory.audit('inventory.item_saved', 'inventory_item', v_id::text, jsonb_build_object('name', p_name, 'teams', v_teams));
   return v_id;
 end $$;
 
 create or replace function inventory_api.delete_item(p_id bigint) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  perform hub.require_perm('inventory.manage');
+  perform inventory.require_perm('inventory.manage');
   if exists (select 1 from inventory.stock where item_id = p_id) then
     raise exception 'יש מלאי של החלק. קודם להוריד אותו, או לסמן כלא פעיל' using errcode = '23503';
   end if;
   delete from inventory.items where id = p_id;
-  perform hub.audit('inventory.item_deleted', 'inventory_item', p_id::text, '{}'::jsonb);
+  perform inventory.audit('inventory.item_deleted', 'inventory_item', p_id::text, '{}'::jsonb);
 end $$;
 
 create or replace function inventory_api.set_item_home(
@@ -667,7 +664,7 @@ declare
   v_home bigint := p_home;
   v_id bigint;
 begin
-  perform hub.require_perm('inventory.adjust');
+  perform inventory.require_perm('inventory.adjust');
   if p_quantity is null or p_quantity <= 0 then raise exception 'כמות חייבת להיות חיובית' using errcode = '22023'; end if;
   if inventory.is_move_only(p_item) and not inventory.can_edit_item(p_item) then
     perform inventory.deny('לסוג החלק הזה רק מזיזים. הוספה רק למי שעורך את החלק');
@@ -687,7 +684,7 @@ create or replace function inventory_api.remove_stock(p_stock bigint, p_quantity
 returns void language plpgsql security definer set search_path = '' as $$
 declare s inventory.stock;
 begin
-  perform hub.require_perm('inventory.adjust');
+  perform inventory.require_perm('inventory.adjust');
   select * into s from inventory.stock where id = p_stock for update;
   if not found then raise exception 'השורה לא נמצאה' using errcode = 'P0002'; end if;
   if inventory.is_move_only(s.item_id) and not inventory.can_edit_item(s.item_id) then
@@ -703,7 +700,7 @@ create or replace function inventory_api.set_count(p_stock bigint, p_quantity nu
 returns void language plpgsql security definer set search_path = '' as $$
 declare s inventory.stock;
 begin
-  perform hub.require_perm('inventory.adjust');
+  perform inventory.require_perm('inventory.adjust');
   select * into s from inventory.stock where id = p_stock for update;
   if not found then raise exception 'השורה לא נמצאה' using errcode = 'P0002'; end if;
   if p_quantity is null or p_quantity < 0 then raise exception 'כמות לא תקינה' using errcode = '22023'; end if;
@@ -727,7 +724,7 @@ declare
   s inventory.stock;
   v_id bigint;
 begin
-  perform hub.require_perm('inventory.move');
+  perform inventory.require_perm('inventory.move');
   select * into s from inventory.stock where id = p_stock for update;
   if not found then raise exception 'השורה לא נמצאה' using errcode = 'P0002'; end if;
   if s.location_id = p_to then raise exception 'החלק כבר שם' using errcode = '22023'; end if;
@@ -750,7 +747,7 @@ create or replace function inventory_api.set_stock_home(p_stock bigint, p_home b
 language plpgsql security definer set search_path = '' as $$
 declare s inventory.stock;
 begin
-  perform hub.require_perm('inventory.move');
+  perform inventory.require_perm('inventory.move');
   select * into s from inventory.stock where id = p_stock for update;
   if not found then raise exception 'השורה לא נמצאה' using errcode = 'P0002'; end if;
   if p_home is not null and not exists (select 1 from inventory.item_homes where item_id = s.item_id and location_id = p_home) then
@@ -779,7 +776,7 @@ declare
   r record;
   n int := 0;
 begin
-  perform hub.require_perm('inventory.move');
+  perform inventory.require_perm('inventory.move');
   for r in select id from inventory.stock
            where location_id = p_location and home_location_id is not null and home_location_id <> location_id
            order by id loop
@@ -797,7 +794,7 @@ declare
   s inventory.stock;
   v_id bigint;
 begin
-  perform hub.require_perm('inventory.adjust');
+  perform inventory.require_perm('inventory.adjust');
   select * into s from inventory.stock where id = p_stock for update;
   if not found then raise exception 'השורה לא נמצאה' using errcode = 'P0002'; end if;
   if s.state_id = p_state then return s.id; end if;
@@ -815,7 +812,7 @@ end $$;
 create or replace function inventory_api.set_stock_notes(p_stock bigint, p_notes text) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  perform hub.require_perm('inventory.adjust');
+  perform inventory.require_perm('inventory.adjust');
   update inventory.stock set notes = nullif(btrim(coalesce(p_notes, '')), ''), updated_at = now(), updated_by = auth.uid()
   where id = p_stock;
   if not found then raise exception 'השורה לא נמצאה' using errcode = 'P0002'; end if;
@@ -837,7 +834,7 @@ create or replace function inventory_api.save_packing_list(
 ) returns bigint language plpgsql security definer set search_path = '' as $$
 declare v_id bigint;
 begin
-  perform hub.require_perm('inventory.pack');
+  perform inventory.require_perm('inventory.pack');
   if p_id is null then
     insert into inventory.packing_lists (name, event_date, return_date, is_template, created_by)
     values (btrim(p_name), p_event_date, p_return_date, coalesce(p_is_template, false), auth.uid()) returning id into v_id;
@@ -854,7 +851,7 @@ create or replace function inventory_api.copy_packing_list(p_from bigint, p_name
 returns bigint language plpgsql security definer set search_path = '' as $$
 declare v_id bigint;
 begin
-  perform hub.require_perm('inventory.pack');
+  perform inventory.require_perm('inventory.pack');
   if not exists (select 1 from inventory.packing_lists where id = p_from) then
     raise exception 'הרשימה לא נמצאה' using errcode = 'P0002';
   end if;
@@ -871,7 +868,7 @@ end $$;
 create or replace function inventory_api.delete_packing_list(p_id bigint) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  perform hub.require_perm('inventory.pack');
+  perform inventory.require_perm('inventory.pack');
   if exists (select 1 from inventory.packing_items where list_id = p_id and checked) then
     raise exception 'יש פריטים ארוזים. קודם לבטל את הסימון' using errcode = '23503';
   end if;
@@ -884,7 +881,7 @@ create or replace function inventory_api.add_packing_container(
 ) returns bigint language plpgsql security definer set search_path = '' as $$
 declare v_loc bigint := p_location;
 begin
-  perform hub.require_perm('inventory.pack');
+  perform inventory.require_perm('inventory.pack');
   if inventory.list_locked(p_list) then raise exception 'הרשימה נעולה' using errcode = '55000'; end if;
   if v_loc is null then
     insert into inventory.locations (code, name, kind, created_by)
@@ -904,7 +901,7 @@ create or replace function inventory_api.save_packing_item(
 ) returns bigint language plpgsql security definer set search_path = '' as $$
 declare v_id bigint;
 begin
-  perform hub.require_perm('inventory.pack');
+  perform inventory.require_perm('inventory.pack');
   if inventory.list_locked(p_list) then raise exception 'הרשימה נעולה' using errcode = '55000'; end if;
   if p_container is not null and not exists (select 1 from inventory.packing_containers where list_id = p_list and location_id = p_container) then
     raise exception 'הארגז לא שייך לרשימה' using errcode = '22023';
@@ -924,7 +921,7 @@ end $$;
 create or replace function inventory_api.delete_packing_item(p_id bigint) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  perform hub.require_perm('inventory.pack');
+  perform inventory.require_perm('inventory.pack');
   delete from inventory.packing_items where id = p_id and not checked;
   if not found then raise exception 'הפריט לא נמצא או כבר ארוז' using errcode = 'P0002'; end if;
 end $$;
@@ -938,7 +935,7 @@ declare
   v_left numeric;
   v_take numeric;
 begin
-  perform hub.require_perm('inventory.move');
+  perform inventory.require_perm('inventory.move');
   select * into pi from inventory.packing_items where id = p_id for update;
   if not found then raise exception 'הפריט לא נמצא' using errcode = 'P0002'; end if;
   select * into pl from inventory.packing_lists where id = pi.list_id;
@@ -989,7 +986,7 @@ end $$;
 create or replace function inventory_api.set_container_check(p_list bigint, p_location bigint, p_checked boolean) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  perform hub.require_perm('inventory.move');
+  perform inventory.require_perm('inventory.move');
   if inventory.list_locked(p_list) then raise exception 'הרשימה נעולה' using errcode = '55000'; end if;
   if p_checked and exists (select 1 from inventory.packing_items where list_id = p_list and container_location_id = p_location and not checked) then
     raise exception 'יש בארגז פריטים שעוד לא סומנו' using errcode = '23514';
@@ -1007,7 +1004,7 @@ declare
   pl inventory.packing_lists;
   r record;
 begin
-  perform hub.require_perm('inventory.pack');
+  perform inventory.require_perm('inventory.pack');
   select * into pl from inventory.packing_lists where id = p_list for update;
   if not found then raise exception 'הרשימה לא נמצאה' using errcode = 'P0002'; end if;
   if pl.is_template then raise exception 'זו תבנית' using errcode = '22023'; end if;
@@ -1033,14 +1030,14 @@ begin
       perform inventory.tidy(r.location_id);
     end loop;
   end if;
-  perform hub.audit('inventory.packing_status', 'inventory_packing_list', p_list::text, jsonb_build_object('status', p_status));
+  perform inventory.audit('inventory.packing_status', 'inventory_packing_list', p_list::text, jsonb_build_object('status', p_status));
 end $$;
 
 create or replace function inventory_api.lend(p_list bigint, p_item bigint, p_quantity numeric, p_borrower text, p_note text)
 returns bigint language plpgsql security definer set search_path = '' as $$
 declare v_id bigint;
 begin
-  perform hub.require_perm('inventory.pack');
+  perform inventory.require_perm('inventory.pack');
   insert into inventory.loans (list_id, item_id, quantity, borrower, note, lent_by)
   values (p_list, p_item, p_quantity, btrim(p_borrower), nullif(btrim(coalesce(p_note, '')), ''), auth.uid()) returning id into v_id;
   return v_id;
@@ -1049,7 +1046,7 @@ end $$;
 create or replace function inventory_api.return_loan(p_id bigint) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  perform hub.require_perm('inventory.move');
+  perform inventory.require_perm('inventory.move');
   update inventory.loans set returned_at = now(), returned_by = auth.uid() where id = p_id and returned_at is null;
   if not found then raise exception 'ההשאלה לא נמצאה או כבר הוחזרה' using errcode = 'P0002'; end if;
 end $$;
@@ -1067,7 +1064,8 @@ end $$;
 revoke all on all functions in schema inventory from public, anon, authenticated;
 -- the views call these as the reader; they only answer about the caller
 grant usage on schema inventory to authenticated;
-grant execute on function inventory.my_team(), inventory.can_edit_team(text), inventory.can_edit_item(bigint) to authenticated;
+grant execute on function inventory.my_team(), inventory.can_edit_team(text), inventory.can_edit_item(bigint),
+  inventory.is_active(uuid), inventory.has_perm(text, uuid), inventory.my_permissions() to authenticated;
 revoke all on all functions in schema inventory_api from public, anon;
 grant execute on all functions in schema inventory_api to authenticated;
 revoke all on all tables in schema inventory_api from anon;

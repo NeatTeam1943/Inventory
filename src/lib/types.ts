@@ -1,5 +1,5 @@
 export type Kind = 'storage' | 'temporary' | 'competition';
-export type Position = 'member' | 'team_lead' | 'captain' | 'mentor' | 'rookie';
+export type Position = 'member' | 'team_lead' | 'captain' | 'mentor';
 export type ProfileStatus = 'pending' | 'active' | 'rejected' | 'archived';
 export type PackingStatus = 'packing_out' | 'packed_out' | 'packing_home' | 'packed_home' | 'unpacked';
 
@@ -7,7 +7,13 @@ export interface Me {
   id: string; full_name: string; team: string | null; position: Position | null;
   is_admin: boolean; status: ProfileStatus; permissions: string[];
 }
-export interface Team { id: string; name: string; kind: 'team' | 'subteam'; sort: number }
+export interface Team { id: string; name: string; kind: 'team' | 'subteam'; sort: number; active: boolean }
+export interface Person {
+  id: string; full_name: string; team: string | null; position: Position | null; is_admin: boolean;
+  status: ProfileStatus; invited: boolean; requested_team: string | null; join_note: string | null;
+  email: string | null; decided_at: string | null; created_at: string;
+}
+export interface Permission { key: string; label: string; grp: string; sort: number; roles: string[] }
 export interface State { id: number; name: string; counts_as_usable: boolean; is_default: boolean; color: string; active: boolean; sort: number }
 export interface ItemType { id: number; name: string; quantity_mode: 'free_edit' | 'move_only'; active: boolean; sort: number }
 export interface Location {
