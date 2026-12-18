@@ -15,14 +15,15 @@ const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map((w) => w[0
 
 function Gate() {
   const { session, me, loading, signIn, signOut, can } = useSession();
-  if (!configured) return <div className="center"><h1>טימלאי</h1><p>חסרות הגדרות Supabase (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY).</p></div>;
+  if (!configured) return <div className="center"><h1>TeaMlay</h1><p>חסרות הגדרות Supabase (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY).</p></div>;
   if (!session) {
     return (
       <div className="login">
         <div className="login-card">
           <Logo size={56} />
-          <h1>טימלאי</h1>
-          <p className="muted">המלאי של Neat Team 1943: מה יש, איפה זה, ומה יוצא לתחרות.</p>
+          <h1 className="login-title" dir="ltr"><span className="wm-a">Tea</span><span className="wm-b">Mlay</span></h1>
+          <div className="login-he">טימלאי</div>
+          <p className="muted">המלאי של Neat Team 1943<br />מה יש, איפה זה, ומה יוצא לתחרות.</p>
           <button className="primary big google" onClick={signIn}>
             <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#fff" d="M44.5 20H24v8.5h11.8C34.7 33.9 30.1 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 4.1 29.6 2 24 2 11.8 2 2 11.8 2 24s9.8 22 22 22c11 0 21-8 21-22 0-1.3-.2-2.7-.5-4z"/></svg>
             כניסה עם Google

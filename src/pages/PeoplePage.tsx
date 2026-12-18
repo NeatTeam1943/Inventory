@@ -18,7 +18,7 @@ export function JoinForm({ rejected }: { rejected: boolean }) {
   const teamList = teams.filter((t) => t.active);
   return (
     <div className="center" style={{ textAlign: 'start' }}>
-      <h1>הצטרפות לטימלאי</h1>
+      <h1>הצטרפות ל-TeaMlay</h1>
       {rejected && <p className="warn">הבקשה הקודמת נדחתה. אפשר לשלוח שוב.</p>}
       <p className="muted">מנטור/ית יאשר/תאשר את הבקשה.</p>
       <ErrorBox error={a.error} />

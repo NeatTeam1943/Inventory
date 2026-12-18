@@ -14,9 +14,9 @@ export function Logo({ size = 28 }: { size?: number }) {
 
 export function Wordmark() {
   return (
-    <span className="wordmark" aria-label="טימלאי">
+    <span className="wordmark" aria-label="Teamlay">
       <Logo />
-      <span className="wm-text"><span className="wm-a">טי</span><span className="wm-b">מלאי</span></span>
+      <span className="wm-text" dir="ltr"><span className="wm-a">Tea</span><span className="wm-b">Mlay</span></span>
     </span>
   );
 }
