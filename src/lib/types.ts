@@ -35,7 +35,7 @@ export interface Stock {
   id: number; item_id: number; state_id: number; home_location_id: number | null; location_id: number;
   quantity: number; away_since: string | null; expected_return_at: string | null; away_reason: string | null;
   packing_list_id: number | null; notes: string | null; updated_at: string;
-  item_name: string; state_name: string; counts_as_usable: boolean; state_color: string;
+  item_name: string; unit_weight_g: number | null; state_name: string; counts_as_usable: boolean; state_color: string;
   location_code: string; location_name: string; location_kind: Kind;
   home_code: string | null; home_name: string | null; is_away: boolean; is_overdue: boolean;
 }

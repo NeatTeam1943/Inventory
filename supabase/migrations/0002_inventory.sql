@@ -390,7 +390,7 @@ where inventory.is_active();
 
 create view inventory_api.stock with (security_barrier = true) as
 select s.*,
-  i.name as item_name,
+  i.name as item_name, i.unit_weight_g,
   st.name as state_name, st.counts_as_usable, st.color as state_color,
   l.code as location_code, l.name as location_name, l.kind as location_kind,
   h.code as home_code, h.name as home_name,
@@ -766,6 +766,33 @@ begin
   if s.home_location_id is null then raise exception 'לחלק הזה אין בית' using errcode = '22023'; end if;
   if s.home_location_id = s.location_id then return; end if;
   perform inventory_api.move_stock(p_stock, s.quantity, s.home_location_id, p_note);
+end $$;
+
+-- Empty a whole location into another one (e.g. a cabinet into a competition
+-- tote). Each row keeps its home, so it shows as away until it is returned.
+create or replace function inventory_api.move_location(
+  p_from bigint, p_to bigint, p_expected_return date default null, p_reason text default null, p_note text default null
+) returns int language plpgsql security definer set search_path = '' as $$
+declare
+  r record;
+  n int := 0;
+begin
+  perform inventory.require_perm('inventory.move');
+  if p_from = p_to then raise exception 'זה אותו מקום' using errcode = '22023'; end if;
+  -- units in a cabinet with no home: the cabinet becomes their home, so they must come back
+  if exists (select 1 from inventory.locations where id = p_from and kind = 'storage') then
+    insert into inventory.item_homes (item_id, location_id)
+    select distinct item_id, p_from from inventory.stock where location_id = p_from and home_location_id is null
+    on conflict do nothing;
+    for r in select id from inventory.stock where location_id = p_from and home_location_id is null order by id loop
+      perform inventory_api.set_stock_home(r.id, p_from);
+    end loop;
+  end if;
+  for r in select id, quantity from inventory.stock where location_id = p_from order by id loop
+    perform inventory_api.move_stock(r.id, r.quantity, p_to, p_note, p_expected_return, p_reason, null);
+    n := n + 1;
+  end loop;
+  return n;
 end $$;
 
 -- Everything in a location (tote, robot) goes back to its own home.

@@ -3,9 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
 import { fmtQty } from '../lib/labels';
-import type { ItemHome, ItemSummary } from '../lib/types';
+import type { ItemHome, ItemSummary, Stock } from '../lib/types';
 import { LocationImage } from '../components/LocationImage';
-import { Empty, ErrorBox } from '../components/ui';
+import { Badge, Empty, ErrorBox } from '../components/ui';
 
 export function PartsPage() {
   const { teams, itemTypes, locations, states, can } = useSession();
@@ -32,6 +32,11 @@ export function PartsPage() {
   const storage = locations.filter((l) => l.kind === 'storage' && l.active);
   const cab = locations.find((l) => l.id === cabinet) ?? null;
   const homes = useLoad<ItemHome[]>(() => (cabinet ? api.homes({ location: cabinet }) : Promise.resolve([])), [cabinet]);
+  const inst = useLoad<Stock[]>(() => (selected ? api.stock({ item: selected.id }) : Promise.resolve([])), [selected?.id]);
+  const showRow = (s: Stock) => {
+    const l = locations.find((x) => x.id === s.location_id);
+    setCabinet(l?.kind === 'storage' ? s.location_id : s.home_location_id ?? cabinet);
+  };
   const selectItem = async (r: ItemSummary) => {
     setSelected(r);
     const h = await api.homes({ item: r.id });
@@ -94,6 +99,23 @@ export function PartsPage() {
           </select>
           {cab && <Link to={`/location/${cab.id}`}>לדף המקום</Link>}
         </div>
+        {selected && (
+          <div className="card">
+            <strong><Link to={`/item/${selected.id}`}>{selected.name}</Link></strong>
+            <table className="parts plain">
+              <tbody>
+                {(inst.data ?? []).map((s) => (
+                  <tr key={s.id} className={s.location_id === cabinet ? 'sel' : ''} onClick={() => showRow(s)} style={{ cursor: 'pointer' }}>
+                    <td>{s.location_code} · {s.location_name}{s.is_away && s.home_code && <span className="muted"> (שייך ל-{s.home_code})</span>}</td>
+                    <td>{fmtQty(s.quantity)}</td>
+                    <td><Badge color={s.state_color}>{s.state_name}</Badge></td>
+                    <td className="muted">{s.notes}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
         {cab ? (
           <LocationImage
             src={cab.image}

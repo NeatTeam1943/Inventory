@@ -100,6 +100,8 @@ export const api = {
   moveStock: (stock: number, qty: number, to: number, note: string | null, expected: string | null, reason: string | null) =>
     r<number>('move_stock', { p_stock: stock, p_quantity: qty, p_to: to, p_note: note, p_expected_return: expected, p_reason: reason, p_packing_list: null }),
   returnHome: (stock: number) => r('return_home', { p_stock: stock, p_note: null }),
+  moveLocation: (from: number, to: number, expected: string | null, reason: string | null) =>
+    r<number>('move_location', { p_from: from, p_to: to, p_expected_return: expected, p_reason: reason, p_note: null }),
   returnLocationHome: (location: number) => r<number>('return_location_home', { p_location: location, p_note: null }),
   changeState: (stock: number, qty: number, state: number, note: string | null) =>
     r<number>('change_state', { p_stock: stock, p_quantity: qty, p_state: state, p_note: note }),
