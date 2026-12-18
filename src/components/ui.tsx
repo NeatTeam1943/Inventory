@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
@@ -43,7 +43,7 @@ export function Field({ label, children, hint }: { label: string; children: Reac
 }
 
 export function Badge({ color, children }: { color?: string; children: ReactNode }) {
-  return <span className="badge" style={color ? { background: color + '22', color, borderColor: color + '66' } : undefined}>{children}</span>;
+  return <span className={color ? 'badge tinted' : 'badge'} style={color ? ({ '--c': color } as CSSProperties) : undefined}>{children}</span>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {
