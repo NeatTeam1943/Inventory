@@ -62,8 +62,9 @@ export function RectPicker({ src, value, onChange }: { src: string; value: Rect 
 }
 const round = (r: Rect): Rect => ({ x: +r.x.toFixed(4), y: +r.y.toFixed(4), w: +r.w.toFixed(4), h: +r.h.toFixed(4) });
 
-// Shrink a photo so it fits the database column (< 300 KB as a JPEG data URL).
-export async function compressImage(file: File, maxSide = 1400): Promise<string> {
+// Shrink a photo so it fits the database column (< 300 KB as a JPEG data URL;
+// thumbnails: small side, < 50 KB).
+export async function compressImage(file: File, maxSide = 1400, maxChars = 300_000): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
@@ -74,9 +75,9 @@ export async function compressImage(file: File, maxSide = 1400): Promise<string>
       c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
       c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
       const data = c.toDataURL('image/jpeg', Math.max(q, 0.4));
-      if (data.length < 300_000) return data;
+      if (data.length < maxChars) return data;
       if (q <= 0.4) { side = Math.round(side * 0.75); q = 0.94; }
-      if (side < 300) throw new Error('התמונה גדולה מדי');
+      if (side < Math.min(300, maxSide / 2)) throw new Error('התמונה גדולה מדי');
     }
   } finally {
     URL.revokeObjectURL(url);

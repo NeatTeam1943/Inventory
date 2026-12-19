@@ -46,7 +46,7 @@ Teamlay = team + מלאי. המלאי של Neat Team 1943 (וגם FTC 17056).
 npm install
 cp .env.production .env.local   # אותם ערכים ציבוריים לפיתוח
 npm run dev
-npm run test:db              # המיגרציות + 89 בדיקות על Postgres מקומי (16+, לא כ-root)
+npm run test:db              # המיגרציות + 102 בדיקות על Postgres מקומי (16+, לא כ-root)
 ```
 
 ## הקמה (פעם אחת)
@@ -66,9 +66,11 @@ supabase/migrations/0001_people.sql      משתמשים, צוותים, הרשא�
 supabase/migrations/0002_inventory.sql   הטבלאות, התצוגות והפונקציות של המלאי
 supabase/migrations/0003_leave_neatsystem.sql  העתקה חד-פעמית של המשתמשים מ-NeatSystem (לא עושה כלום בלי hub)
 supabase/migrations/0004_bom.sql         BOM, ושלושה צוותים בלבד (בנייה, תוכנה, שרטוט)
+supabase/migrations/0005_demo.sql        נתוני דמו ו-inventory.clear_demo()
+supabase/migrations/0006_hardening.sql   תמונות מחוץ לרשימה (מהירות), אבטחה, שמירת היסטוריה
 supabase/tests/                          בדיקות SQL
 src/lib/                                 api, session, types
-src/pages/                               חלקים, חלק, מקומות, מחוץ למקום, תחרויות, BOM, אנשים, ניהול
+src/pages/                               חלקים, חלק, מקומות, מחוץ למקום, תחרויות, BOM, אנשים, ניהול, תוויות QR
 src/components/                          תמונת מקום עם סימונים, דיאלוגים של מלאי
 ```
 

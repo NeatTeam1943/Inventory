@@ -1,6 +1,7 @@
+import { lazy, Suspense } from 'react';
 import { HashRouter, NavLink, Route, Routes } from 'react-router-dom';
 import { configured } from './lib/supabase';
-import { SessionProvider, useSession } from './lib/session';
+import { SessionProvider, takeReturnTo, useSession } from './lib/session';
 import { PartsPage } from './pages/PartsPage';
 import { ItemPage } from './pages/ItemPage';
 import { ItemEditPage } from './pages/ItemEditPage';
@@ -9,12 +10,16 @@ import { PackingListsPage, PackingPage } from './pages/PackingPages';
 import { AdminPage } from './pages/AdminPage';
 import { JoinForm, PeoplePage } from './pages/PeoplePage';
 import { BomListPage, BomPage } from './pages/BomPages';
+
 import { Icon, Logo, ThemeToggle, Wordmark } from './components/Brand';
+
+// QR code generation only loads when someone opens the labels page
+const LabelsPage = lazy(() => import('./pages/LabelsPage').then((m) => ({ default: m.LabelsPage })));
 
 const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('');
 
 function Gate() {
-  const { session, me, loading, signIn, signOut, can } = useSession();
+  const { session, me, loading, loadError, signIn, signOut, can, reloadMe } = useSession();
   if (!configured) return <div className="center"><h1>TeaMlay</h1><p>חסרות הגדרות Supabase (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY).</p></div>;
   if (!session) {
     return (
@@ -34,6 +39,16 @@ function Gate() {
     );
   }
   if (loading) return <div className="center muted">טוען…</div>;
+  if (loadError) {
+    return (
+      <div className="center">
+        <h1>אין חיבור</h1>
+        <p className="muted">לא הצלחנו לטעון את החשבון שלך. בדרך כלל זו בעיית אינטרנט.</p>
+        <p className="muted" dir="auto"><small>{loadError}</small></p>
+        <button className="primary" onClick={reloadMe}>לנסות שוב</button>
+      </div>
+    );
+  }
   if (!me || me.status === 'rejected') return <JoinForm rejected={me?.status === 'rejected'} />;
   if (me.status !== 'active') {
     return (
@@ -44,6 +59,8 @@ function Gate() {
       </div>
     );
   }
+  const back = takeReturnTo();
+  if (back && window.location.hash !== back) window.location.hash = back;
   return (
     <HashRouter>
       <header className="top">
@@ -79,6 +96,7 @@ function Gate() {
           <Route path="/people" element={<PeoplePage />} />
           <Route path="/bom" element={<BomListPage />} />
           <Route path="/bom/:id" element={<BomPage />} />
+          <Route path="/labels" element={<Suspense fallback={<div className="pad muted">טוען…</div>}><LabelsPage /></Suspense>} />
           <Route path="*" element={<div className="pad">הדף לא נמצא.</div>} />
         </Routes>
       </main>

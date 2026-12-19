@@ -277,3 +277,24 @@ input.tiny, table.plain input.tiny { width: 5.5rem; max-width: 5.5rem; }
 .login-card h1.login-title { font-size: 2.2rem; letter-spacing: -.03em; margin-bottom: 0; }
 .login-he { color: var(--muted); font-size: .95rem; font-weight: 500; margin: .1rem 0 .9rem; letter-spacing: .02em; }
 [data-theme="neat"] .wm-a { color: #fff4e8; }
+
+/* ---------- QR labels */
+.labels-pick { display: grid; gap: .6rem; margin-bottom: 1rem; }
+.labels-pick fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: .5rem .8rem; display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; }
+.labels-pick legend { font-weight: 600; padding: 0 .3rem; }
+.labels { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5cm, 1fr)); gap: .4cm; }
+.label { display: flex; gap: .35cm; align-items: center; background: #fff; color: #000; border: 1px dashed #9aa4b2;
+  border-radius: 6px; padding: .3cm; break-inside: avoid; page-break-inside: avoid; }
+.qr { width: 2.6cm; height: 2.6cm; flex: none; }
+.qr svg { width: 100%; height: 100%; display: block; }
+.label-text { min-width: 0; }
+.label-code { font-size: 1.35rem; font-weight: 700; color: #102a4c; line-height: 1.1; }
+.label-title { font-weight: 600; overflow-wrap: anywhere; }
+.label-sub { font-size: .8rem; color: #444; }
+.label-brand { font-size: .65rem; color: #f28c28; font-weight: 700; margin-top: .15rem; }
+@media print {
+  header.top, .no-print { display: none !important; }
+  html, body, main, .page { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+  .labels { grid-template-columns: repeat(2, 1fr); gap: .3cm; }
+  @page { size: A4; margin: 1cm; }
+}

@@ -8,6 +8,8 @@ export interface Ctx {
   session: Session | null;
   me: Me | null;
   loading: boolean;
+  /** set when the profile could not be loaded (network etc.); not the same as "no profile" */
+  loadError: string | null;
   teams: Team[];
   states: State[];
   itemTypes: ItemType[];
@@ -20,11 +22,20 @@ export interface Ctx {
 }
 
 const SessionCtx = createContext<Ctx | null>(null);
+const RETURN_TO = 'teamlay-return-to';
+
+/** After sign-in: the page the person asked for before logging in, once. */
+export function takeReturnTo(): string | null {
+  const h = sessionStorage.getItem(RETURN_TO);
+  sessionStorage.removeItem(RETURN_TO);
+  return h;
+}
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [teams, setTeams] = useState<Team[]>([]);
   const [states, setStates] = useState<State[]>([]);
   const [itemTypes, setItemTypes] = useState<ItemType[]>([]);
@@ -47,6 +58,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     let alive = true;
     (async () => {
       setLoading(true);
+      setLoadError(null);
       try {
         if (!session) { setMe(null); return; }
         let m = await api.me();
@@ -57,8 +69,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (!alive) return;
         setMe(m);
         if (m?.status === 'active') await reloadLookups();
-      } catch {
-        if (alive) setMe(null);
+      } catch (e) {
+        // A failed request is not "you have no account": show a retry, never the join form.
+        if (alive) setLoadError((e as Error).message || 'שגיאת רשת');
       } finally {
         if (alive) setLoading(false);
       }
@@ -68,12 +81,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const can = useCallback((perm: string) => Boolean(me?.permissions?.includes(perm)), [me]);
   const signIn = async () => {
+    // keep the page they came for (e.g. a scanned label) across the Google round trip
+    if (window.location.hash.startsWith('#/')) sessionStorage.setItem(RETURN_TO, window.location.hash);
     await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + window.location.pathname } });
   };
   const signOut = async () => { await supabase.auth.signOut(); };
 
   return (
-    <SessionCtx.Provider value={{ session, me, loading, teams, states, itemTypes, locations, can, reloadLookups, reloadMe, signIn, signOut }}>
+    <SessionCtx.Provider value={{ session, me, loading, loadError, teams, states, itemTypes, locations, can, reloadLookups, reloadMe, signIn, signOut }}>
       {children}
     </SessionCtx.Provider>
   );

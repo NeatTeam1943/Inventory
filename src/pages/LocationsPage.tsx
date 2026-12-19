@@ -5,6 +5,7 @@ import { useLoad, useSession } from '../lib/session';
 import { fmtDate, fmtQty, kindLabel } from '../lib/labels';
 import type { Kind, Location } from '../lib/types';
 import { compressImage, LocationImage } from '../components/LocationImage';
+import { rememberLocationImage, useLocationImage } from '../lib/images';
 import { StockDialogView, type StockDialog } from '../components/StockDialogs';
 import { Badge, Empty, ErrorBox, Field, Modal, useAction } from '../components/ui';
 
@@ -20,6 +21,7 @@ export function LocationsPage() {
         <h1>מקומות</h1>
         <div className="actions">
           <label className="check"><input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} /> גם לא פעילים</label>
+          <Link className="button" to="/labels">תוויות QR</Link>
           {mayCreate && <button className="primary" onClick={() => setEditing({ kind: 'storage', active: true })}>+ מקום חדש</button>}
         </div>
       </div>
@@ -29,7 +31,7 @@ export function LocationsPage() {
           <div className="cards">
             {list.filter((l) => l.kind === k).map((l) => (
               <Link key={l.id} to={`/location/${l.id}`} className={'loc-card' + (l.active ? '' : ' inactive')}>
-                {l.image ? <img src={l.image} alt="" /> : <div className="noimg small">{l.code}</div>}
+                {l.thumb ? <img src={l.thumb} alt="" loading="lazy" /> : <div className="noimg small">{l.code}</div>}
                 <div>
                   <strong>{l.code}</strong> · {l.name}
                   <div className="muted">
@@ -103,6 +105,7 @@ export function LocationPage() {
   const [editing, setEditing] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   const a = useAction();
+  const image = useLocationImage(loc?.id, loc?.has_image);
   const reload = () => { here.reload(); belongs.reload(); reloadLookups(); };
 
   if (!loc) return <div className="pad muted">טוען…</div>;
@@ -111,7 +114,12 @@ export function LocationPage() {
 
   const uploadImage = async (f: File | undefined) => {
     if (!f) return;
-    await a.run(async () => { const data = await compressImage(f); await api.setLocationImage(id, data); await reloadLookups(); });
+    await a.run(async () => {
+      const [data, thumb] = await Promise.all([compressImage(f), compressImage(f, 160, 50_000)]);
+      await api.setLocationImage(id, data, thumb);
+      rememberLocationImage(id, data);
+      await reloadLookups();
+    });
   };
   const shownStock = picked ? (here.data ?? []).filter((s) => s.item_id === picked) : here.data ?? [];
 
@@ -136,6 +144,7 @@ export function LocationPage() {
           {can('inventory.adjust') && <button onClick={() => setDialog({ kind: 'add', itemId: null, homes: [], locationId: id })}>+ הכנסת חלק לכאן</button>}
           {can('inventory.move') && (here.data ?? []).length > 0 && <button onClick={() => setDialog({ kind: 'moveAll', locationId: id, locationName: loc.name })}>להעביר הכל ל…</button>}
           {can('inventory.adjust') && <button disabled={a.busy} onClick={() => a.run(() => api.markCounted(id), reload)}>סיימנו לספור</button>}
+          <Link className="button" to={`/labels?ids=${id}`}>תווית QR</Link>
           {loc.can_edit && <button onClick={() => setEditing(true)}>עריכה</button>}
           {loc.can_edit && (
             <label className="button">תמונה<input type="file" accept="image/*" hidden onChange={(e) => uploadImage(e.target.files?.[0])} /></label>
@@ -188,7 +197,7 @@ export function LocationPage() {
           )}
         </section>
         <section className="image-pane">
-          <LocationImage src={loc.image} alt={loc.name}
+          <LocationImage src={image} alt={loc.name}
             marks={(homes.data ?? []).filter((h) => h.image_rect).map((h) => ({
               key: String(h.item_id), rect: h.image_rect!, label: names.get(h.item_id) ?? h.cell ?? '',
               active: picked === h.item_id, dim: picked != null && picked !== h.item_id,

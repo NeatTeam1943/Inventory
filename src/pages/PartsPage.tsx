@@ -5,6 +5,7 @@ import { useLoad, useSession } from '../lib/session';
 import { fmtQty } from '../lib/labels';
 import type { ItemHome, ItemSummary, Stock } from '../lib/types';
 import { LocationImage } from '../components/LocationImage';
+import { useLocationImage } from '../lib/images';
 import { Badge, Empty, ErrorBox } from '../components/ui';
 
 export function PartsPage() {
@@ -31,6 +32,7 @@ export function PartsPage() {
 
   const storage = locations.filter((l) => l.kind === 'storage' && l.active);
   const cab = locations.find((l) => l.id === cabinet) ?? null;
+  const cabImage = useLocationImage(cab?.id, cab?.has_image);
   const homes = useLoad<ItemHome[]>(() => (cabinet ? api.homes({ location: cabinet }) : Promise.resolve([])), [cabinet]);
   const inst = useLoad<Stock[]>(() => (selected ? api.stock({ item: selected.id }) : Promise.resolve([])), [selected?.id]);
   const showRow = (s: Stock) => {
@@ -118,7 +120,7 @@ export function PartsPage() {
         )}
         {cab ? (
           <LocationImage
-            src={cab.image}
+            src={cabImage}
             alt={cab.name}
             marks={(homes.data ?? []).filter((h) => h.image_rect).map((h) => {
               const name = data?.find((d) => d.id === h.item_id)?.name ?? '';
