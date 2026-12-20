@@ -30,3 +30,14 @@ jobs:
       - run: bash scripts/migrate.sh && bash scripts/migrate.sh | tee /tmp/m2 && grep -q '(0 applied)' /tmp/m2
         env:
           SUPABASE_DB_URL: postgresql://postgres:postgres@localhost:5432/postgres
+  # Can GitHub reach the live database with the SUPABASE_DB_URL secret? Read-only: only signs in.
+  live-db-connection:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sign in to the live database (read-only)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then echo "SUPABASE_DB_URL secret not set yet, skipping"; exit 0; fi
+          psql "$SUPABASE_DB_URL" -X -t -A -c "select 'connected as ' || current_user || ', inventory migrations recorded: ' || coalesce((select count(*)::text from inventory.schema_migrations), 'none yet')" 2>&1 \
+            || psql "$SUPABASE_DB_URL" -X -t -A -c "select 'connected as ' || current_user"
