@@ -31,6 +31,7 @@ function PermissionMatrix() {
       <h2>הרשאות לפי תפקיד</h2>
       <p className="muted">"מנהל/ת מערכת" = כל מי שמסומן/ת כמנהל/ת בדף האנשים, בנוסף לתפקיד שלו/ה.</p>
       <ErrorBox error={error ?? a.error} />
+      <div className="table-scroll">
       <table className="parts plain matrix">
         <thead><tr><th>הרשאה</th>{ROLES.map((r) => <th key={r}>{roleLabel[r]}</th>)}</tr></thead>
         <tbody>
@@ -47,6 +48,7 @@ function PermissionMatrix() {
           ))}
         </tbody>
       </table>
+      </div>
     </>
   );
 }
@@ -58,7 +60,7 @@ function Teams() {
     <>
       <h2>צוותים</h2>
       <ErrorBox error={a.error} />
-      <table className="parts plain">
+      <table className="parts plain stack">
         <thead><tr><th>מזהה</th><th>שם</th><th>סוג</th><th>פעיל</th><th>סדר</th><th></th></tr></thead>
         <tbody>
           {teams.map((t) => <TeamRow key={t.id} value={t} onSave={(v) => a.run(() => api.saveTeam(v), reloadLookups)} busy={a.busy} />)}
@@ -74,16 +76,16 @@ function TeamRow({ value, onSave, busy, isNew }: { value: Partial<Team>; onSave:
   const [v, setV] = useState(value);
   return (
     <tr>
-      <td>{isNew ? <input dir="ltr" placeholder="english_id" value={v.id} onChange={(e) => setV({ ...v, id: e.target.value })} /> : <code>{v.id}</code>}</td>
-      <td><input value={v.name ?? ''} placeholder={isNew ? 'צוות חדש…' : ''} onChange={(e) => setV({ ...v, name: e.target.value })} /></td>
-      <td>
+      <td data-label="מזהה">{isNew ? <input dir="ltr" placeholder="english_id" value={v.id} onChange={(e) => setV({ ...v, id: e.target.value })} /> : <code>{v.id}</code>}</td>
+      <td data-label="שם"><input value={v.name ?? ''} placeholder={isNew ? 'צוות חדש…' : ''} onChange={(e) => setV({ ...v, name: e.target.value })} /></td>
+      <td data-label="סוג">
         <select value={v.kind} onChange={(e) => setV({ ...v, kind: e.target.value as Team['kind'] })}>
           <option value="team">צוות</option><option value="subteam">תת-צוות</option>
         </select>
       </td>
-      <td><input type="checkbox" checked={v.active} onChange={(e) => setV({ ...v, active: e.target.checked })} /></td>
-      <td><input type="number" className="tiny" value={v.sort} onChange={(e) => setV({ ...v, sort: Number(e.target.value) })} /></td>
-      <td><button disabled={busy || !v.name || !v.id} onClick={() => { onSave(v); if (isNew) setV(value); }}>{isNew ? 'הוספה' : 'שמירה'}</button></td>
+      <td data-label="פעיל"><input type="checkbox" checked={v.active} onChange={(e) => setV({ ...v, active: e.target.checked })} /></td>
+      <td data-label="סדר"><input type="number" className="tiny" value={v.sort} onChange={(e) => setV({ ...v, sort: Number(e.target.value) })} /></td>
+      <td data-label=""><button disabled={busy || !v.name || !v.id} onClick={() => { onSave(v); if (isNew) setV(value); }}>{isNew ? 'הוספה' : 'שמירה'}</button></td>
     </tr>
   );
 }
@@ -95,7 +97,7 @@ function Lookups() {
     <>
       <ErrorBox error={a.error} />
       <h2>מצבים</h2>
-      <table className="parts">
+      <table className="parts plain stack">
         <thead><tr><th>שם</th><th>נחשב תקין</th><th>ברירת מחדל</th><th>צבע</th><th>פעיל</th><th>סדר</th><th></th></tr></thead>
         <tbody>
           {states.map((s) => <StateRow key={s.id} value={s} onSave={(v) => a.run(() => api.saveState(v), reloadLookups)} busy={a.busy} />)}
@@ -105,7 +107,7 @@ function Lookups() {
       </table>
       <h2>סוגי חלקים</h2>
       <p className="muted">"רק הזזה": חברי צוות לא משנים כמות ידנית, רק מזיזים. הוספה והורדה רק למי שעורך את החלק.</p>
-      <table className="parts">
+      <table className="parts plain stack">
         <thead><tr><th>שם</th><th>כמות</th><th>פעיל</th><th>סדר</th><th></th></tr></thead>
         <tbody>
           {itemTypes.map((t) => <TypeRow key={t.id} value={t} onSave={(v) => a.run(() => api.saveItemType(v), reloadLookups)} busy={a.busy} />)}
@@ -122,13 +124,13 @@ function StateRow({ value, onSave, busy, isNew }: { value: Partial<State>; onSav
   const set = <K extends keyof State>(k: K, x: State[K]) => setV((p) => ({ ...p, [k]: x }));
   return (
     <tr>
-      <td><input value={v.name ?? ''} placeholder={isNew ? 'מצב חדש…' : ''} onChange={(e) => set('name', e.target.value)} /></td>
-      <td><input type="checkbox" checked={v.counts_as_usable} onChange={(e) => set('counts_as_usable', e.target.checked)} /></td>
-      <td><input type="radio" checked={v.is_default} onChange={(e) => set('is_default', e.target.checked)} /></td>
-      <td><input type="color" value={v.color} onChange={(e) => set('color', e.target.value)} /></td>
-      <td><input type="checkbox" checked={v.active} onChange={(e) => set('active', e.target.checked)} /></td>
-      <td><input type="number" className="tiny" value={v.sort} onChange={(e) => set('sort', Number(e.target.value))} /></td>
-      <td><button disabled={busy || !v.name} onClick={() => { onSave(v); if (isNew) setV(value); }}>{isNew ? 'הוספה' : 'שמירה'}</button></td>
+      <td data-label="שם"><input value={v.name ?? ''} placeholder={isNew ? 'מצב חדש…' : ''} onChange={(e) => set('name', e.target.value)} /></td>
+      <td data-label="נחשב תקין"><input type="checkbox" checked={v.counts_as_usable} onChange={(e) => set('counts_as_usable', e.target.checked)} /></td>
+      <td data-label="ברירת מחדל"><input type="radio" checked={v.is_default} onChange={(e) => set('is_default', e.target.checked)} /></td>
+      <td data-label="צבע"><input type="color" value={v.color} onChange={(e) => set('color', e.target.value)} /></td>
+      <td data-label="פעיל"><input type="checkbox" checked={v.active} onChange={(e) => set('active', e.target.checked)} /></td>
+      <td data-label="סדר"><input type="number" className="tiny" value={v.sort} onChange={(e) => set('sort', Number(e.target.value))} /></td>
+      <td data-label=""><button disabled={busy || !v.name} onClick={() => { onSave(v); if (isNew) setV(value); }}>{isNew ? 'הוספה' : 'שמירה'}</button></td>
     </tr>
   );
 }
@@ -138,16 +140,16 @@ function TypeRow({ value, onSave, busy, isNew }: { value: Partial<ItemType>; onS
   const set = <K extends keyof ItemType>(k: K, x: ItemType[K]) => setV((p) => ({ ...p, [k]: x }));
   return (
     <tr>
-      <td><input value={v.name ?? ''} placeholder={isNew ? 'סוג חדש…' : ''} onChange={(e) => set('name', e.target.value)} /></td>
-      <td>
+      <td data-label="שם"><input value={v.name ?? ''} placeholder={isNew ? 'סוג חדש…' : ''} onChange={(e) => set('name', e.target.value)} /></td>
+      <td data-label="כמות">
         <select value={v.quantity_mode} onChange={(e) => set('quantity_mode', e.target.value as ItemType['quantity_mode'])}>
           <option value="free_edit">עריכה חופשית</option>
           <option value="move_only">רק הזזה</option>
         </select>
       </td>
-      <td><input type="checkbox" checked={v.active} onChange={(e) => set('active', e.target.checked)} /></td>
-      <td><input type="number" className="tiny" value={v.sort} onChange={(e) => set('sort', Number(e.target.value))} /></td>
-      <td><button disabled={busy || !v.name} onClick={() => { onSave(v); if (isNew) setV(value); }}>{isNew ? 'הוספה' : 'שמירה'}</button></td>
+      <td data-label="פעיל"><input type="checkbox" checked={v.active} onChange={(e) => set('active', e.target.checked)} /></td>
+      <td data-label="סדר"><input type="number" className="tiny" value={v.sort} onChange={(e) => set('sort', Number(e.target.value))} /></td>
+      <td data-label=""><button disabled={busy || !v.name} onClick={() => { onSave(v); if (isNew) setV(value); }}>{isNew ? 'הוספה' : 'שמירה'}</button></td>
     </tr>
   );
 }

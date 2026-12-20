@@ -26,3 +26,7 @@ jobs:
       - run: bash scripts/test-db.sh
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      # the deploy's migration runner: first run records/applies, second run does nothing
+      - run: bash scripts/migrate.sh && bash scripts/migrate.sh | tee /tmp/m2 && grep -q '(0 applied)' /tmp/m2
+        env:
+          SUPABASE_DB_URL: postgresql://postgres:postgres@localhost:5432/postgres

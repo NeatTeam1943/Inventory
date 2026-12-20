@@ -70,15 +70,15 @@ export function PeoplePage() {
 
       <h2>כולם ({shown.length})</h2>
       <input className="search" placeholder="חיפוש שם או מייל…" value={q} onChange={(e) => setQ(e.target.value)} />
-      <table className="parts plain">
+      <table className="parts plain stack people">
         <thead><tr><th>שם</th><th>מייל</th><th>צוות</th><th>תפקיד</th><th>מנהל/ת</th><th>סטטוס</th><th></th></tr></thead>
         <tbody>
           {shown.map((p) => can('users.edit_membership')
             ? <PersonRow key={p.id} p={p} self={p.id === me?.id} isAdmin={Boolean(me?.is_admin)} run={a.run} busy={a.busy} onDone={reload} />
             : (
               <tr key={p.id}>
-                <td>{p.full_name}</td><td>{p.email}</td><td>{teamName(p.team)}</td>
-                <td>{p.position && positionLabel[p.position]}</td><td>{p.is_admin ? '✓' : ''}</td><td>{statusLabel[p.status]}</td><td />
+                <td>{p.full_name}</td><td data-label="מייל">{p.email}</td><td data-label="צוות">{teamName(p.team)}</td>
+                <td data-label="תפקיד">{p.position && positionLabel[p.position]}</td><td data-label="מנהל/ת">{p.is_admin ? '✓' : ''}</td><td data-label="סטטוס">{statusLabel[p.status]}</td><td />
               </tr>
             ))}
         </tbody>
@@ -157,27 +157,27 @@ function PersonRow({ p, self, isAdmin, run, busy, onDone }: { p: Person; self: b
   const dirty = JSON.stringify(v) !== JSON.stringify(p);
   return (
     <tr>
-      <td><input value={v.full_name} onChange={(e) => setV({ ...v, full_name: e.target.value })} />{p.invited && <Badge>עוד לא נכנס/ה</Badge>}</td>
-      <td className="muted" dir="ltr">{p.email}</td>
-      <td>
+      <td data-label=""><input value={v.full_name} onChange={(e) => setV({ ...v, full_name: e.target.value })} />{p.invited && <Badge>עוד לא נכנס/ה</Badge>}</td>
+      <td data-label="מייל" className="muted" dir="ltr">{p.email}</td>
+      <td data-label="צוות">
         <select value={v.team ?? ''} onChange={(e) => setV({ ...v, team: e.target.value || null })}>
           <option value="">—</option>
           {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
       </td>
-      <td>
+      <td data-label="תפקיד">
         <select value={v.position ?? 'member'} onChange={(e) => setV({ ...v, position: e.target.value as Position })}>
           {POSITIONS.map((x) => <option key={x} value={x}>{positionLabel[x]}</option>)}
         </select>
       </td>
-      <td><input type="checkbox" checked={v.is_admin} disabled={!isAdmin || self} onChange={(e) => setV({ ...v, is_admin: e.target.checked })} /></td>
-      <td>
+      <td data-label="מנהל/ת"><input type="checkbox" checked={v.is_admin} disabled={!isAdmin || self} onChange={(e) => setV({ ...v, is_admin: e.target.checked })} /></td>
+      <td data-label="סטטוס">
         <select value={v.status} disabled={self} onChange={(e) => setV({ ...v, status: e.target.value as Person['status'] })}>
           <option value="active">{statusLabel.active}</option>
           <option value="archived">{statusLabel.archived}</option>
         </select>
       </td>
-      <td><button disabled={busy || !dirty} onClick={() => run(() => api.saveUser(v), onDone)}>שמירה</button></td>
+      <td data-label=""><button disabled={busy || !dirty} onClick={() => run(() => api.saveUser(v), onDone)}>שמירה</button></td>
     </tr>
   );
 }

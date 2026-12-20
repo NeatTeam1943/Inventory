@@ -183,6 +183,7 @@ export function PackingPage() {
         <>
           <h2>השאלות לקבוצות אחרות</h2>
           {can('inventory.pack') && <button onClick={() => setAdding('loan')}>+ השאלה</button>}
+          <div className="table-scroll">
           <table className="parts">
             <tbody>
               {(loans.data ?? []).map((l) => (
@@ -194,6 +195,7 @@ export function PackingPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </>
       )}
 

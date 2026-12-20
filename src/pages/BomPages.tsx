@@ -119,6 +119,7 @@ export function BomPage() {
       <label className="check"><input type="checkbox" checked={onlyShort} onChange={(e) => setOnlyShort(e.target.checked)} /> רק מה שחסר</label>
       {lines.data && lines.data.length === 0 && <Empty>אין עדיין חלקים ב-BOM.</Empty>}
       {shown.length > 0 && (
+        <div className="table-scroll">
         <table className="parts plain">
           <thead>
             <tr><th>חלק</th><th>צריך</th>{b.location_id && <th>מותקן</th>}<th>פנוי במלאי</th><th>חסר</th><th className="hide-sm">מחיר חסר</th><th className="hide-sm">הערה</th>{may && <th />}</tr>
@@ -127,6 +128,7 @@ export function BomPage() {
             {shown.map((l) => <LineRow key={l.id} l={l} showInstalled={!!b.location_id} may={may} run={a.run} busy={a.busy} onDone={reload} />)}
           </tbody>
         </table>
+        </div>
       )}
       {editing && <BomEditor value={b} onClose={() => setEditing(false)} onSaved={reload} />}
       {adding && <AddLine bom={id} existing={(lines.data ?? []).map((l) => l.item_id)} onClose={() => setAdding(false)} onDone={reload} />}
@@ -141,7 +143,7 @@ function LineRow({ l, showInstalled, may, run, busy, onDone }: { l: BomLine; sho
   const short = Number(l.short);
   return (
     <tr>
-      <td><Link to={`/item/${l.item_id}`}>{l.item_name}</Link>{l.sku && <div className="muted">{l.sku}</div>}</td>
+      <td><Link to={`/item/${l.item_id}`}>{l.item_name}</Link>{l.sku && <div className="muted nowrap" dir="ltr">{l.sku}</div>}</td>
       <td>{may ? <input type="number" className="tiny" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)}
         onBlur={() => Number(qty) !== Number(l.quantity) && run(() => api.setBomLine(l.bom_id, l.item_id, Number(qty), l.notes), onDone)} /> : fmtQty(l.quantity)}</td>
       {showInstalled && <td>{fmtQty(l.installed)}</td>}

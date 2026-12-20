@@ -298,3 +298,46 @@ input.tiny, table.plain input.tiny { width: 5.5rem; max-width: 5.5rem; }
   .labels { grid-template-columns: repeat(2, 1fr); gap: .3cm; }
   @page { size: A4; margin: 1cm; }
 }
+
+/* ---------- wide tables on phones
+   .table-scroll: the table scrolls sideways inside its box, the page doesn't.
+   table.stack: each row becomes a card, each cell a "label: value" line. */
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--radius); }
+.table-scroll > table { min-width: 560px; }
+@media (max-width: 900px) {
+  html, body { overflow-x: hidden; }               /* nothing may push the page sideways */
+  main { min-width: 0; }
+  table.stack, table.stack tbody { display: block; border: 0; background: none; box-shadow: none; border-radius: 0; overflow: visible; }
+  table.stack thead { display: none; }
+  table.stack tr { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem .7rem; background: var(--surface);
+    border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem .8rem; margin-bottom: .6rem; box-shadow: var(--shadow); }
+  table.stack td { display: flex; flex-direction: column; gap: .2rem; padding: 0; border: 0; min-width: 0; }
+  table.stack td[data-label]:not([data-label=""])::before { content: attr(data-label); font-size: .74rem; color: var(--muted); font-weight: 500; }
+  table.stack td:first-child, table.stack td:last-child { grid-column: 1 / -1; }
+  table.stack td:last-child button { width: 100%; justify-content: center; }
+  table.stack input, table.stack select, table.plain.stack input, table.plain.stack select { width: 100%; max-width: none; }
+  table.stack input[type=checkbox], table.stack input[type=radio] { width: 1.3rem; height: 1.3rem; }
+  table.stack input.tiny { width: 100%; max-width: none; }
+  table.stack.people td[data-label="מייל"] { grid-column: 1 / -1; overflow-wrap: anywhere; }
+  table.stack td:empty { display: none; }
+  /* bigger touch targets */
+  button, .button { min-height: 40px; }
+  .row-actions button { min-height: 34px; }
+  input, select, textarea { font-size: 16px; }    /* stops iOS zooming into fields */
+  .page-head h1 { font-size: 1.3rem; }
+  .actions { gap: .4rem; }
+  .modal-bg { padding: .5rem; align-items: end; }
+  .modal { max-height: 88vh; border-radius: 14px 14px 10px 10px; }
+  .inline { flex-wrap: wrap; }
+  .inline select, .inline input { flex: 1 1 10rem; }
+}
+@media (max-width: 900px) { table.stack td > .badge { align-self: flex-start; } }
+/* tables that may be wider than a phone scroll inside their box; on a wide screen nothing changes */
+.table-scroll > table { min-width: 0; }
+@media (max-width: 900px) {
+  .table-scroll { box-shadow: var(--shadow); border: 1px solid var(--line); }
+  .table-scroll > table { border: 0; box-shadow: none; border-radius: 0; }
+  .table-scroll > table.matrix { min-width: 560px; }
+  .table-scroll > table.log { min-width: 520px; }
+}
+table.plain input[type=color] { width: 2.5rem; max-width: 2.5rem; }

@@ -159,6 +159,7 @@ export function LocationPage() {
         <section className="list-pane">
           <h2>מה יש כאן {picked && <button className="link" onClick={() => setPicked(null)}>(הכל)</button>}</h2>
           {here.data && here.data.length === 0 && <Empty>ריק.</Empty>}
+          <div className="table-scroll">
           <table className="parts">
             <thead><tr><th>חלק</th><th>כמות</th><th>מצב</th><th className="hide-sm">שייך ל</th><th></th></tr></thead>
             <tbody>
@@ -176,9 +177,11 @@ export function LocationPage() {
               ))}
             </tbody>
           </table>
+          </div>
           {(belongs.data ?? []).length > 0 && (
             <>
               <h2>שייך לכאן אבל לא כאן</h2>
+              <div className="table-scroll">
               <table className="parts">
                 <thead><tr><th>חלק</th><th>כמות</th><th>איפה</th><th>חוזר עד</th><th></th></tr></thead>
                 <tbody>
@@ -193,6 +196,7 @@ export function LocationPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </>
           )}
         </section>
@@ -222,6 +226,7 @@ export function AwayPage() {
       <p className="muted">כל מה שלא נמצא בבית שלו: על רובוט, בתחרות או בכל מקום זמני. באיחור למעלה.</p>
       <ErrorBox error={away.error ?? a.error} />
       {away.data && rows.length === 0 && <Empty>הכל במקום.</Empty>}
+      <div className="table-scroll">
       <table className="parts">
         <thead><tr><th>חלק</th><th>כמות</th><th>איפה</th><th>שייך ל</th><th className="hide-sm">מאז</th><th>חוזר עד</th><th></th></tr></thead>
         <tbody>
@@ -238,6 +243,7 @@ export function AwayPage() {
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

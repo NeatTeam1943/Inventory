@@ -122,6 +122,7 @@ export function ItemPage() {
 
       <h2>יומן</h2>
       <ErrorBox error={log.error} />
+      <div className="table-scroll">
       <table className="log">
         <thead><tr><th>מתי</th><th>מי</th><th>מה</th><th>כמה</th><th>מאיפה</th><th>לאן</th></tr></thead>
         <tbody>
@@ -137,6 +138,7 @@ export function ItemPage() {
           ))}
         </tbody>
       </table>
+      </div>
 
       {dialog && <StockDialogView dialog={dialog} onClose={() => setDialog(null)} onDone={reloadAll} />}
     </div>

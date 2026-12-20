@@ -11,7 +11,17 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
+  # Database first: new migrations run before the new app goes live.
+  # Needs the repository secret SUPABASE_DB_URL (Supabase → Connect → Session pooler).
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/migrate.sh
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
   build:
+    needs: migrate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
