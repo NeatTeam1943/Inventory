@@ -26,7 +26,7 @@ function Gate() {
     return (
       <div className="login">
         <div className="login-card">
-          <Logo size={56} />
+          <Logo size={72} />
           <h1 className="login-title" dir="ltr"><span className="wm-a">Tea</span><span className="wm-b">Mlay</span></h1>
           <div className="login-he">טימלאי</div>
           <p className="muted">המלאי של Neat Team 1943<br />מה יש, איפה זה, ומה יוצא לתחרות.</p>
