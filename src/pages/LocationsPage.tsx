@@ -9,6 +9,14 @@ import { rememberLocationImage, useLocationImage } from '../lib/images';
 import { StockDialogView, type StockDialog } from '../components/StockDialogs';
 import { Badge, Empty, ErrorBox, Field, Modal, useAction } from '../components/ui';
 
+// every place inside this one, at any depth
+export function descendants(all: Location[], id: number): number[] {
+  const out: number[] = [];
+  const walk = (p: number) => all.filter((l) => l.parent_id === p).forEach((c) => { if (!out.includes(c.id)) { out.push(c.id); walk(c.id); } });
+  walk(id);
+  return out;
+}
+
 export function LocationsPage() {
   const { locations, can, teams } = useSession();
   const [showInactive, setShowInactive] = useState(false);
@@ -39,7 +47,7 @@ export function LocationsPage() {
                 <div>
                   <strong>{l.code}</strong> · {l.name}
                   <div className="muted">
-                    {fmtQty(l.total_quantity)} יחידות
+                    {fmtQty(Number(l.total_quantity) + descendants(locations, l.id).reduce((t, c) => t + Number(locations.find((x) => x.id === c)?.total_quantity ?? 0), 0))} יחידות
                     {l.team_id && <> · {teams.find((t) => t.id === l.team_id)?.name}</>}
                     {l.next_count_due && new Date(l.next_count_due) < new Date() && <span className="warn"> · צריך ספירה</span>}
                   </div>
@@ -102,6 +110,10 @@ export function LocationEditor({ value, onClose, onSaved }: { value: Partial<Loc
     onClose();
   };
   const shown = preview ?? current;
+  // new areas follow the place's code until their own code is edited (C9 → C9-1, C9-2…)
+  useEffect(() => {
+    setAreas((as) => as.map((ar, i) => (ar.auto ? { ...ar, code: `${(l.code ?? '').trim()}-${i + 1}` } : ar)));
+  }, [l.code]);
   return (
     <Modal title={l.id ? 'עריכת מקום' : 'מקום חדש'} onClose={onClose}>
       <div className="grid2">
@@ -138,9 +150,9 @@ export function LocationEditor({ value, onClose, onSaved }: { value: Partial<Loc
         </div>
       </Field>
       {shown && (
-        <Field label="מקומות בתוך המקום הזה (מדפים, מגירות…)">
+        <Field label="אזורים בתוך המקום (מדפים, מגירות…)">
           <AreaEditor src={shown} areas={areas} onChange={setAreas}
-            newArea={(n) => ({ code: `${(l.code ?? '').trim() || 'X'}-${n}`, name: `אזור ${n}` })} />
+            newArea={(n) => ({ code: `${(l.code ?? '').trim()}-${n}`, name: `אזור ${n}`, auto: true })} />
         </Field>
       )}
       {parent && (
@@ -164,9 +176,13 @@ export function LocationPage() {
   const nav = useNavigate();
   const { locations, can, reloadLookups } = useSession();
   const loc = locations.find((l) => l.id === id);
-  const here = useLoad(() => api.stock({ location: id }), [id]);
-  const belongs = useLoad(() => api.stock({ home: id, away: true }), [id]);
-  const homes = useLoad(() => api.homes({ location: id }), [id]);
+  // a place and everything inside it (its areas) are one page (issue 25)
+  const ids = [id, ...descendants(locations, id)];
+  const key = ids.join(',');
+  const here = useLoad(() => api.stock({ location: ids }), [key]);
+  const belongsAll = useLoad(() => api.stock({ home: ids, away: true }), [key]);
+  const homes = useLoad(() => api.homes({ location: ids }), [key]);
+  const [area, setArea] = useState<number | null>(null);
   const [dialog, setDialog] = useState<StockDialog | null>(null);
   const [editing, setEditing] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
@@ -174,11 +190,16 @@ export function LocationPage() {
   const [addingInner, setAddingInner] = useState(false);
   const a = useAction();
   const image = useLocationImage(loc?.id, loc?.has_image);
-  const reload = () => { here.reload(); belongs.reload(); reloadLookups(); };
+  const reload = () => { here.reload(); belongsAll.reload(); reloadLookups(); };
   const inner = locations.filter((c) => c.parent_id === id && c.active);
+  const idSet = new Set(ids);
+  const belongs = { ...belongsAll, data: belongsAll.data?.filter((s) => !idSet.has(s.location_id)) };
+  const areaOf = (lid: number) => (lid === id ? null : locations.find((l) => l.id === lid) ?? null);
+  const parentLoc = loc?.parent_id ? locations.find((l) => l.id === loc.parent_id) : undefined;
 
   if (!loc) return <div className="pad muted">טוען…</div>;
   const awayHere = (here.data ?? []).filter((s) => s.is_away).length;
+  const awayIn = [...new Set((here.data ?? []).filter((s) => s.is_away).map((s) => s.location_id))];
   const names = new Map((here.data ?? []).concat(belongs.data ?? []).map((s) => [s.item_id, s.item_name]));
 
   const uploadImage = async (f: File | undefined) => {
@@ -190,12 +211,14 @@ export function LocationPage() {
       await reloadLookups();
     });
   };
-  const shownStock = picked ? (here.data ?? []).filter((s) => s.item_id === picked) : here.data ?? [];
+  const shownStock = (here.data ?? []).filter((s) => (!picked || s.item_id === picked) && (!area || s.location_id === area || descendants(locations, area).includes(s.location_id)));
+  const areaLoc = area ? locations.find((l) => l.id === area) : undefined;
 
   return (
     <div className="page">
       <div className="page-head">
         <div>
+          {parentLoc && <div className="crumb"><Link to={`/location/${parentLoc.id}`}>{parentLoc.code} · {parentLoc.name}</Link> ›</div>}
           <h1>{loc.code} · {loc.name} {!loc.active && <span className="muted">(לא פעיל)</span>}</h1>
           <div className="chips">
             <Badge>{kindLabel[loc.kind]}</Badge>
@@ -206,11 +229,11 @@ export function LocationPage() {
         </div>
         <div className="actions">
           {can('inventory.move') && awayHere > 0 && (
-            <button className="primary" disabled={a.busy} onClick={() => window.confirm('להחזיר כל מה שכאן לבית שלו?') && a.run(() => api.returnLocationHome(id), reload)}>
+            <button className="primary" disabled={a.busy} onClick={() => window.confirm('להחזיר כל מה שכאן לבית שלו?') && a.run(async () => { for (const l of awayIn) await api.returnLocationHome(l); }, reload)}>
               להחזיר הכל למקום ({awayHere})
             </button>
           )}
-          {can('inventory.adjust') && <button onClick={() => setDialog({ kind: 'add', itemId: null, homes: [], locationId: id })}>+ הכנסת חלק לכאן</button>}
+          {can('inventory.adjust') && <button onClick={() => setDialog({ kind: 'add', itemId: null, homes: [], locationId: area ?? id })}>+ הכנסת חלק לכאן</button>}
           {can('inventory.move') && (here.data ?? []).length > 0 && <button onClick={() => setDialog({ kind: 'moveAll', locationId: id, locationName: loc.name })}>להעביר הכל ל…</button>}
           {can('inventory.adjust') && <button disabled={a.busy} onClick={() => a.run(() => api.markCounted(id), reload)}>סיימנו לספור</button>}
           <Link className="button" to={`/labels?ids=${id}`}>תווית QR</Link>
@@ -226,16 +249,25 @@ export function LocationPage() {
       <ErrorBox error={a.error ?? here.error} />
       <div className="split">
         <section className="list-pane">
-          <h2>מה יש כאן {picked && <button className="link" onClick={() => setPicked(null)}>(הכל)</button>}</h2>
-          {here.data && here.data.length === 0 && <Empty>ריק.</Empty>}
+          <h2>מה יש כאן{areaLoc && <> · {areaLoc.name}</>} {(picked || area) && <button className="link" onClick={() => { setPicked(null); setArea(null); }}>(הכל)</button>}</h2>
+          {inner.length > 0 && (
+            <div className="chips">
+              {inner.map((c) => (
+                <button key={c.id} className={'chip' + (area === c.id ? ' on' : '')} onClick={() => setArea(area === c.id ? null : c.id)}>{c.name}</button>
+              ))}
+            </div>
+          )}
+          {here.data && shownStock.length === 0 && <Empty>{area ? 'ריק באזור הזה.' : 'ריק.'}</Empty>}
+          {shownStock.length > 0 && (
           <div className="table-scroll">
           <table className="parts">
-            <thead><tr><th>חלק</th><th>כמות</th><th>מצב</th><th className="hide-sm">שייך ל</th><th></th></tr></thead>
+            <thead><tr><th>חלק</th><th>כמות</th>{inner.length > 0 && !area && <th>איפה בפנים</th>}<th>מצב</th><th className="hide-sm">שייך ל</th><th></th></tr></thead>
             <tbody>
               {shownStock.map((s) => (
                 <tr key={s.id} className={s.is_overdue ? 'overdue' : ''}>
                   <td><Link to={`/item/${s.item_id}`}>{s.item_name}</Link>{s.notes && <div className="muted">{s.notes}</div>}</td>
                   <td>{fmtQty(s.quantity)}</td>
+                  {inner.length > 0 && !area && <td>{areaOf(s.location_id) ? <button className="link" onClick={() => setArea(s.location_id)}>{areaOf(s.location_id)!.name}</button> : '—'}</td>}
                   <td><Badge color={s.state_color}>{s.state_name}</Badge></td>
                   <td className="hide-sm">{s.is_away ? s.home_code : s.home_location_id ? 'כאן' : '—'}</td>
                   <td className="row-actions">
@@ -247,6 +279,7 @@ export function LocationPage() {
             </tbody>
           </table>
           </div>
+          )}
           {(belongs.data ?? []).length > 0 && (
             <>
               <h2>שייך לכאן אבל לא כאן</h2>
@@ -273,10 +306,11 @@ export function LocationPage() {
           <LocationImage src={image} alt={loc.name}
             marks={[
               ...inner.filter((c) => c.image_rect).map((c) => ({
-                key: 'loc-' + c.id, rect: c.image_rect!, label: `${c.code} · ${c.name}`, place: true,
-                dim: picked != null, onClick: () => nav(`/location/${c.id}`),
+                key: 'loc-' + c.id, rect: c.image_rect!, label: c.name, place: true,
+                active: area === c.id, dim: (area != null && area !== c.id) || picked != null,
+                onClick: () => setArea(area === c.id ? null : c.id),
               })),
-              ...(homes.data ?? []).filter((h) => h.image_rect).map((h) => ({
+              ...(homes.data ?? []).filter((h) => h.image_rect && h.location_id === id).map((h) => ({
                 key: String(h.item_id), rect: h.image_rect!, label: names.get(h.item_id) ?? h.cell ?? '',
                 active: picked === h.item_id, dim: picked != null && picked !== h.item_id,
                 onClick: () => setPicked(picked === h.item_id ? null : h.item_id),
@@ -284,21 +318,12 @@ export function LocationPage() {
             ]} />
           {loc.can_edit && (
             <div className="actions">
-              {image && <button onClick={() => setMarking(true)}>סימון מקומות על התמונה</button>}
-              <button onClick={() => setAddingInner(true)}>+ מקום בתוך {loc.code}</button>
+              {image && <button onClick={() => setMarking(true)}>סימון אזורים על התמונה</button>}
+              <button onClick={() => setAddingInner(true)}>+ אזור בתוך {loc.code}</button>
             </div>
           )}
           {inner.length > 0 && (
-            <div className="inner-places">
-              <h3>מקומות בתוך {loc.code}</h3>
-              <div className="chips">
-                {inner.map((c) => (
-                  <Link key={c.id} to={`/location/${c.id}`} className="chip-link">
-                    {c.code} · {c.name}{!c.image_rect && image && loc.can_edit && <span className="muted"> (לא מסומן)</span>}
-                  </Link>
-                ))}
-              </div>
-            </div>
+            <small className="muted">לוחצים על אזור בתמונה כדי לראות מה יש בו. {areaLoc && <Link to={`/location/${areaLoc.id}`}>לדף של {areaLoc.name} (QR, ספירה)</Link>}</small>
           )}
         </section>
       </div>

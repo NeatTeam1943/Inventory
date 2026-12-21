@@ -88,10 +88,10 @@ export async function compressImage(file: File, maxSide = 1400, maxChars = 300_0
 // Several named areas on one photo (the places inside a place). Drag on the
 // photo to add an area; every area stays drawn and numbered. Tap an area or
 // its row to select it; drawing while one is selected redraws that one.
-export interface Area { key: string; id?: number; code: string; name: string; rect: Rect | null }
+export interface Area { key: string; id?: number; code: string; name: string; rect: Rect | null; auto?: boolean }
 
 export function AreaEditor({ src, areas, onChange, newArea }: {
-  src: string; areas: Area[]; onChange: (a: Area[]) => void; newArea: (n: number) => { code: string; name: string };
+  src: string; areas: Area[]; onChange: (a: Area[]) => void; newArea: (n: number) => { code: string; name: string; auto?: boolean };
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [start, setStart] = useState<{ x: number; y: number } | null>(null);
@@ -151,7 +151,7 @@ export function AreaEditor({ src, areas, onChange, newArea }: {
       <small className="muted">
         {target
           ? `גוררים על התמונה ריבוע עבור ${num(target)}. ${areas.find((a) => a.key === target)?.name ?? ''}`
-          : 'גוררים על התמונה ריבוע סביב כל מדף / מגירה / אזור. כל ריבוע נשמר כמקום בתוך המקום הזה, שאפשר לשים בו חלקים.'}
+          : 'גוררים על התמונה ריבוע סביב כל מדף / מגירה / אזור. כל ריבוע הוא אזור במקום הזה, ואפשר לשים בו חלקים.'}
       </small>
       {areas.length > 0 && (
         <table className="plain areas">
@@ -159,7 +159,7 @@ export function AreaEditor({ src, areas, onChange, newArea }: {
             {areas.map((a, i) => (
               <tr key={a.key} className={sel === a.key || target === a.key ? 'sel' : ''} onClick={() => setSel(a.key)}>
                 <td className="nowrap">{i + 1}.</td>
-                <td><input dir="ltr" value={a.code} onChange={(e) => set(a.key, { code: e.target.value })} aria-label="קוד" placeholder="קוד" /></td>
+                <td><input dir="ltr" value={a.code} onChange={(e) => set(a.key, { code: e.target.value, auto: false })} aria-label="קוד" placeholder="קוד" /></td>
                 <td><input value={a.name} onChange={(e) => set(a.key, { name: e.target.value })} aria-label="שם" placeholder="שם" /></td>
                 <td className="nowrap">
                   <button type="button" className={target === a.key ? 'primary' : ''} onClick={(e) => { e.stopPropagation(); setTarget(target === a.key ? null : a.key); }}>
