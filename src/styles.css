@@ -371,3 +371,4 @@ button, .button, .mainnav a span, .check, .badge { white-space: nowrap; }
 .modal-head { gap: .75rem; }
 .modal-head h2 { min-width: 0; }
 .modal-tools { flex-shrink: 0; }
+.mark.still { pointer-events: none; }

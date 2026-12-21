@@ -144,6 +144,8 @@ export function LocationPage() {
   const [dialog, setDialog] = useState<StockDialog | null>(null);
   const [editing, setEditing] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
+  const [marking, setMarking] = useState(false);
+  const [addingInner, setAddingInner] = useState(false);
   const a = useAction();
   const image = useLocationImage(loc?.id, loc?.has_image);
   const reload = () => { here.reload(); belongs.reload(); reloadLookups(); };
@@ -254,6 +256,12 @@ export function LocationPage() {
                 onClick: () => setPicked(picked === h.item_id ? null : h.item_id),
               })),
             ]} />
+          {loc.can_edit && (
+            <div className="actions">
+              {image && <button onClick={() => setMarking(true)}>סימון מקומות על התמונה</button>}
+              <button onClick={() => setAddingInner(true)}>+ מקום בתוך {loc.code}</button>
+            </div>
+          )}
           {inner.length > 0 && (
             <div className="inner-places">
               <h3>מקומות בתוך {loc.code}</h3>
@@ -264,16 +272,68 @@ export function LocationPage() {
                   </Link>
                 ))}
               </div>
-              {image && loc.can_edit && inner.some((c) => !c.image_rect) && (
-                <small className="muted">כדי לסמן מקום על התמונה: נכנסים אליו ← עריכה ← "איפה זה בתוך".</small>
-              )}
             </div>
           )}
         </section>
       </div>
       {dialog && <StockDialogView dialog={dialog} onClose={() => setDialog(null)} onDone={reload} />}
       {editing && <LocationEditor value={loc} onClose={() => setEditing(false)} />}
+      {addingInner && (
+        <LocationEditor value={{ kind: loc.kind, active: true, parent_id: id, team_id: loc.team_id, code: loc.code + '-' }}
+          onClose={() => setAddingInner(false)} />
+      )}
+      {marking && image && <MarkInnerDialog image={image} parent={loc} inner={inner} onClose={() => setMarking(false)} />}
     </div>
+  );
+}
+
+// Mark, on a place's photo, where each place inside it is (issue 15).
+function MarkInnerDialog({ image, parent, inner, onClose }: { image: string; parent: Location; inner: Location[]; onClose: () => void }) {
+  const { reloadLookups } = useSession();
+  const [rects, setRects] = useState<Record<number, Rect | null>>(() => Object.fromEntries(inner.map((c) => [c.id, c.image_rect])));
+  const [pick, setPick] = useState<number | null>(inner.find((c) => !c.image_rect)?.id ?? inner[0]?.id ?? null);
+  const [adding, setAdding] = useState(false);
+  const a = useAction();
+  const changed = inner.filter((c) => JSON.stringify(rects[c.id] ?? null) !== JSON.stringify(c.image_rect ?? null));
+  const save = () => a.run(async () => {
+    for (const c of changed) await api.setLocationRect(c.id, rects[c.id] ?? null);
+    await reloadLookups();
+    onClose();
+  });
+  return (
+    <Modal title={`סימון מקומות על התמונה של ${parent.code}`} onClose={onClose}>
+      {inner.length === 0 ? (
+        <p className="muted">עדיין אין מקומות בתוך {parent.code}. מוסיפים אחד, ואז מסמנים אותו כאן.</p>
+      ) : (
+        <>
+          <p className="muted">בוחרים מקום, ואז גוררים על התמונה ריבוע סביב איפה שהוא נמצא.</p>
+          <div className="chips">
+            {inner.map((c) => (
+              <button key={c.id} className={'chip' + (pick === c.id ? ' on' : '')} onClick={() => setPick(c.id)}>
+                {rects[c.id] ? '✓ ' : ''}{c.code} · {c.name}
+              </button>
+            ))}
+          </div>
+          {pick != null && (
+            <RectPicker key={pick} src={image} value={rects[pick] ?? null} onChange={(r) => setRects((x) => ({ ...x, [pick]: r }))}
+              hint={`גוררים כדי לסמן את ${inner.find((c) => c.id === pick)?.code}.`}
+              others={inner.filter((c) => c.id !== pick && rects[c.id]).map((c) => {
+                const r = rects[c.id]!;
+                return <div key={c.id} className="mark place dim still" style={{ left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` }}><span>{c.code}</span></div>;
+              })} />
+          )}
+        </>
+      )}
+      <ErrorBox error={a.error} />
+      <div className="actions">
+        {inner.length > 0 && <button className="primary" disabled={a.busy || changed.length === 0} onClick={save}>{a.busy ? 'שומר…' : 'שמירה'}</button>}
+        <button onClick={() => setAdding(true)}>+ מקום חדש בתוך {parent.code}</button>
+      </div>
+      {adding && (
+        <LocationEditor value={{ kind: parent.kind, active: true, parent_id: parent.id, team_id: parent.team_id, code: parent.code + '-' }}
+          onClose={() => setAdding(false)} />
+      )}
+    </Modal>
   );
 }
 

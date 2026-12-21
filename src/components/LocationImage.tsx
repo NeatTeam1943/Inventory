@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent } from 'react';
+import { useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import type { Rect } from '../lib/types';
 
 export interface Mark { key: string; rect: Rect; label: string; active?: boolean; dim?: boolean; place?: boolean; onClick?: () => void }
@@ -25,7 +25,7 @@ export function LocationImage({ src, marks, alt }: { src: string | null; marks: 
 }
 
 // Draw one rectangle on the photo (desktop: drag; touch works too).
-export function RectPicker({ src, value, onChange, hint = 'גוררים על התמונה כדי לסמן איפה החלק נמצא.' }: { src: string; value: Rect | null; onChange: (r: Rect | null) => void; hint?: string }) {
+export function RectPicker({ src, value, onChange, hint = 'גוררים על התמונה כדי לסמן איפה החלק נמצא.', others }: { src: string; value: Rect | null; onChange: (r: Rect | null) => void; hint?: string; others?: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [start, setStart] = useState<{ x: number; y: number } | null>(null);
   const [draft, setDraft] = useState<Rect | null>(null);
@@ -52,6 +52,7 @@ export function RectPicker({ src, value, onChange, hint = 'גוררים על ה�
         }}
       >
         <img src={src} alt="" draggable={false} />
+        {others}
         {shown && (
           <div className="mark active" style={{ left: `${shown.x * 100}%`, top: `${shown.y * 100}%`, width: `${shown.w * 100}%`, height: `${shown.h * 100}%` }} />
         )}
