@@ -1,8 +1,8 @@
 name: claude-fix
 # The moment an issue opens, Claude looks into it and opens a pull request with
 # a suggested fix (or comments with a plan). Nothing is merged automatically:
-# Meital decides. Needs the repository secrets CLAUDE_CODE_OAUTH_TOKEN and
-# TEAMLAY_GITHUB_TOKEN. Only issues opened by people with write access run it
+# Meital decides. Needs the repository secrets TEAMLAY_GITHUB_TOKEN and either
+# CLAUDE_CODE_OAUTH_TOKEN (claude setup-token) or ANTHROPIC_API_KEY. Only issues opened by people with write access run it
 # (the feedback workflow opens them with the team token), so strangers on this
 # public repo can't start it.
 on:
@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      HAS_KEYS: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' && secrets.TEAMLAY_GITHUB_TOKEN != '' }}
+      HAS_KEYS: ${{ (secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.ANTHROPIC_API_KEY != '') && secrets.TEAMLAY_GITHUB_TOKEN != '' }}
     services:
       postgres:   # for the SQL tests (scripts/test-db.sh)
         image: postgres:16
@@ -36,7 +36,7 @@ jobs:
         options: --health-cmd pg_isready --health-interval 5s --health-retries 10
     steps:
       - if: env.HAS_KEYS != 'true'
-        run: echo "CLAUDE_CODE_OAUTH_TOKEN / TEAMLAY_GITHUB_TOKEN not set; skipping"
+        run: echo "Claude key (CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY) or TEAMLAY_GITHUB_TOKEN not set; skipping"
       # At most 10 automatic fixes in 15 minutes for the whole repo. Over that,
       # the issue gets the label "claude-later"; run this workflow by hand
       # (Actions → claude-fix → Run workflow) to fix it later.
@@ -68,6 +68,7 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ secrets.TEAMLAY_GITHUB_TOKEN }}
           claude_args: |
             --max-turns 80
