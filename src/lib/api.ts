@@ -79,10 +79,11 @@ export const api = {
     p_teams: i.teams ?? [], p_active: i.active ?? true,
   }),
   deleteItem: (id: number) => r('delete_item', { p_id: id }),
-  homes: (filter: { item?: number; location?: number }) => {
+  homes: (filter: { item?: number; location?: number | number[] }) => {
     let q = inv().from('item_homes').select('*');
     if (filter.item) q = q.eq('item_id', filter.item);
-    if (filter.location) q = q.eq('location_id', filter.location);
+    if (Array.isArray(filter.location)) q = q.in('location_id', filter.location);
+    else if (filter.location) q = q.eq('location_id', filter.location);
     return rows<ItemHome>(q);
   },
   setHome: (item: number, location: number, rect: Rect | null, cell: string | null, notes: string | null) =>
@@ -90,11 +91,13 @@ export const api = {
   removeHome: (item: number, location: number) => r('remove_item_home', { p_item: item, p_location: location }),
 
   // ---- stock
-  stock: (filter: { item?: number; location?: number; home?: number; away?: boolean }) => {
+  stock: (filter: { item?: number; location?: number | number[]; home?: number | number[]; away?: boolean }) => {
     let q = inv().from('stock').select('*');
     if (filter.item) q = q.eq('item_id', filter.item);
-    if (filter.location) q = q.eq('location_id', filter.location);
-    if (filter.home) q = q.eq('home_location_id', filter.home);
+    if (Array.isArray(filter.location)) q = q.in('location_id', filter.location);
+    else if (filter.location) q = q.eq('location_id', filter.location);
+    if (Array.isArray(filter.home)) q = q.in('home_location_id', filter.home);
+    else if (filter.home) q = q.eq('home_location_id', filter.home);
     if (filter.away) q = q.eq('is_away', true);
     return rows<Stock>(q.order('location_code'));
   },
