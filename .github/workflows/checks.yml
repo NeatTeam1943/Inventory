@@ -1,5 +1,6 @@
 name: checks
 on:
+  workflow_dispatch:   # run the checks (and the live DB sign-in) by hand from the Actions tab
   pull_request:
   push:
     branches-ignore: [main]
