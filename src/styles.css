@@ -388,3 +388,39 @@ table.areas td:last-child button { padding: .25rem .55rem; font-size: .85rem; }
 @media (max-width: 600px) { table.areas td:last-child { white-space: normal; } }
 .qty-row input { flex: 1; min-width: 0; }
 .crumb { font-size: .9rem; margin-bottom: .1rem; } .crumb a { color: var(--muted); }
+
+/* ---------- phones: secondary actions behind "⋯ עוד" */
+.more { display: contents; }
+.more-toggle { display: none; }
+.more-items { display: contents; }
+@media (max-width: 600px) {
+  .more { display: block; position: relative; }
+  .more-toggle { display: inline-flex; }
+  .more-items { display: none; }
+  .more.open .more-items { display: flex; flex-direction: column; align-items: stretch; gap: .35rem; position: absolute; z-index: 30;
+    inset-inline-start: 0; top: calc(100% + .3rem); min-width: 12rem; padding: .5rem; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-lg); }
+  .more.open .more-items > * { justify-content: center; text-align: center; }
+  .split .image-pane.has-image { order: -1; }
+}
+
+/* ---------- phones: table rows as compact list items (name + amount, details, actions) */
+@media (max-width: 600px) {
+  table.compact, table.compact tbody { display: block; }
+  table.compact thead { display: none; }
+  table.compact tr { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; padding: .65rem .8rem; border-bottom: 1px solid var(--line); }
+  table.compact tr:last-child { border-bottom: 0; }
+  table.compact td { padding: 0; border: 0; min-width: 0; }
+  table.compact td:first-child { flex: 1 1 0; font-weight: 600; }
+  table.compact td.qty { font-weight: 700; font-size: 1.05rem; order: 0; }
+  table.compact td:not(:first-child):not(.qty):not(.row-actions) { font-size: .86rem; }
+  table.compact td:nth-child(3) { flex-basis: auto; }
+  table.compact td[data-label]:not([data-label=""])::before { content: attr(data-label) ": "; color: var(--muted); font-size: .78rem; }
+  table.compact td.row-actions { flex-basis: 100%; justify-content: flex-end; }
+  table.compact td.row-actions:empty { display: none; }
+  table.compact input.tiny { width: 4.5rem; }
+}
+@media (max-width: 600px) {
+  table.compact tr.overdue { background: var(--bad-soft); border-inline-start: 3px solid var(--bad); }
+  table.compact tr.overdue td { background: none; }
+}

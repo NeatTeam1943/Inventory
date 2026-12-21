@@ -120,7 +120,7 @@ export function BomPage() {
       {lines.data && lines.data.length === 0 && <Empty>אין עדיין חלקים ב-BOM.</Empty>}
       {shown.length > 0 && (
         <div className="table-scroll">
-        <table className="parts plain">
+        <table className="parts plain compact">
           <thead>
             <tr><th>חלק</th><th>צריך</th>{b.location_id && <th>מותקן</th>}<th>פנוי במלאי</th><th>חסר</th><th className="hide-sm">מחיר חסר</th><th className="hide-sm">הערה</th>{may && <th />}</tr>
           </thead>
@@ -144,14 +144,14 @@ function LineRow({ l, showInstalled, may, run, busy, onDone }: { l: BomLine; sho
   return (
     <tr>
       <td><Link to={`/item/${l.item_id}`}>{l.item_name}</Link>{l.sku && <div className="muted nowrap" dir="ltr">{l.sku}</div>}</td>
-      <td>{may ? <input type="number" className="tiny" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)}
+      <td data-label="צריך">{may ? <input type="number" className="tiny" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)}
         onBlur={() => Number(qty) !== Number(l.quantity) && run(() => api.setBomLine(l.bom_id, l.item_id, Number(qty), l.notes), onDone)} /> : fmtQty(l.quantity)}</td>
-      {showInstalled && <td>{fmtQty(l.installed)}</td>}
-      <td>{fmtQty(l.available)}</td>
-      <td>{short > 0 ? <span className="bad">{fmtQty(short)}</span> : <span className="ok">✓</span>}</td>
+      {showInstalled && <td data-label="מותקן">{fmtQty(l.installed)}</td>}
+      <td data-label="פנוי">{fmtQty(l.available)}</td>
+      <td data-label="חסר">{short > 0 ? <span className="bad">{fmtQty(short)}</span> : <span className="ok">✓</span>}</td>
       <td className="hide-sm">{short > 0 && l.unit_price != null ? money(short * Number(l.unit_price)) : ''}{short > 0 && l.purchase_url && <> <a href={l.purchase_url} target="_blank" rel="noreferrer">קנייה</a></>}</td>
       <td className="hide-sm muted">{l.notes}</td>
-      {may && <td><button disabled={busy} onClick={() => run(() => api.setBomLine(l.bom_id, l.item_id, 0, null), onDone)}>הסרה</button></td>}
+      {may && <td className="row-actions"><button disabled={busy} onClick={() => run(() => api.setBomLine(l.bom_id, l.item_id, 0, null), onDone)}>הסרה</button></td>}
     </tr>
   );
 }
