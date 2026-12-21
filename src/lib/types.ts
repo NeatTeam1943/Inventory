@@ -20,6 +20,7 @@ export interface Location {
   id: number; code: string; name: string; description: string | null; kind: Kind; parent_id: number | null;
   team_id: string | null; has_image: boolean; thumb: string | null; active: boolean; count_interval_days: number | null;
   last_counted_at: string | null; created_at: string; total_quantity: number; next_count_due: string | null; can_edit: boolean;
+  image_rect: Rect | null;   // where it is on the parent's photo
 }
 export interface Item {
   id: number; name: string; description: string | null; item_type_id: number; unit_weight_g: number | null;
