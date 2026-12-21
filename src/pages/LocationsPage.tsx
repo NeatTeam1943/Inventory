@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
 import { fmtDate, fmtQty, kindLabel } from '../lib/labels';
-import type { Kind, Location } from '../lib/types';
-import { compressImage, LocationImage } from '../components/LocationImage';
+import type { Kind, Location, Rect } from '../lib/types';
+import { compressImage, LocationImage, RectPicker } from '../components/LocationImage';
 import { rememberLocationImage, useLocationImage } from '../lib/images';
 import { StockDialogView, type StockDialog } from '../components/StockDialogs';
 import { Badge, Empty, ErrorBox, Field, Modal, useAction } from '../components/ui';
@@ -54,8 +54,34 @@ export function LocationsPage() {
 export function LocationEditor({ value, onClose, onSaved }: { value: Partial<Location>; onClose: () => void; onSaved?: (id: number) => void }) {
   const { teams, locations, me, can, reloadLookups } = useSession();
   const [l, setL] = useState<Partial<Location>>({ ...value, team_id: value.id ? value.team_id : (can('inventory.edit_all') ? null : me?.team ?? null) });
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [rect, setRect] = useState<Rect | null>(value.image_rect ?? null);
   const a = useAction();
   const set = <K extends keyof Location>(k: K, v: Location[K] | null) => setL((p) => ({ ...p, [k]: v }));
+  const current = useLocationImage(l.id, l.has_image);
+  const parent = locations.find((x) => x.id === l.parent_id);
+  const parentImage = useLocationImage(parent?.id, parent?.has_image);
+  useEffect(() => {
+    if (!photo) { setPreview(null); return; }
+    const u = URL.createObjectURL(photo); setPreview(u);
+    return () => URL.revokeObjectURL(u);
+  }, [photo]);
+  const changeParent = (id: number | null) => { set('parent_id', id); setRect(id === value.parent_id ? value.image_rect ?? null : null); };
+  const save = async () => {
+    const id = await api.saveLocation(l);
+    if (photo) {
+      const [data, thumb] = await Promise.all([compressImage(photo), compressImage(photo, 160, 50_000)]);
+      await api.setLocationImage(id, data, thumb);
+      rememberLocationImage(id, data);
+    }
+    const before = l.parent_id === value.parent_id ? value.image_rect ?? null : null;
+    if (JSON.stringify(rect) !== JSON.stringify(before) && (rect === null || l.parent_id)) await api.setLocationRect(id, rect);
+    await reloadLookups();
+    onSaved?.(id);
+    onClose();
+  };
+  const shown = preview ?? current;
   return (
     <Modal title={l.id ? 'עריכת מקום' : 'מקום חדש'} onClose={onClose}>
       <div className="grid2">
@@ -76,18 +102,32 @@ export function LocationEditor({ value, onClose, onSaved }: { value: Partial<Loc
           </select>
         </Field>
         <Field label="בתוך (לא חובה)">
-          <select value={l.parent_id ?? ''} onChange={(e) => set('parent_id', e.target.value ? Number(e.target.value) : null)}>
+          <select value={l.parent_id ?? ''} onChange={(e) => changeParent(e.target.value ? Number(e.target.value) : null)}>
             <option value="">—</option>
             {locations.filter((x) => x.id !== l.id && x.active).map((x) => <option key={x.id} value={x.id}>{x.code} · {x.name}</option>)}
           </select>
         </Field>
         <Field label="ספירה כל (ימים)"><input type="number" min="1" value={l.count_interval_days ?? ''} onChange={(e) => set('count_interval_days', e.target.value ? Number(e.target.value) : null)} /></Field>
       </div>
+      <Field label="תמונה של המקום">
+        <div className="photo-field">
+          {shown ? <img src={shown} alt="" /> : <div className="noimg small">אין</div>}
+          <label className="button">{shown ? 'החלפת תמונה' : 'צילום / בחירת תמונה'}
+            <input type="file" accept="image/*" hidden onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
+          </label>
+        </div>
+      </Field>
+      {parent && (
+        <Field label={`איפה זה בתוך ${parent.code} · ${parent.name}`}>
+          {parentImage
+            ? <RectPicker src={parentImage} value={rect} onChange={setRect} hint="גוררים על התמונה כדי לסמן איפה המקום הזה נמצא." />
+            : <small className="muted">ל{parent.code} אין עדיין תמונה. אחרי שמוסיפים לו תמונה אפשר לסמן עליה איפה נמצא המקום הזה.</small>}
+        </Field>
+      )}
       <label className="check"><input type="checkbox" checked={l.active ?? true} onChange={(e) => set('active', e.target.checked)} /> פעיל (מופיע ברשימות)</label>
       <ErrorBox error={a.error} />
       <div className="actions">
-        <button className="primary" disabled={a.busy || !l.code || !l.name}
-          onClick={() => a.run(async () => { const id = await api.saveLocation(l); await reloadLookups(); onSaved?.(id); onClose(); })}>שמירה</button>
+        <button className="primary" disabled={a.busy || !l.code || !l.name} onClick={() => a.run(save)}>{a.busy ? 'שומר…' : 'שמירה'}</button>
       </div>
     </Modal>
   );
@@ -107,6 +147,7 @@ export function LocationPage() {
   const a = useAction();
   const image = useLocationImage(loc?.id, loc?.has_image);
   const reload = () => { here.reload(); belongs.reload(); reloadLookups(); };
+  const inner = locations.filter((c) => c.parent_id === id && c.active);
 
   if (!loc) return <div className="pad muted">טוען…</div>;
   const awayHere = (here.data ?? []).filter((s) => s.is_away).length;
@@ -202,11 +243,32 @@ export function LocationPage() {
         </section>
         <section className="image-pane">
           <LocationImage src={image} alt={loc.name}
-            marks={(homes.data ?? []).filter((h) => h.image_rect).map((h) => ({
-              key: String(h.item_id), rect: h.image_rect!, label: names.get(h.item_id) ?? h.cell ?? '',
-              active: picked === h.item_id, dim: picked != null && picked !== h.item_id,
-              onClick: () => setPicked(picked === h.item_id ? null : h.item_id),
-            }))} />
+            marks={[
+              ...inner.filter((c) => c.image_rect).map((c) => ({
+                key: 'loc-' + c.id, rect: c.image_rect!, label: `${c.code} · ${c.name}`, place: true,
+                dim: picked != null, onClick: () => nav(`/location/${c.id}`),
+              })),
+              ...(homes.data ?? []).filter((h) => h.image_rect).map((h) => ({
+                key: String(h.item_id), rect: h.image_rect!, label: names.get(h.item_id) ?? h.cell ?? '',
+                active: picked === h.item_id, dim: picked != null && picked !== h.item_id,
+                onClick: () => setPicked(picked === h.item_id ? null : h.item_id),
+              })),
+            ]} />
+          {inner.length > 0 && (
+            <div className="inner-places">
+              <h3>מקומות בתוך {loc.code}</h3>
+              <div className="chips">
+                {inner.map((c) => (
+                  <Link key={c.id} to={`/location/${c.id}`} className="chip-link">
+                    {c.code} · {c.name}{!c.image_rect && image && loc.can_edit && <span className="muted"> (לא מסומן)</span>}
+                  </Link>
+                ))}
+              </div>
+              {image && loc.can_edit && inner.some((c) => !c.image_rect) && (
+                <small className="muted">כדי לסמן מקום על התמונה: נכנסים אליו ← עריכה ← "איפה זה בתוך".</small>
+              )}
+            </div>
+          )}
         </section>
       </div>
       {dialog && <StockDialogView dialog={dialog} onClose={() => setDialog(null)} onDone={reload} />}

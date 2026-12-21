@@ -1,7 +1,7 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import type { Rect } from '../lib/types';
 
-export interface Mark { key: string; rect: Rect; label: string; active?: boolean; dim?: boolean; onClick?: () => void }
+export interface Mark { key: string; rect: Rect; label: string; active?: boolean; dim?: boolean; place?: boolean; onClick?: () => void }
 
 // A location photo with highlighted squares on it.
 export function LocationImage({ src, marks, alt }: { src: string | null; marks: Mark[]; alt: string }) {
@@ -12,7 +12,7 @@ export function LocationImage({ src, marks, alt }: { src: string | null; marks: 
       {marks.map((m) => (
         <button
           key={m.key}
-          className={'mark' + (m.active ? ' active' : '') + (m.dim ? ' dim' : '')}
+          className={'mark' + (m.active ? ' active' : '') + (m.dim ? ' dim' : '') + (m.place ? ' place' : '')}
           style={{ left: `${m.rect.x * 100}%`, top: `${m.rect.y * 100}%`, width: `${m.rect.w * 100}%`, height: `${m.rect.h * 100}%` }}
           title={m.label}
           onClick={m.onClick}
@@ -25,7 +25,7 @@ export function LocationImage({ src, marks, alt }: { src: string | null; marks: 
 }
 
 // Draw one rectangle on the photo (desktop: drag; touch works too).
-export function RectPicker({ src, value, onChange }: { src: string; value: Rect | null; onChange: (r: Rect | null) => void }) {
+export function RectPicker({ src, value, onChange, hint = 'גוררים על התמונה כדי לסמן איפה החלק נמצא.' }: { src: string; value: Rect | null; onChange: (r: Rect | null) => void; hint?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [start, setStart] = useState<{ x: number; y: number } | null>(null);
   const [draft, setDraft] = useState<Rect | null>(null);
@@ -56,7 +56,7 @@ export function RectPicker({ src, value, onChange }: { src: string; value: Rect 
           <div className="mark active" style={{ left: `${shown.x * 100}%`, top: `${shown.y * 100}%`, width: `${shown.w * 100}%`, height: `${shown.h * 100}%` }} />
         )}
       </div>
-      <small>גוררים על התמונה כדי לסמן איפה החלק נמצא. {value && <button type="button" className="link" onClick={() => onChange(null)}>ניקוי הסימון</button>}</small>
+      <small>{hint} {value && <button type="button" className="link" onClick={() => onChange(null)}>ניקוי הסימון</button>}</small>
     </div>
   );
 }

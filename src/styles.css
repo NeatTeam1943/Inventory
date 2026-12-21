@@ -363,3 +363,17 @@ button, .button, .mainnav a span, .check, .badge { white-space: nowrap; }
 /* ---------- windows: feedback button in the head, feedback on top of any window */
 .modal-tools { display: flex; align-items: center; gap: .25rem; }
 .modal-bg.over { z-index: 60; }
+
+/* ---------- inner places on a photo (issue 15) */
+.mark.place { border-style: dashed; border-color: var(--brand-2, var(--brand)); background: rgba(16, 42, 76, .10); }
+.mark.place span { opacity: 1; background: var(--brand); color: var(--surface); }
+[data-theme="neat"] .mark.place span { color: #0a1a33; }
+.inner-places { margin-top: .8rem; }
+.inner-places h3 { margin: 0 0 .2rem; font-size: 1rem; }
+.chip-link { border: 1px solid var(--line); border-radius: 999px; padding: .22rem .75rem; font-size: .88rem; text-decoration: none; color: var(--text); background: var(--surface); }
+.chip-link:hover { border-color: var(--accent); }
+.photo-field { display: flex; align-items: center; gap: .75rem; }
+.photo-field img, .photo-field .noimg { width: 88px; height: 66px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); padding: 0; display: grid; place-items: center; }
+.modal-head { gap: .75rem; }
+.modal-head h2 { min-width: 0; }
+.modal-tools { flex-shrink: 0; }
