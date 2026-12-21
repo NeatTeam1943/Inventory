@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
-import { actionLabel, fmtDate, fmtDateTime, fmtQty, kindLabel } from '../lib/labels';
+import { actionLabel, fmtDate, fmtDateTime, fmtQty, kindLabel, placeName } from '../lib/labels';
 import type { Stock } from '../lib/types';
 import { LocationImage } from '../components/LocationImage';
 import { useLocationImage } from '../lib/images';
@@ -76,13 +76,13 @@ export function ItemPage() {
               <strong className="qty">{fmtQty(s.quantity)}</strong>
               <div>
                 <div>
-                  <Link to={`/location/${s.location_id}`} onClick={(e) => e.stopPropagation()}>{s.location_code}</Link> · {s.location_name}
+                  <Link to={`/location/${s.location_id}`} onClick={(e) => e.stopPropagation()}>{placeName(s.location_id, s.location_name)}</Link>
                   <span className="muted"> ({kindLabel[s.location_kind]})</span>
                   {' '}<Badge color={s.state_color}>{s.state_name}</Badge>
                 </div>
                 {s.is_away && (
                   <div className="muted">
-                    שייך ל-{s.home_code} · לא בבית מאז {fmtDate(s.away_since)}
+                    שייך ל{placeName(s.home_location_id)} · לא בבית מאז {fmtDate(s.away_since)}
                     {s.expected_return_at && <> · חוזר עד {fmtDate(s.expected_return_at)}</>}
                     {s.away_reason && <> · {s.away_reason}</>}
                     {s.is_overdue && <strong className="bad"> · באיחור</strong>}
@@ -94,7 +94,7 @@ export function ItemPage() {
             </div>
             <div className="row-actions">
               {can('inventory.move') && <button onClick={() => setDialog({ kind: 'move', stock: s })}>הזזה</button>}
-              {can('inventory.move') && s.is_away && <button onClick={() => act.run(() => api.returnHome(s.id), reloadAll)} disabled={act.busy}>החזרה ל-{s.home_code}</button>}
+              {can('inventory.move') && s.is_away && <button onClick={() => act.run(() => api.returnHome(s.id), reloadAll)} disabled={act.busy}>החזרה ל{placeName(s.home_location_id)}</button>}
               {can('inventory.adjust') && <button onClick={() => setDialog({ kind: 'state', stock: s })}>מצב</button>}
               {can('inventory.adjust') && <button onClick={() => setDialog({ kind: 'count', stock: s })}>ספירה</button>}
               {mayAdjust && <button title="הוספה כאן" onClick={() => setDialog({ kind: 'add', itemId: id, homes: homes.data ?? [], unitWeight: it.unit_weight_g, locationId: s.location_id, homeId: s.home_location_id, stateId: s.state_id })}>+</button>}
@@ -110,7 +110,7 @@ export function ItemPage() {
       {(homes.data ?? []).length > 1 && (
         <div className="chips">
           {homes.data!.map((h) => (
-            <button key={h.location_id} className={h.location_id === imgLocId ? 'chip on' : 'chip'} onClick={() => setShownLoc(h.location_id)}>{h.location_code}</button>
+            <button key={h.location_id} className={h.location_id === imgLocId ? 'chip on' : 'chip'} onClick={() => setShownLoc(h.location_id)}>{placeName(h.location_id, h.location_name)}</button>
           ))}
         </div>
       )}
@@ -132,8 +132,8 @@ export function ItemPage() {
               <td>{m.actor_name ?? ''}</td>
               <td>{actionLabel[m.action] ?? m.action}{m.action === 'state_change' && <> ({m.from_state} → {m.to_state})</>}{m.note && <div className="muted">{m.note}</div>}</td>
               <td>{fmtQty(m.quantity)}</td>
-              <td>{m.from_code ?? ''}</td>
-              <td>{m.to_code ?? ''}</td>
+              <td>{m.from_location_id ? placeName(m.from_location_id, m.from_code ?? '') : ''}</td>
+              <td>{m.to_location_id ? placeName(m.to_location_id, m.to_code ?? '') : ''}</td>
             </tr>
           ))}
         </tbody>

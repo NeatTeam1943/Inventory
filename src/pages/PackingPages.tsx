@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
-import { fmtDate, fmtDateTime, fmtQty, packingStatusLabel } from '../lib/labels';
+import { fmtDate, fmtDateTime, fmtQty, packingStatusLabel, placeName } from '../lib/labels';
 import type { PackingItem, PackingList, PackingStatus } from '../lib/types';
 import { Badge, Empty, ErrorBox, Field, Modal, useAction } from '../components/ui';
 
@@ -92,7 +92,7 @@ const next: Partial<Record<PackingStatus, { to: PackingStatus; label: string; ba
 export function PackingPage() {
   const id = Number(useParams().id);
   const nav = useNavigate();
-  const { can, locations } = useSession();
+  const { can } = useSession();
   const list = useLoad(() => api.packingList(id), [id]);
   const items = useLoad(() => api.packingItems(id), [id]);
   const containers = useLoad(() => api.packingContainers(id), [id]);
@@ -151,7 +151,7 @@ export function PackingPage() {
         <div className="filters">
           <select value={source} onChange={(e) => setSource(e.target.value)} aria-label="מאיזה ארון">
             <option value="">מכל הארונות</option>
-            {sources.map((s) => <option key={s} value={s}>מ-{locations.find((l) => l.id === s)?.code}</option>)}
+            {sources.map((s) => <option key={s} value={s}>מ-{placeName(s)}</option>)}
           </select>
         </div>
       )}
@@ -163,7 +163,7 @@ export function PackingPage() {
                 <input type="checkbox" checked={c.checked} disabled={locked || a.busy || !can('inventory.move')}
                   onChange={(e) => a.run(() => api.setContainerCheck(id, c.location_id, e.target.checked), reload)} />
               )}
-              {c.name} <span className="muted">({c.code})</span>
+              {c.name}
             </label>
           </h2>
           <ItemRows rows={groups.get(c.location_id) ?? []} template={pl.is_template} locked={locked} busy={a.busy}
@@ -221,7 +221,7 @@ function ItemRows({ rows, template, locked, busy, onCheck, onEdit }: {
             {!template && <input type="checkbox" checked={i.checked} disabled={locked || busy || !can('inventory.move')} onChange={(e) => onCheck(i, e.target.checked)} />}
             {i.cell && <span className="cell">{i.cell}</span>}
             <span>{i.item_name}</span> <strong>× {fmtQty(i.quantity)}</strong>
-            {i.source_code && <span className="muted">מ-{i.source_code}</span>}
+            {i.source_location_id && <span className="muted">מ-{placeName(i.source_location_id)}</span>}
           </label>
           {can('inventory.pack') && !locked && !i.checked && <button className="link" onClick={() => onEdit(i)}>עריכה</button>}
         </li>
@@ -243,7 +243,7 @@ function ContainerDialog({ listId, onClose, onDone }: { listId: number; onClose:
         <Field label="ארגז קיים">
           <select value={existing} onChange={(e) => setExisting(e.target.value ? Number(e.target.value) : '')}>
             <option value="">ארגז חדש…</option>
-            {comp.map((l) => <option key={l.id} value={l.id}>{l.code} · {l.name}</option>)}
+            {comp.map((l) => <option key={l.id} value={l.id}>{placeName(l)}</option>)}
           </select>
         </Field>
       )}
@@ -265,7 +265,6 @@ function ContainerDialog({ listId, onClose, onDone }: { listId: number; onClose:
 function PackingItemDialog({ listId, value, containers, onClose, onDone }: {
   listId: number; value: PackingItem | null; containers: { location_id: number; code: string; name: string }[]; onClose: () => void; onDone: () => void;
 }) {
-  const { locations } = useSession();
   const items = useLoad(() => api.summary(), []);
   const [item, setItem] = useState<number | ''>(value?.item_id ?? '');
   const [qty, setQty] = useState(value ? fmtQty(value.quantity) : '1');
@@ -289,18 +288,18 @@ function PackingItemDialog({ listId, value, containers, onClose, onDone }: {
         <Field label="מאיפה לוקחים">
           <select value={src} onChange={(e) => setSrc(e.target.value ? Number(e.target.value) : '')}>
             <option value="">מכל ארון</option>
-            {srcOptions.map((s) => <option key={s.location_id} value={s.location_id}>{s.location_code} ({fmtQty(s.quantity)})</option>)}
+            {srcOptions.map((s) => <option key={s.location_id} value={s.location_id}>{placeName(s.location_id)} ({fmtQty(s.quantity)})</option>)}
           </select>
         </Field>
         <Field label="לאיזה ארגז">
           <select value={cont} onChange={(e) => setCont(e.target.value ? Number(e.target.value) : '')}>
             <option value="">בלי ארגז</option>
-            {containers.map((c) => <option key={c.location_id} value={c.location_id}>{c.name} ({c.code})</option>)}
+            {containers.map((c) => <option key={c.location_id} value={c.location_id}>{c.name}</option>)}
           </select>
         </Field>
         <Field label="תא (לא חובה)"><input value={cell} onChange={(e) => setCell(e.target.value)} /></Field>
       </div>
-      {src !== '' && <p className="muted">ב-{locations.find((l) => l.id === src)?.code}</p>}
+      {src !== '' && <p className="muted">ב-{placeName(src)}</p>}
       <ErrorBox error={a.error} />
       <div className="actions">
         <button className="primary" disabled={a.busy || !item || !(Number(qty) > 0)}

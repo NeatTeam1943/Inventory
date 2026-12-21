@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
-import { fmtQty } from '../lib/labels';
+import { fmtQty, placeName } from '../lib/labels';
 import type { Bom, BomLine } from '../lib/types';
 import { Badge, Empty, ErrorBox, Field, Modal, useAction } from '../components/ui';
 
@@ -28,7 +28,7 @@ export function BomListPage() {
             <div>
               <strong>{b.name}</strong> {!b.active && <span className="muted">(לא פעיל)</span>}
               <div className="muted">
-                {b.team_id && teams.find((t) => t.id === b.team_id)?.name}{b.location_code && <> · על {b.location_code}</>}
+                {b.team_id && teams.find((t) => t.id === b.team_id)?.name}{b.location_id && <> · על {placeName(b.location_id, b.location_name ?? "")}</>}
               </div>
               <div>
                 <Badge>{b.line_count} חלקים</Badge>{' '}
@@ -61,7 +61,7 @@ function BomEditor({ value, onClose, onSaved }: { value: Partial<Bom>; onClose: 
       <Field label="נבנה על (לא חובה)" hint="מקום זמני כמו רובוט. החלקים שכבר שם נספרים כ&quot;מותקן&quot;.">
         <select value={b.location_id ?? ''} onChange={(e) => setB({ ...b, location_id: e.target.value ? Number(e.target.value) : null })}>
           <option value="">—</option>
-          {locations.filter((l) => l.active && l.kind !== 'storage').map((l) => <option key={l.id} value={l.id}>{l.code} · {l.name}</option>)}
+          {locations.filter((l) => l.active && l.kind !== 'storage').map((l) => <option key={l.id} value={l.id}>{placeName(l)}</option>)}
         </select>
       </Field>
       {b.id && <label className="check"><input type="checkbox" checked={b.active} onChange={(e) => setB({ ...b, active: e.target.checked })} /> פעיל</label>}
@@ -101,7 +101,7 @@ export function BomPage() {
         <div>
           <h1>{b.name} {!b.active && <span className="muted">(לא פעיל)</span>}</h1>
           <div className="chips">
-            {b.location_code && <Badge>נבנה על {b.location_code} · {b.location_name}</Badge>}
+            {b.location_code && <Badge>נבנה על {placeName(b.location_id, b.location_name ?? '')}</Badge>}
             <Badge>{b.line_count} חלקים</Badge>
             {Number(b.short_count) > 0 && <Badge color="#c62828">חסרים {b.short_count}{b.short_cost ? ` · ${money(b.short_cost)}` : ''}</Badge>}
           </div>

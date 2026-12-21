@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
-import { fmtDate, fmtQty, kindLabel } from '../lib/labels';
+import { fmtDate, fmtQty, kindLabel, placeName } from '../lib/labels';
 import type { Kind, Location, Rect } from '../lib/types';
 import { AreaEditor, compressImage, LocationImage, RectPicker, type Area } from '../components/LocationImage';
 import { rememberLocationImage, useLocationImage } from '../lib/images';
@@ -43,16 +43,16 @@ export function LocationsPage() {
           <div className="cards">
             {top.filter((l) => l.kind === k).map((l) => (
               <Link key={l.id} to={`/location/${l.id}`} className={'loc-card' + (l.active ? '' : ' inactive')}>
-                {l.thumb ? <img src={l.thumb} alt="" loading="lazy" /> : <div className="noimg small">{l.code}</div>}
+                {l.thumb ? <img src={l.thumb} alt="" loading="lazy" /> : <div className="noimg small">{l.name.slice(0, 2)}</div>}
                 <div>
-                  <strong>{l.code}</strong> · {l.name}
+                  <strong>{l.name}</strong>
                   <div className="muted">
                     {fmtQty(Number(l.total_quantity) + descendants(locations, l.id).reduce((t, c) => t + Number(locations.find((x) => x.id === c)?.total_quantity ?? 0), 0))} יחידות
                     {l.team_id && <> · {teams.find((t) => t.id === l.team_id)?.name}</>}
                     {l.next_count_due && new Date(l.next_count_due) < new Date() && <span className="warn"> · צריך ספירה</span>}
                   </div>
                   {insideOf(l.id).length > 0 && (
-                    <div className="muted small-inner">בפנים: {insideOf(l.id).map((c) => c.code).join(', ')}</div>
+                    <div className="muted small-inner">בפנים: {insideOf(l.id).map((c) => c.name).join(', ')}</div>
                   )}
                 </div>
               </Link>
@@ -86,7 +86,7 @@ export function LocationEditor({ value, onClose, onSaved }: { value: Partial<Loc
   }, [photo]);
   const changeParent = (id: number | null) => { set('parent_id', id); setRect(id === value.parent_id ? value.image_rect ?? null : null); };
   const save = async () => {
-    if (areas.some((ar) => !ar.code.trim() || !ar.name.trim())) throw new Error('לכל אזור מסומן צריך קוד ושם');
+    if (areas.some((ar) => !ar.name.trim())) throw new Error('לכל אזור צריך שם');
     const id = await api.saveLocation(l);
     if (photo) {
       const [data, thumb] = await Promise.all([compressImage(photo), compressImage(photo, 160, 50_000)]);
@@ -97,9 +97,9 @@ export function LocationEditor({ value, onClose, onSaved }: { value: Partial<Loc
     for (const ar of areas) {
       const was = children.find((c) => c.id === ar.id);
       let cid = ar.id;
-      if (!was || was.code !== ar.code.trim() || was.name !== ar.name.trim()) {
-        cid = await api.saveLocation(was ? { ...was, code: ar.code.trim(), name: ar.name.trim() }
-          : { code: ar.code.trim(), name: ar.name.trim(), kind: l.kind, team_id: l.team_id ?? null, parent_id: id, active: true });
+      if (!was || was.name !== ar.name.trim()) {
+        cid = await api.saveLocation(was ? { ...was, name: ar.name.trim() }
+          : { code: '', name: ar.name.trim(), kind: l.kind, team_id: l.team_id ?? null, parent_id: id, active: true });
       }
       if (JSON.stringify(ar.rect ?? null) !== JSON.stringify(was?.image_rect ?? null)) await api.setLocationRect(cid!, ar.rect);
     }
@@ -110,16 +110,9 @@ export function LocationEditor({ value, onClose, onSaved }: { value: Partial<Loc
     onClose();
   };
   const shown = preview ?? current;
-  // new areas follow the place's code until their own code is edited (C9 → C9-1, C9-2…)
-  useEffect(() => {
-    setAreas((as) => as.map((ar, i) => (ar.auto ? { ...ar, code: `${(l.code ?? '').trim()}-${i + 1}` } : ar)));
-  }, [l.code]);
   return (
     <Modal title={l.id ? 'עריכת מקום' : 'מקום חדש'} onClose={onClose}>
-      <div className="grid2">
-        <Field label="קוד *" hint="קצר, למשל C2 או C2-S3"><input dir="ltr" value={l.code ?? ''} onChange={(e) => set('code', e.target.value)} /></Field>
-        <Field label="שם *"><input value={l.name ?? ''} onChange={(e) => set('name', e.target.value)} /></Field>
-      </div>
+      <Field label="שם *"><input value={l.name ?? ''} onChange={(e) => set('name', e.target.value)} placeholder="למשל: ארון חשמל" autoFocus={!l.id} /></Field>
       <Field label="תיאור / הערה"><input value={l.description ?? ''} onChange={(e) => set('description', e.target.value)} /></Field>
       <div className="grid2">
         <Field label="סוג">
@@ -136,7 +129,7 @@ export function LocationEditor({ value, onClose, onSaved }: { value: Partial<Loc
         <Field label="בתוך (לא חובה)">
           <select value={l.parent_id ?? ''} onChange={(e) => changeParent(e.target.value ? Number(e.target.value) : null)}>
             <option value="">—</option>
-            {locations.filter((x) => x.id !== l.id && x.active).map((x) => <option key={x.id} value={x.id}>{x.code} · {x.name}</option>)}
+            {locations.filter((x) => x.id !== l.id && x.active).map((x) => <option key={x.id} value={x.id}>{placeName(x)}</option>)}
           </select>
         </Field>
         <Field label="ספירה כל (ימים)"><input type="number" min="1" value={l.count_interval_days ?? ''} onChange={(e) => set('count_interval_days', e.target.value ? Number(e.target.value) : null)} /></Field>
@@ -152,20 +145,20 @@ export function LocationEditor({ value, onClose, onSaved }: { value: Partial<Loc
       {shown && (
         <Field label="אזורים בתוך המקום (מדפים, מגירות…)">
           <AreaEditor src={shown} areas={areas} onChange={setAreas}
-            newArea={(n) => ({ code: `${(l.code ?? '').trim()}-${n}`, name: `אזור ${n}`, auto: true })} />
+            newArea={(n) => ({ code: '', name: `אזור ${n}` })} />
         </Field>
       )}
       {parent && (
-        <Field label={`איפה זה בתוך ${parent.code} · ${parent.name}`}>
+        <Field label={`איפה זה בתוך ${placeName(parent)}`}>
           {parentImage
             ? <RectPicker src={parentImage} value={rect} onChange={setRect} hint="גוררים על התמונה כדי לסמן איפה המקום הזה נמצא." />
-            : <small className="muted">ל{parent.code} אין עדיין תמונה. אחרי שמוסיפים לו תמונה אפשר לסמן עליה איפה נמצא המקום הזה.</small>}
+            : <small className="muted">ל{parent.name} אין עדיין תמונה. אחרי שמוסיפים לו תמונה אפשר לסמן עליה איפה נמצא המקום הזה.</small>}
         </Field>
       )}
       <label className="check"><input type="checkbox" checked={l.active ?? true} onChange={(e) => set('active', e.target.checked)} /> פעיל (מופיע ברשימות)</label>
       <ErrorBox error={a.error} />
       <div className="actions">
-        <button className="primary" disabled={a.busy || !l.code || !l.name} onClick={() => a.run(save)}>{a.busy ? 'שומר…' : 'שמירה'}</button>
+        <button className="primary" disabled={a.busy || !l.name?.trim()} onClick={() => a.run(save)}>{a.busy ? 'שומר…' : 'שמירה'}</button>
       </div>
     </Modal>
   );
@@ -218,8 +211,8 @@ export function LocationPage() {
     <div className="page">
       <div className="page-head">
         <div>
-          {parentLoc && <div className="crumb"><Link to={`/location/${parentLoc.id}`}>{parentLoc.code} · {parentLoc.name}</Link> ›</div>}
-          <h1>{loc.code} · {loc.name} {!loc.active && <span className="muted">(לא פעיל)</span>}</h1>
+          {parentLoc && <div className="crumb"><Link to={`/location/${parentLoc.id}`}>{placeName(parentLoc)}</Link> ›</div>}
+          <h1>{loc.name} {!loc.active && <span className="muted">(לא פעיל)</span>}</h1>
           <div className="chips">
             <Badge>{kindLabel[loc.kind]}</Badge>
             {loc.next_count_due && <Badge color={new Date(loc.next_count_due) < new Date() ? '#c62828' : undefined}>ספירה הבאה {fmtDate(loc.next_count_due)}</Badge>}
@@ -269,7 +262,7 @@ export function LocationPage() {
                   <td>{fmtQty(s.quantity)}</td>
                   {inner.length > 0 && !area && <td>{areaOf(s.location_id) ? <button className="link" onClick={() => setArea(s.location_id)}>{areaOf(s.location_id)!.name}</button> : '—'}</td>}
                   <td><Badge color={s.state_color}>{s.state_name}</Badge></td>
-                  <td className="hide-sm">{s.is_away ? s.home_code : s.home_location_id ? 'כאן' : '—'}</td>
+                  <td className="hide-sm">{s.is_away ? placeName(s.home_location_id, s.home_name ?? '') : s.home_location_id ? 'כאן' : '—'}</td>
                   <td className="row-actions">
                     {can('inventory.move') && <button onClick={() => setDialog({ kind: 'move', stock: s })}>הזזה</button>}
                     {can('inventory.adjust') && <button onClick={() => setDialog({ kind: 'count', stock: s })}>ספירה</button>}
@@ -291,7 +284,7 @@ export function LocationPage() {
                     <tr key={s.id} className={s.is_overdue ? 'overdue' : ''}>
                       <td><Link to={`/item/${s.item_id}`}>{s.item_name}</Link></td>
                       <td>{fmtQty(s.quantity)}</td>
-                      <td><Link to={`/location/${s.location_id}`}>{s.location_code}</Link></td>
+                      <td><Link to={`/location/${s.location_id}`}>{placeName(s.location_id, s.location_name)}</Link></td>
                       <td>{fmtDate(s.expected_return_at)}</td>
                       <td>{can('inventory.move') && <button onClick={() => a.run(() => api.returnHome(s.id), reload)}>החזרה</button>}</td>
                     </tr>
@@ -319,7 +312,7 @@ export function LocationPage() {
           {loc.can_edit && (
             <div className="actions">
               {image && <button onClick={() => setMarking(true)}>סימון אזורים על התמונה</button>}
-              <button onClick={() => setAddingInner(true)}>+ אזור בתוך {loc.code}</button>
+              <button onClick={() => setAddingInner(true)}>+ אזור בתוך {loc.name}</button>
             </div>
           )}
           {inner.length > 0 && (
@@ -330,7 +323,7 @@ export function LocationPage() {
       {dialog && <StockDialogView dialog={dialog} onClose={() => setDialog(null)} onDone={reload} />}
       {editing && <LocationEditor value={loc} onClose={() => setEditing(false)} />}
       {addingInner && (
-        <LocationEditor value={{ kind: loc.kind, active: true, parent_id: id, team_id: loc.team_id, code: loc.code + '-' }}
+        <LocationEditor value={{ kind: loc.kind, active: true, parent_id: id, team_id: loc.team_id, code: '' }}
           onClose={() => setAddingInner(false)} />
       )}
       {marking && <LocationEditor value={loc} onClose={() => setMarking(false)} />}
@@ -357,8 +350,8 @@ export function AwayPage() {
             <tr key={s.id} className={s.is_overdue ? 'overdue' : ''}>
               <td><Link to={`/item/${s.item_id}`}>{s.item_name}</Link>{s.away_reason && <div className="muted">{s.away_reason}</div>}</td>
               <td>{fmtQty(s.quantity)}</td>
-              <td><Link to={`/location/${s.location_id}`}>{s.location_code}</Link></td>
-              <td>{s.home_code}</td>
+              <td><Link to={`/location/${s.location_id}`}>{placeName(s.location_id, s.location_name)}</Link></td>
+              <td>{placeName(s.home_location_id, s.home_name ?? '')}</td>
               <td className="hide-sm">{fmtDate(s.away_since)}</td>
               <td>{fmtDate(s.expected_return_at)}</td>
               <td>{can('inventory.move') && <button disabled={a.busy} onClick={() => a.run(() => api.returnHome(s.id), away.reload)}>החזרה</button>}</td>

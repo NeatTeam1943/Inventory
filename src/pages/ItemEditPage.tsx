@@ -1,3 +1,4 @@
+import { placeName } from '../lib/labels';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -90,7 +91,7 @@ function HomeEditor({ itemId, home, onChange }: { itemId: number; home: ItemHome
   const a = useAction();
   return (
     <div className="card">
-      <h3>{home.location_code} · {home.location_name}</h3>
+      <h3>{placeName(home.location_id, home.location_name)}</h3>
       {img ? <RectPicker src={img} value={rect} onChange={setRect} /> : <p className="muted">{loc?.has_image ? 'טוען תמונה…' : 'למקום אין תמונה עדיין.'}</p>}
       <Field label="תא / מדף"><input value={cell} onChange={(e) => setCell(e.target.value)} /></Field>
       <ErrorBox error={a.error} />
@@ -111,7 +112,7 @@ function AddHome({ itemId, existing, locations, onAdded }: { itemId: number; exi
     <div className="inline">
       <select value={loc} onChange={(e) => setLoc(e.target.value ? Number(e.target.value) : '')}>
         <option value="">הוספת בית…</option>
-        {options.map((l) => <option key={l.id} value={l.id}>{l.code} · {l.name}</option>)}
+        {options.map((l) => <option key={l.id} value={l.id}>{placeName(l.id, l.name)}</option>)}
       </select>
       <button disabled={!loc || a.busy} onClick={() => a.run(() => api.setHome(itemId, Number(loc), null, null, null), () => { setLoc(''); onAdded(); })}>הוספה</button>
       <ErrorBox error={a.error} />

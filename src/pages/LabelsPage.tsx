@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
-import { kindLabel } from '../lib/labels';
+import { kindLabel, placeName, placeNameByCode } from '../lib/labels';
 import type { Kind } from '../lib/types';
 import { Empty, ErrorBox } from '../components/ui';
 
@@ -35,19 +35,19 @@ export function LabelsPage() {
 
   const teamName = (id: string | null) => teams.find((t) => t.id === id)?.name ?? '';
   const choices = what === 'locations'
-    ? locations.filter((l) => l.active).map((l) => ({ id: l.id, group: kindLabel[l.kind as Kind], label: `${l.code} · ${l.name}` }))
+    ? locations.filter((l) => l.active).map((l) => ({ id: l.id, group: kindLabel[l.kind as Kind], label: placeName(l) }))
     : (items.data ?? []).filter((i) => i.active).map((i) => ({ id: i.id, group: 'חלקים', label: i.name + (i.sku ? ` · ${i.sku}` : '') }));
   const shown = choices.filter((c) => !q || c.label.toLowerCase().includes(q.toLowerCase()));
   const groups = [...new Set(shown.map((c) => c.group))];
 
   const labels: Label[] = what === 'locations'
     ? locations.filter((l) => picked.has(l.id)).map((l) => ({
-        key: 'l' + l.id, url: `${appUrl()}#/location/${l.id}`, code: l.code, title: l.name,
+        key: 'l' + l.id, url: `${appUrl()}#/location/${l.id}`, code: '', title: placeName(l),
         sub: [kindLabel[l.kind as Kind], teamName(l.team_id)].filter(Boolean).join(' · '),
       }))
     : (items.data ?? []).filter((i) => picked.has(i.id)).map((i) => ({
         key: 'i' + i.id, url: `${appUrl()}#/item/${i.id}`, code: i.sku ?? '', title: i.name,
-        sub: i.home_codes.length ? 'בית: ' + i.home_codes.join(', ') : '',
+        sub: i.home_codes.length ? 'בית: ' + i.home_codes.map(placeNameByCode).join(', ') : '',
       }));
 
   const toggle = (id: number, on: boolean) => setPicked((p) => { const n = new Set(p); if (on) n.add(id); else n.delete(id); return n; });

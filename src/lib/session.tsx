@@ -1,3 +1,4 @@
+import { setPlaces } from './labels';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
@@ -45,7 +46,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const reloadLookups = useCallback(async () => {
     const [t, s, it, l] = await Promise.all([api.teams(), api.states(), api.itemTypes(), api.locations()]);
-    setTeams(t); setStates(s); setItemTypes(it); setLocations(l);
+    setTeams(t); setStates(s); setItemTypes(it); setPlaces(l); setLocations(l);
   }, []);
 
   useEffect(() => {

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
-import { fmtQty } from '../lib/labels';
+import { fmtQty, placeName, placeNameByCode } from '../lib/labels';
 import type { ItemHome, ItemSummary, Stock } from '../lib/types';
 import { LocationImage } from '../components/LocationImage';
 import { useLocationImage } from '../lib/images';
@@ -59,7 +59,7 @@ export function PartsPage() {
           </select>
           <select value={loc} onChange={(e) => setLoc(e.target.value)} aria-label="מיקום">
             <option value="">כל המקומות</option>
-            {locations.filter((l) => l.active).map((l) => <option key={l.id} value={l.id}>{l.code} · {l.name}</option>)}
+            {locations.filter((l) => l.active).map((l) => <option key={l.id} value={l.id}>{placeName(l)}</option>)}
           </select>
           <select value={team} onChange={(e) => setTeam(e.target.value)} aria-label="תחום אחריות">
             <option value="">כל הצוותים</option>
@@ -87,7 +87,7 @@ export function PartsPage() {
                 <td>{Number(r.in_use) ? fmtQty(r.in_use) : ''}</td>
                 <td className="hide-sm">{Number(r.away_competition) ? fmtQty(r.away_competition) : ''}</td>
                 <td className="hide-sm">{Number(r.not_usable) ? <span className="bad">{fmtQty(r.not_usable)}</span> : ''}</td>
-                <td className="hide-sm nowrap">{r.home_codes.join(', ')}</td>
+                <td className="hide-sm nowrap">{r.home_codes.map(placeNameByCode).join(', ')}</td>
               </tr>
             ))}
           </tbody>
@@ -97,7 +97,7 @@ export function PartsPage() {
         <div className="toolbar">
           <select value={cabinet ?? ''} onChange={(e) => setCabinet(e.target.value ? Number(e.target.value) : null)} aria-label="ארון">
             <option value="">בחירת ארון…</option>
-            {storage.map((l) => <option key={l.id} value={l.id}>{l.code} · {l.name}</option>)}
+            {storage.map((l) => <option key={l.id} value={l.id}>{placeName(l)}</option>)}
           </select>
           {cab && <Link className="nowrap" to={`/location/${cab.id}`}>לדף המקום</Link>}
         </div>
@@ -108,7 +108,7 @@ export function PartsPage() {
               <tbody>
                 {(inst.data ?? []).map((s) => (
                   <tr key={s.id} className={s.location_id === cabinet ? 'sel' : ''} onClick={() => showRow(s)} style={{ cursor: 'pointer' }}>
-                    <td>{s.location_code} · {s.location_name}{s.is_away && s.home_code && <span className="muted"> (שייך ל-{s.home_code})</span>}</td>
+                    <td>{placeName(s.location_id, s.location_name)}{s.is_away && s.home_location_id && <span className="muted"> (שייך ל{placeName(s.home_location_id)})</span>}</td>
                     <td>{fmtQty(s.quantity)}</td>
                     <td><Badge color={s.state_color}>{s.state_name}</Badge></td>
                     <td className="muted">{s.notes}</td>
