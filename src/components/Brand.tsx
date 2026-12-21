@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react';
 import teapot from '../assets/teapot-logo.png';
+import teapotNeat from '../assets/teapot-logo-neat.png';
 
 // Teamlay = team + מלאי, which sounds like "tea" + מלאי: a teapot full of rivets.
-// Drawn on its own white tile so it reads the same in light and Neat mode.
+// Transparent background; Neat mode swaps to a cream teapot so it shows on dark blue.
 export function Logo({ size = 28 }: { size?: number }) {
-  return <img src={teapot} width={size} height={size} alt="" aria-hidden="true" className="logo-mark" draggable={false} />;
+  return (
+    <span className="logo-mark" style={{ width: size, height: size }} aria-hidden="true">
+      <img src={teapot} alt="" className="logo-light" draggable={false} />
+      <img src={teapotNeat} alt="" className="logo-neat" draggable={false} />
+    </span>
+  );
 }
 
 export function Wordmark() {

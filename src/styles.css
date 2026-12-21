@@ -96,8 +96,11 @@ input.tiny { width: 4.5rem; }
 .wordmark { display: inline-flex; align-items: center; gap: .55rem; font-weight: 700; font-size: 1.25rem; letter-spacing: -.01em; }
 .wm-a { color: var(--brand); }
 .wm-b { color: var(--accent); }
-.logo-mark { display: inline-block; vertical-align: middle; flex: none; border-radius: 22%; background: #fff; object-fit: contain; }
-[data-theme="neat"] .logo-mark { box-shadow: 0 0 0 1px rgba(255, 180, 107, .35); }
+.logo-mark { display: inline-block; vertical-align: middle; flex: none; }
+.logo-mark img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.logo-neat { display: none !important; }
+[data-theme="neat"] .logo-light { display: none !important; }
+[data-theme="neat"] .logo-neat { display: block !important; }
 
 .mainnav { display: flex; gap: .15rem; height: 100%; }
 .mainnav a {
