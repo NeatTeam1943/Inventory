@@ -1,15 +1,10 @@
 import { useEffect, useState } from 'react';
+import teapot from '../assets/teapot-logo.png';
 
-// Teamlay = team + מלאי. The mark: a parts bin seen from the front.
+// Teamlay = team + מלאי, which sounds like "tea" + מלאי: a teapot full of rivets.
+// Drawn on its own white tile so it reads the same in light and Neat mode.
 export function Logo({ size = 28 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" className="logo-mark">
-      <rect x="1" y="1" width="30" height="30" rx="8" className="logo-bg" />
-      <path d="M8 12h16v11a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2z" className="logo-bin" />
-      <path d="M6.5 12h19" className="logo-lip" />
-      <path d="M13 17h6" className="logo-label" />
-    </svg>
-  );
+  return <img src={teapot} width={size} height={size} alt="" aria-hidden="true" className="logo-mark" draggable={false} />;
 }
 
 export function Wordmark() {

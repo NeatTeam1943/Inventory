@@ -96,14 +96,8 @@ input.tiny { width: 4.5rem; }
 .wordmark { display: inline-flex; align-items: center; gap: .55rem; font-weight: 700; font-size: 1.25rem; letter-spacing: -.01em; }
 .wm-a { color: var(--brand); }
 .wm-b { color: var(--accent); }
-.logo-bg { fill: #102a4c; }
-.logo-bin { fill: #f28c28; }
-.logo-lip { stroke: #fff; stroke-width: 2.4; stroke-linecap: round; }
-.logo-label { stroke: #102a4c; stroke-width: 2; stroke-linecap: round; }
-[data-theme="neat"] .logo-bg { fill: #ff9b3d; }
-[data-theme="neat"] .logo-bin { fill: #0a1a33; }
-[data-theme="neat"] .logo-lip { stroke: #0a1a33; }
-[data-theme="neat"] .logo-label { stroke: #ff9b3d; }
+.logo-mark { display: inline-block; vertical-align: middle; flex: none; border-radius: 22%; background: #fff; object-fit: contain; }
+[data-theme="neat"] .logo-mark { box-shadow: 0 0 0 1px rgba(255, 180, 107, .35); }
 
 .mainnav { display: flex; gap: .15rem; height: 100%; }
 .mainnav a {
