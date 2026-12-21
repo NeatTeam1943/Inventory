@@ -119,37 +119,59 @@ function FeedbackDialog({ shot, onClose }: { shot: HTMLCanvasElement | null; onC
   const [sent, setSent] = useState<number | null>(null);
   const a = useAction();
 
-  // repaint: screenshot + red strokes
+  // Full repaint (screenshot + red strokes): only when a stroke ends, on undo
+  // or clear. While drawing, only the new bit of line is drawn, so a fast
+  // mouse (hundreds of moves a second) doesn't redraw the whole picture each
+  // time, which froze the page and made it go white (issue 16).
+  const pen = (g: CanvasRenderingContext2D) => {
+    g.strokeStyle = '#e53935'; g.lineWidth = Math.max(4, (shot?.width ?? 800) / 220); g.lineCap = 'round'; g.lineJoin = 'round';
+  };
   useEffect(() => {
     const c = canvas.current;
     if (!c || !shot) return;
-    c.width = shot.width; c.height = shot.height;
+    if (c.width !== shot.width || c.height !== shot.height) { c.width = shot.width; c.height = shot.height; }
     const g = c.getContext('2d')!;
     g.drawImage(shot, 0, 0);
-    g.strokeStyle = '#e53935'; g.lineWidth = Math.max(4, shot.width / 220); g.lineCap = 'round'; g.lineJoin = 'round';
-    for (const s of strokes) {
+    pen(g);
+    for (const st of strokes) {
       g.beginPath();
-      s.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
-      if (s.length === 1) g.lineTo(s[0].x + 0.1, s[0].y);
+      st.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
+      if (st.length === 1) g.lineTo(st[0].x + 0.1, st[0].y);
       g.stroke();
     }
-  }, [shot, strokes]);
+  }, [shot, strokes, withShot]);   // withShot: the canvas is new when the photo is turned back on
 
   const at = (e: PointerEvent<HTMLCanvasElement>) => {
     const b = e.currentTarget.getBoundingClientRect();
     return { x: (e.clientX - b.left) * (e.currentTarget.width / b.width), y: (e.clientY - b.top) * (e.currentTarget.height / b.height) };
   };
+  const segment = (from: { x: number; y: number }, to: { x: number; y: number }) => {
+    const g = canvas.current?.getContext('2d');
+    if (!g) return;
+    pen(g);
+    g.beginPath(); g.moveTo(from.x, from.y); g.lineTo(to.x + (from.x === to.x && from.y === to.y ? 0.1 : 0), to.y); g.stroke();
+  };
   const down = (e: PointerEvent<HTMLCanvasElement>) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    drawing.current = [at(e)];
-    setStrokes((s) => [...s, drawing.current!]);
+    e.preventDefault();
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not supported: fine */ }
+    const p = at(e);
+    drawing.current = [p];
+    segment(p, p);
   };
   const move = (e: PointerEvent<HTMLCanvasElement>) => {
-    if (!drawing.current) return;
-    drawing.current.push(at(e));
-    setStrokes((s) => [...s.slice(0, -1), [...drawing.current!]]);
+    const d = drawing.current;
+    if (!d) return;
+    const p = at(e);
+    const last = d[d.length - 1];
+    if (Math.abs(p.x - last.x) + Math.abs(p.y - last.y) < 2) return;   // ignore tiny moves
+    d.push(p);
+    segment(last, p);
   };
-  const up = () => { drawing.current = null; };
+  const up = () => {
+    const d = drawing.current;
+    drawing.current = null;
+    if (d) setStrokes((st) => [...st, d]);
+  };
 
   const send = () => a.run(async () => {
     const img = withShot && canvas.current ? canvas.current.toDataURL('image/jpeg', 0.82) : null;
