@@ -40,6 +40,9 @@ function placePinned(root: Node) {
   if (!(root instanceof HTMLElement)) return;
   const body = root.querySelector('body') ?? root;
   for (const el of [root, body]) Object.assign(el.style, { overflow: 'visible', height: 'auto' });   // no scrollbars, nothing clipped
+  const noBars = document.createElement('style');   // scrollable windows: no scrollbars in the picture
+  noBars.textContent = '*{scrollbar-width:none!important}*::-webkit-scrollbar{display:none!important}';
+  body.appendChild(noBars);
   for (const el of Array.from(root.querySelectorAll<HTMLElement>('[data-shot-pin]'))) {
     const [x, y, w, h] = el.dataset.shotPin!.split(',');
     Object.assign(el.style, { position: 'absolute', left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px',
