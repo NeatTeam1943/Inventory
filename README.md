@@ -3,7 +3,7 @@
 Teamlay = team + מלאי. המלאי של Neat Team 1943 (וגם FTC 17056).
 
 מערכת המלאי של הסדנה: מה יש, כמה, איפה זה גר, איפה זה עכשיו, ואריזה לתחרויות.
-אתר סטטי ב-GitHub Pages, הנתונים ב-Supabase.
+אתר סטטי ב-GitHub Pages (https://neatteam1943.github.io/Inventory/), הנתונים ב-Supabase. הריפו: NeatTeam1943/Inventory.
 
 ## איך זה בנוי
 
@@ -54,7 +54,7 @@ npm run test:db              # המיגרציות + 102 בדיקות על Postgr
 1. **Supabase** (`teamlay`):
    1. המיגרציות ב-`supabase/migrations/` כבר הורצו. מותר להריץ שוב, לפי הסדר.
    2. Settings → API → Exposed schemas: להוסיף `inventory_api`.
-   3. Authentication → URL Configuration → Redirect URLs: להוסיף `https://meitallevy.github.io/Inventory/` (ולפיתוח `http://localhost:5173/`).
+   3. Authentication → URL Configuration → Redirect URLs: להוסיף `https://neatteam1943.github.io/Inventory/` (ולפיתוח `http://localhost:5173/`).
 2. **GitHub** (הריפו הזה):
    1. Settings → Pages → Source: GitHub Actions.
    2. אין צורך ב-Secrets: הכתובת והמפתח הציבורי (publishable) נמצאים ב-`.env.production`. הם ציבוריים בכל מקרה, וההגנה היא ה-RLS והפונקציות בשרת.
