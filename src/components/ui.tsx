@@ -1,12 +1,23 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
+import { Icon } from './Brand';
 
-export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+// Every window has a small "feedback" button, so a problem inside a window can
+// be reported with the window in the screenshot (the header button is behind it).
+export const FEEDBACK_EVENT = 'teamlay:feedback';
+
+export function Modal({ title, onClose, children, isFeedback }: { title: string; onClose: () => void; children: ReactNode; isFeedback?: boolean }) {
   return (
-    <div className="modal-bg" onClick={onClose}>
+    <div className={isFeedback ? 'modal-bg over' : 'modal-bg'} onClick={onClose}>
       <div className="modal" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h2>{title}</h2>
-          <button className="icon" onClick={onClose} aria-label="סגירה">✕</button>
+          <div className="modal-tools">
+            {!isFeedback && (
+              <button className="icon-btn" data-no-shot onClick={() => window.dispatchEvent(new Event(FEEDBACK_EVENT))}
+                title="משוב / דיווח על בעיה בחלון הזה" aria-label="משוב"><Icon name="feedback" size={17} /></button>
+            )}
+            <button className="icon" onClick={onClose} aria-label="סגירה">✕</button>
+          </div>
         </div>
         {children}
       </div>

@@ -348,3 +348,18 @@ table.plain input[type=color] { width: 2.5rem; max-width: 2.5rem; }
 .shot canvas { width: 100%; height: auto; display: block; border: 1px solid var(--line-strong); border-radius: 8px;
   cursor: crosshair; touch-action: none; }
 .modal:has(.shot) { width: min(760px, 100%); }
+
+/* ---------- no broken lines inside short labels (feedback #1) */
+button, .button, .mainnav a span, .check, .badge { white-space: nowrap; }
+.toolbar > button, .toolbar > .button, .page-head .actions > * { flex-shrink: 0; }
+.check { flex-shrink: 0; }
+@media (max-width: 1180px) and (min-width: 901px) {
+  .mainnav a { padding: 0 .5rem; }
+  .mainnav .lg { display: none; }
+  .mainnav .sm { display: inline; }
+  .who-name { display: none; }
+}
+
+/* ---------- windows: feedback button in the head, feedback on top of any window */
+.modal-tools { display: flex; align-items: center; gap: .25rem; }
+.modal-bg.over { z-index: 60; }
