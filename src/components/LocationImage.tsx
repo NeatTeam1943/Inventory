@@ -84,3 +84,98 @@ export async function compressImage(file: File, maxSide = 1400, maxChars = 300_0
     URL.revokeObjectURL(url);
   }
 }
+
+// Several named areas on one photo (the places inside a place). Drag on the
+// photo to add an area; every area stays drawn and numbered. Tap an area or
+// its row to select it; drawing while one is selected redraws that one.
+export interface Area { key: string; id?: number; code: string; name: string; rect: Rect | null }
+
+export function AreaEditor({ src, areas, onChange, newArea }: {
+  src: string; areas: Area[]; onChange: (a: Area[]) => void; newArea: (n: number) => { code: string; name: string };
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [start, setStart] = useState<{ x: number; y: number } | null>(null);
+  const [draft, setDraft] = useState<Rect | null>(null);
+  const [sel, setSel] = useState<string | null>(null);        // highlighted (no effect on drawing)
+  const [target, setTarget] = useState<string | null>(null);  // the next box goes to this area
+  const pos = (e: PointerEvent) => {
+    const b = box.current!.getBoundingClientRect();
+    return { x: Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)), y: Math.min(1, Math.max(0, (e.clientY - b.top) / b.height)) };
+  };
+  const rectOf = (a: { x: number; y: number }, b: { x: number; y: number }): Rect => ({
+    x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y),
+  });
+  const finish = (e: PointerEvent) => {
+    if (!start) return;
+    const r = rectOf(start, pos(e));
+    setStart(null); setDraft(null);
+    if (r.w < 0.015 || r.h < 0.015) return;   // a tap, not a box
+    const rect = round(r);
+    if (target && areas.some((a) => a.key === target)) {
+      onChange(areas.map((a) => (a.key === target ? { ...a, rect } : a)));
+      setSel(target);
+    } else {
+      const key = 'new-' + Date.now();
+      onChange([...areas, { key, rect, ...newArea(areas.length + 1) }]);
+      setSel(key);
+    }
+    setTarget(null);
+  };
+  const set = (key: string, patch: Partial<Area>) => onChange(areas.map((a) => (a.key === key ? { ...a, ...patch } : a)));
+  const num = (key: string) => areas.findIndex((a) => a.key === key) + 1;
+  return (
+    <div className="area-editor">
+      <div
+        ref={box}
+        className="locimg picker"
+        onPointerDown={(e) => {
+          if ((e.target as HTMLElement).closest('.mark')) return;
+          e.preventDefault();
+          try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* fine */ }
+          const p = pos(e); setStart(p); setDraft({ ...p, w: 0, h: 0 });
+        }}
+        onPointerMove={(e) => { if (start) setDraft(rectOf(start, pos(e))); }}
+        onPointerUp={finish}
+        onPointerCancel={() => { setStart(null); setDraft(null); }}
+      >
+        <img src={src} alt="" draggable={false} />
+        {areas.filter((a) => a.rect).map((a) => (
+          <button type="button" key={a.key} className={'mark area' + (sel === a.key || target === a.key ? ' active' : '')}
+            style={{ left: `${a.rect!.x * 100}%`, top: `${a.rect!.y * 100}%`, width: `${a.rect!.w * 100}%`, height: `${a.rect!.h * 100}%` }}
+            onClick={() => setSel(sel === a.key ? null : a.key)}>
+            <span>{num(a.key)}. {a.name || a.code}</span>
+          </button>
+        ))}
+        {draft && <div className="mark active" style={{ left: `${draft.x * 100}%`, top: `${draft.y * 100}%`, width: `${draft.w * 100}%`, height: `${draft.h * 100}%` }} />}
+      </div>
+      <small className="muted">
+        {target
+          ? `גוררים על התמונה ריבוע עבור ${num(target)}. ${areas.find((a) => a.key === target)?.name ?? ''}`
+          : 'גוררים על התמונה ריבוע סביב כל מדף / מגירה / אזור. כל ריבוע נשמר כמקום בתוך המקום הזה, שאפשר לשים בו חלקים.'}
+      </small>
+      {areas.length > 0 && (
+        <table className="plain areas">
+          <tbody>
+            {areas.map((a, i) => (
+              <tr key={a.key} className={sel === a.key || target === a.key ? 'sel' : ''} onClick={() => setSel(a.key)}>
+                <td className="nowrap">{i + 1}.</td>
+                <td><input dir="ltr" value={a.code} onChange={(e) => set(a.key, { code: e.target.value })} aria-label="קוד" placeholder="קוד" /></td>
+                <td><input value={a.name} onChange={(e) => set(a.key, { name: e.target.value })} aria-label="שם" placeholder="שם" /></td>
+                <td className="nowrap">
+                  <button type="button" className={target === a.key ? 'primary' : ''} onClick={(e) => { e.stopPropagation(); setTarget(target === a.key ? null : a.key); }}>
+                    {a.rect ? 'סימון מחדש' : 'לסמן'}
+                  </button>{' '}
+                  {(a.rect || !a.id) && (
+                    <button type="button" className="link" onClick={(e) => { e.stopPropagation(); if (a.id) set(a.key, { rect: null }); else onChange(areas.filter((x) => x.key !== a.key)); }}>
+                      {a.id ? 'הסרה' : 'מחיקה'}
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}

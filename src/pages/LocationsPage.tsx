@@ -4,7 +4,7 @@ import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
 import { fmtDate, fmtQty, kindLabel } from '../lib/labels';
 import type { Kind, Location, Rect } from '../lib/types';
-import { compressImage, LocationImage, RectPicker } from '../components/LocationImage';
+import { AreaEditor, compressImage, LocationImage, RectPicker, type Area } from '../components/LocationImage';
 import { rememberLocationImage, useLocationImage } from '../lib/images';
 import { StockDialogView, type StockDialog } from '../components/StockDialogs';
 import { Badge, Empty, ErrorBox, Field, Modal, useAction } from '../components/ui';
@@ -15,6 +15,10 @@ export function LocationsPage() {
   const [editing, setEditing] = useState<Partial<Location> | null>(null);
   const mayCreate = can('inventory.edit_team') || can('inventory.edit_all');
   const list = locations.filter((l) => showInactive || l.active);
+  // places inside another place are shown on their parent's card, not as cards of their own
+  const shownIds = new Set(list.map((l) => l.id));
+  const top = list.filter((l) => !l.parent_id || !shownIds.has(l.parent_id));
+  const insideOf = (id: number) => list.filter((c) => c.parent_id === id);
   return (
     <div className="page">
       <div className="page-head">
@@ -29,7 +33,7 @@ export function LocationsPage() {
         <section key={k}>
           <h2>{kindLabel[k]}</h2>
           <div className="cards">
-            {list.filter((l) => l.kind === k).map((l) => (
+            {top.filter((l) => l.kind === k).map((l) => (
               <Link key={l.id} to={`/location/${l.id}`} className={'loc-card' + (l.active ? '' : ' inactive')}>
                 {l.thumb ? <img src={l.thumb} alt="" loading="lazy" /> : <div className="noimg small">{l.code}</div>}
                 <div>
@@ -39,10 +43,13 @@ export function LocationsPage() {
                     {l.team_id && <> · {teams.find((t) => t.id === l.team_id)?.name}</>}
                     {l.next_count_due && new Date(l.next_count_due) < new Date() && <span className="warn"> · צריך ספירה</span>}
                   </div>
+                  {insideOf(l.id).length > 0 && (
+                    <div className="muted small-inner">בפנים: {insideOf(l.id).map((c) => c.code).join(', ')}</div>
+                  )}
                 </div>
               </Link>
             ))}
-            {list.filter((l) => l.kind === k).length === 0 && <Empty>אין.</Empty>}
+            {top.filter((l) => l.kind === k).length === 0 && <Empty>אין.</Empty>}
           </div>
         </section>
       ))}
@@ -57,6 +64,8 @@ export function LocationEditor({ value, onClose, onSaved }: { value: Partial<Loc
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [rect, setRect] = useState<Rect | null>(value.image_rect ?? null);
+  const children = value.id ? locations.filter((c) => c.parent_id === value.id && c.active) : [];
+  const [areas, setAreas] = useState<Area[]>(() => children.map((c) => ({ key: 'loc-' + c.id, id: c.id, code: c.code, name: c.name, rect: c.image_rect })));
   const a = useAction();
   const set = <K extends keyof Location>(k: K, v: Location[K] | null) => setL((p) => ({ ...p, [k]: v }));
   const current = useLocationImage(l.id, l.has_image);
@@ -69,11 +78,22 @@ export function LocationEditor({ value, onClose, onSaved }: { value: Partial<Loc
   }, [photo]);
   const changeParent = (id: number | null) => { set('parent_id', id); setRect(id === value.parent_id ? value.image_rect ?? null : null); };
   const save = async () => {
+    if (areas.some((ar) => !ar.code.trim() || !ar.name.trim())) throw new Error('לכל אזור מסומן צריך קוד ושם');
     const id = await api.saveLocation(l);
     if (photo) {
       const [data, thumb] = await Promise.all([compressImage(photo), compressImage(photo, 160, 50_000)]);
       await api.setLocationImage(id, data, thumb);
       rememberLocationImage(id, data);
+    }
+    // the areas marked on this photo = places inside this one
+    for (const ar of areas) {
+      const was = children.find((c) => c.id === ar.id);
+      let cid = ar.id;
+      if (!was || was.code !== ar.code.trim() || was.name !== ar.name.trim()) {
+        cid = await api.saveLocation(was ? { ...was, code: ar.code.trim(), name: ar.name.trim() }
+          : { code: ar.code.trim(), name: ar.name.trim(), kind: l.kind, team_id: l.team_id ?? null, parent_id: id, active: true });
+      }
+      if (JSON.stringify(ar.rect ?? null) !== JSON.stringify(was?.image_rect ?? null)) await api.setLocationRect(cid!, ar.rect);
     }
     const before = l.parent_id === value.parent_id ? value.image_rect ?? null : null;
     if (JSON.stringify(rect) !== JSON.stringify(before) && (rect === null || l.parent_id)) await api.setLocationRect(id, rect);
@@ -117,6 +137,12 @@ export function LocationEditor({ value, onClose, onSaved }: { value: Partial<Loc
           </label>
         </div>
       </Field>
+      {shown && (
+        <Field label="מקומות בתוך המקום הזה (מדפים, מגירות…)">
+          <AreaEditor src={shown} areas={areas} onChange={setAreas}
+            newArea={(n) => ({ code: `${(l.code ?? '').trim() || 'X'}-${n}`, name: `אזור ${n}` })} />
+        </Field>
+      )}
       {parent && (
         <Field label={`איפה זה בתוך ${parent.code} · ${parent.name}`}>
           {parentImage
@@ -282,58 +308,8 @@ export function LocationPage() {
         <LocationEditor value={{ kind: loc.kind, active: true, parent_id: id, team_id: loc.team_id, code: loc.code + '-' }}
           onClose={() => setAddingInner(false)} />
       )}
-      {marking && image && <MarkInnerDialog image={image} parent={loc} inner={inner} onClose={() => setMarking(false)} />}
+      {marking && <LocationEditor value={loc} onClose={() => setMarking(false)} />}
     </div>
-  );
-}
-
-// Mark, on a place's photo, where each place inside it is (issue 15).
-function MarkInnerDialog({ image, parent, inner, onClose }: { image: string; parent: Location; inner: Location[]; onClose: () => void }) {
-  const { reloadLookups } = useSession();
-  const [rects, setRects] = useState<Record<number, Rect | null>>(() => Object.fromEntries(inner.map((c) => [c.id, c.image_rect])));
-  const [pick, setPick] = useState<number | null>(inner.find((c) => !c.image_rect)?.id ?? inner[0]?.id ?? null);
-  const [adding, setAdding] = useState(false);
-  const a = useAction();
-  const changed = inner.filter((c) => JSON.stringify(rects[c.id] ?? null) !== JSON.stringify(c.image_rect ?? null));
-  const save = () => a.run(async () => {
-    for (const c of changed) await api.setLocationRect(c.id, rects[c.id] ?? null);
-    await reloadLookups();
-    onClose();
-  });
-  return (
-    <Modal title={`סימון מקומות על התמונה של ${parent.code}`} onClose={onClose}>
-      {inner.length === 0 ? (
-        <p className="muted">עדיין אין מקומות בתוך {parent.code}. מוסיפים אחד, ואז מסמנים אותו כאן.</p>
-      ) : (
-        <>
-          <p className="muted">בוחרים מקום, ואז גוררים על התמונה ריבוע סביב איפה שהוא נמצא.</p>
-          <div className="chips">
-            {inner.map((c) => (
-              <button key={c.id} className={'chip' + (pick === c.id ? ' on' : '')} onClick={() => setPick(c.id)}>
-                {rects[c.id] ? '✓ ' : ''}{c.code} · {c.name}
-              </button>
-            ))}
-          </div>
-          {pick != null && (
-            <RectPicker key={pick} src={image} value={rects[pick] ?? null} onChange={(r) => setRects((x) => ({ ...x, [pick]: r }))}
-              hint={`גוררים כדי לסמן את ${inner.find((c) => c.id === pick)?.code}.`}
-              others={inner.filter((c) => c.id !== pick && rects[c.id]).map((c) => {
-                const r = rects[c.id]!;
-                return <div key={c.id} className="mark place dim still" style={{ left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` }}><span>{c.code}</span></div>;
-              })} />
-          )}
-        </>
-      )}
-      <ErrorBox error={a.error} />
-      <div className="actions">
-        {inner.length > 0 && <button className="primary" disabled={a.busy || changed.length === 0} onClick={save}>{a.busy ? 'שומר…' : 'שמירה'}</button>}
-        <button onClick={() => setAdding(true)}>+ מקום חדש בתוך {parent.code}</button>
-      </div>
-      {adding && (
-        <LocationEditor value={{ kind: parent.kind, active: true, parent_id: parent.id, team_id: parent.team_id, code: parent.code + '-' }}
-          onClose={() => setAdding(false)} />
-      )}
-    </Modal>
   );
 }
 
