@@ -65,3 +65,14 @@ export function Badge({ color, children }: { color?: string; children: ReactNode
 export function Empty({ children }: { children: ReactNode }) {
   return <div className="empty">{children}</div>;
 }
+
+// Secondary page actions: inline on a computer, behind a "⋯ עוד" button on a phone.
+export function MoreActions({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={'more' + (open ? ' open' : '')}>
+      <button type="button" className="more-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>⋯ עוד</button>
+      <div className="more-items" onClick={() => setOpen(false)}>{children}</div>
+    </div>
+  );
+}

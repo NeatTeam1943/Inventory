@@ -7,7 +7,7 @@ import type { Kind, Location, Rect } from '../lib/types';
 import { AreaEditor, compressImage, LocationImage, RectPicker, type Area } from '../components/LocationImage';
 import { rememberLocationImage, useLocationImage } from '../lib/images';
 import { StockDialogView, type StockDialog } from '../components/StockDialogs';
-import { Badge, Empty, ErrorBox, Field, Modal, useAction } from '../components/ui';
+import { Badge, Empty, ErrorBox, Field, Modal, MoreActions, useAction } from '../components/ui';
 
 // every place inside this one, at any depth
 export function descendants(all: Location[], id: number): number[] {
@@ -227,16 +227,18 @@ export function LocationPage() {
             </button>
           )}
           {can('inventory.adjust') && <button onClick={() => setDialog({ kind: 'add', itemId: null, homes: [], locationId: area ?? id })}>+ הכנסת חלק לכאן</button>}
-          {can('inventory.move') && (here.data ?? []).length > 0 && <button onClick={() => setDialog({ kind: 'moveAll', locationId: id, locationName: loc.name })}>להעביר הכל ל…</button>}
-          {can('inventory.adjust') && <button disabled={a.busy} onClick={() => a.run(() => api.markCounted(id), reload)}>סיימנו לספור</button>}
-          <Link className="button" to={`/labels?ids=${id}`}>תווית QR</Link>
-          {loc.can_edit && <button onClick={() => setEditing(true)}>עריכה</button>}
-          {loc.can_edit && (
-            <label className="button">תמונה<input type="file" accept="image/*" hidden onChange={(e) => uploadImage(e.target.files?.[0])} /></label>
-          )}
-          {can('inventory.manage') && (
-            <button className="danger" onClick={() => window.confirm('למחוק את המקום?') && a.run(async () => { await api.deleteLocation(id); await reloadLookups(); nav('/locations'); })}>מחיקה</button>
-          )}
+          <MoreActions>
+            {can('inventory.move') && (here.data ?? []).length > 0 && <button onClick={() => setDialog({ kind: 'moveAll', locationId: id, locationName: loc.name })}>להעביר הכל ל…</button>}
+            {can('inventory.adjust') && <button disabled={a.busy} onClick={() => a.run(() => api.markCounted(id), reload)}>סיימנו לספור</button>}
+            <Link className="button" to={`/labels?ids=${id}`}>תווית QR</Link>
+            {loc.can_edit && <button onClick={() => setEditing(true)}>עריכה</button>}
+            {loc.can_edit && (
+              <label className="button">תמונה<input type="file" accept="image/*" hidden onChange={(e) => uploadImage(e.target.files?.[0])} /></label>
+            )}
+            {can('inventory.manage') && (
+              <button className="danger" onClick={() => window.confirm('למחוק את המקום?') && a.run(async () => { await api.deleteLocation(id); await reloadLookups(); nav('/locations'); })}>מחיקה</button>
+            )}
+          </MoreActions>
         </div>
       </div>
       <ErrorBox error={a.error ?? here.error} />
@@ -253,14 +255,14 @@ export function LocationPage() {
           {here.data && shownStock.length === 0 && <Empty>{area ? 'ריק באזור הזה.' : 'ריק.'}</Empty>}
           {shownStock.length > 0 && (
           <div className="table-scroll">
-          <table className="parts">
+          <table className="parts compact">
             <thead><tr><th>חלק</th><th>כמות</th>{inner.length > 0 && !area && <th>איפה בפנים</th>}<th>מצב</th><th className="hide-sm">שייך ל</th><th></th></tr></thead>
             <tbody>
               {shownStock.map((s) => (
                 <tr key={s.id} className={s.is_overdue ? 'overdue' : ''}>
                   <td><Link to={`/item/${s.item_id}`}>{s.item_name}</Link>{s.notes && <div className="muted">{s.notes}</div>}</td>
-                  <td>{fmtQty(s.quantity)}</td>
-                  {inner.length > 0 && !area && <td>{areaOf(s.location_id) ? <button className="link" onClick={() => setArea(s.location_id)}>{areaOf(s.location_id)!.name}</button> : '—'}</td>}
+                  <td className="qty">{fmtQty(s.quantity)}</td>
+                  {inner.length > 0 && !area && <td data-label="איפה">{areaOf(s.location_id) ? <button className="link" onClick={() => setArea(s.location_id)}>{areaOf(s.location_id)!.name}</button> : '—'}</td>}
                   <td><Badge color={s.state_color}>{s.state_name}</Badge></td>
                   <td className="hide-sm">{s.is_away ? placeName(s.home_location_id, s.home_name ?? '') : s.home_location_id ? 'כאן' : '—'}</td>
                   <td className="row-actions">
@@ -277,16 +279,16 @@ export function LocationPage() {
             <>
               <h2>שייך לכאן אבל לא כאן</h2>
               <div className="table-scroll">
-              <table className="parts">
+              <table className="parts compact">
                 <thead><tr><th>חלק</th><th>כמות</th><th>איפה</th><th>חוזר עד</th><th></th></tr></thead>
                 <tbody>
                   {belongs.data!.map((s) => (
                     <tr key={s.id} className={s.is_overdue ? 'overdue' : ''}>
                       <td><Link to={`/item/${s.item_id}`}>{s.item_name}</Link></td>
-                      <td>{fmtQty(s.quantity)}</td>
-                      <td><Link to={`/location/${s.location_id}`}>{placeName(s.location_id, s.location_name)}</Link></td>
-                      <td>{fmtDate(s.expected_return_at)}</td>
-                      <td>{can('inventory.move') && <button onClick={() => a.run(() => api.returnHome(s.id), reload)}>החזרה</button>}</td>
+                      <td className="qty">{fmtQty(s.quantity)}</td>
+                      <td data-label="איפה"><Link to={`/location/${s.location_id}`}>{placeName(s.location_id, s.location_name)}</Link></td>
+                      <td data-label="חוזר עד">{fmtDate(s.expected_return_at)}</td>
+                      <td className="row-actions">{can('inventory.move') && <button onClick={() => a.run(() => api.returnHome(s.id), reload)}>החזרה</button>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -295,7 +297,7 @@ export function LocationPage() {
             </>
           )}
         </section>
-        <section className="image-pane">
+        <section className={'image-pane' + (image ? ' has-image' : '')}>
           <LocationImage src={image} alt={loc.name}
             marks={[
               ...inner.filter((c) => c.image_rect).map((c) => ({
@@ -343,18 +345,18 @@ export function AwayPage() {
       <ErrorBox error={away.error ?? a.error} />
       {away.data && rows.length === 0 && <Empty>הכל במקום.</Empty>}
       <div className="table-scroll">
-      <table className="parts">
+      <table className="parts compact">
         <thead><tr><th>חלק</th><th>כמות</th><th>איפה</th><th>שייך ל</th><th className="hide-sm">מאז</th><th>חוזר עד</th><th></th></tr></thead>
         <tbody>
           {rows.map((s) => (
             <tr key={s.id} className={s.is_overdue ? 'overdue' : ''}>
               <td><Link to={`/item/${s.item_id}`}>{s.item_name}</Link>{s.away_reason && <div className="muted">{s.away_reason}</div>}</td>
-              <td>{fmtQty(s.quantity)}</td>
-              <td><Link to={`/location/${s.location_id}`}>{placeName(s.location_id, s.location_name)}</Link></td>
-              <td>{placeName(s.home_location_id, s.home_name ?? '')}</td>
+              <td className="qty">{fmtQty(s.quantity)}</td>
+              <td data-label="איפה"><Link to={`/location/${s.location_id}`}>{placeName(s.location_id, s.location_name)}</Link></td>
+              <td data-label="שייך ל">{placeName(s.home_location_id, s.home_name ?? '')}</td>
               <td className="hide-sm">{fmtDate(s.away_since)}</td>
-              <td>{fmtDate(s.expected_return_at)}</td>
-              <td>{can('inventory.move') && <button disabled={a.busy} onClick={() => a.run(() => api.returnHome(s.id), away.reload)}>החזרה</button>}</td>
+              <td data-label="חוזר עד">{fmtDate(s.expected_return_at)}</td>
+              <td className="row-actions">{can('inventory.move') && <button disabled={a.busy} onClick={() => a.run(() => api.returnHome(s.id), away.reload)}>החזרה</button>}</td>
             </tr>
           ))}
         </tbody>
