@@ -1,0 +1,23 @@
+name: feedback
+# Feedback sent from the app becomes a GitHub issue (with the screenshot).
+# Uses the repository's own token: senders need no GitHub account.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write   # screenshots go to the feedback-screenshots branch
+  issues: write
+concurrency:
+  group: feedback
+  cancel-in-progress: false
+jobs:
+  issues:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/feedback_to_issues.py
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}

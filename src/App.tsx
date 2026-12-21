@@ -12,6 +12,7 @@ import { JoinForm, PeoplePage } from './pages/PeoplePage';
 import { BomListPage, BomPage } from './pages/BomPages';
 
 import { Icon, Logo, ThemeToggle, Wordmark } from './components/Brand';
+import { FeedbackButton } from './components/Feedback';
 
 // QR code generation only loads when someone opens the labels page
 const LabelsPage = lazy(() => import('./pages/LabelsPage').then((m) => ({ default: m.LabelsPage })));
@@ -75,6 +76,7 @@ function Gate() {
           {(can('inventory.manage') || can('users.grant_permissions')) && <NavLink to="/admin"><Icon name="admin" /><span>ניהול</span></NavLink>}
         </nav>
         <div className="who">
+          <FeedbackButton />
           <ThemeToggle />
           <span className="avatar" title={me.full_name}>{initials(me.full_name)}</span>
           <span className="who-name hide-sm">{me.full_name}</span>

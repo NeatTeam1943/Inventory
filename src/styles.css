@@ -341,3 +341,10 @@ input.tiny, table.plain input.tiny { width: 5.5rem; max-width: 5.5rem; }
   .table-scroll > table.log { min-width: 520px; }
 }
 table.plain input[type=color] { width: 2.5rem; max-width: 2.5rem; }
+
+/* ---------- feedback */
+.feedback-btn { display: inline-flex; align-items: center; gap: .35rem; font-size: .88rem; }
+.shot { margin: .3rem 0 .6rem; }
+.shot canvas { width: 100%; height: auto; display: block; border: 1px solid var(--line-strong); border-radius: 8px;
+  cursor: crosshair; touch-action: none; }
+.modal:has(.shot) { width: min(760px, 100%); }
