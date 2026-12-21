@@ -375,3 +375,15 @@ button, .button, .mainnav a span, .check, .badge { white-space: nowrap; }
 .modal-head h2 { min-width: 0; }
 .modal-tools { flex-shrink: 0; }
 .mark.still { pointer-events: none; }
+/* areas on a place's photo */
+.mark.area span { opacity: 1; }
+.area-editor small { display: block; margin: .3rem 0; }
+table.areas td { padding: .2rem .3rem; vertical-align: middle; }
+table.areas input { padding: .3rem .45rem; }
+table.areas tr.sel td { background: var(--accent-soft); }
+.small-inner { font-size: .8rem; margin-top: .1rem; }
+table.areas { width: 100%; table-layout: auto; }
+table.areas input { width: 100%; min-width: 0; }
+table.areas td:nth-child(2) { width: 6.5rem; }
+table.areas td:last-child button { padding: .25rem .55rem; font-size: .85rem; }
+@media (max-width: 600px) { table.areas td:last-child { white-space: normal; } }
