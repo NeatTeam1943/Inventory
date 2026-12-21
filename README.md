@@ -46,7 +46,7 @@ Teamlay = team + מלאי. המלאי של Neat Team 1943 (וגם FTC 17056).
 npm install
 cp .env.production .env.local   # אותם ערכים ציבוריים לפיתוח
 npm run dev
-npm run test:db              # המיגרציות + 102 בדיקות על Postgres מקומי (16+, לא כ-root)
+npm run test:db              # המיגרציות + 110 בדיקות על Postgres מקומי (16+, לא כ-root)
 ```
 
 ## הקמה (פעם אחת)
@@ -85,3 +85,8 @@ src/components/                          תמונת מקום עם סימונים
 צריך פעם אחת secret בשם `SUPABASE_DB_URL` בריפו (Settings → Secrets and variables → Actions):
 מ-Supabase → Connect → Session pooler, עם סיסמת מסד הנתונים במקום `[YOUR-PASSWORD]`.
 בלי ה-secret העלייה נעצרת והאתר הקיים נשאר כמו שהוא.
+
+## משוב → GitHub issue
+כפתור "משוב" בסרגל העליון: צילום של המסך, ציור עליו, כותרת ופרטים. זה נשמר ב-`inventory.feedback` (מי שלח נלקח מהפרופיל בשרת),
+ו-`.github/workflows/feedback.yml` (כל 5 דקות) פותח issue עם התמונה (בענף `feedback-screenshots`) בעזרת ה-token של הריפו עצמו, כך שלמשתמשים לא צריך חשבון GitHub.
+שימו לב: הריפו ציבורי, אז גם ה-issues והתמונות ציבוריים.

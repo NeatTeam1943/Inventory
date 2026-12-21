@@ -149,6 +149,12 @@ export const api = {
     r<number>('lend', { p_list: list, p_item: item, p_quantity: qty, p_borrower: borrower, p_note: note }),
   returnLoan: (id: number) => r('return_loan', { p_id: id }),
 
+  // ---- feedback (becomes a GitHub issue; see .github/workflows/feedback.yml)
+  sendFeedback: (title: string, body: string | null, page: string, screenshot: string | null) =>
+    r<number>('send_feedback', { p_title: title, p_body: body, p_page: page, p_screenshot: screenshot, p_user_agent: navigator.userAgent }),
+  myFeedback: () => rows<{ id: number; created_at: string; title: string; status: 'pending' | 'sent' | 'failed'; issue_number: number | null; issue_url: string | null }>(
+    inv().from('my_feedback').select('*').order('created_at', { ascending: false }).limit(20)),
+
   // ---- BOM
   boms: () => rows<Bom>(inv().from('boms').select('*').order('name')),
   bom: async (id: number) => (await rows<Bom>(inv().from('boms').select('*').eq('id', id)))[0] ?? null,
