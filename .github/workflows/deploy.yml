@@ -20,6 +20,10 @@ jobs:
       - run: bash scripts/migrate.sh
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      - run: bash scripts/sync-vault.sh
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          TEAMLAY_GITHUB_TOKEN: ${{ secrets.TEAMLAY_GITHUB_TOKEN }}
   build:
     needs: migrate
     runs-on: ubuntu-latest

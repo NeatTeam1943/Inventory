@@ -2,6 +2,8 @@ name: feedback
 # Feedback sent from the app becomes a GitHub issue (with the screenshot).
 # Uses the repository's own token: senders need no GitHub account.
 on:
+  repository_dispatch:
+    types: [feedback]   # sent by the database the moment feedback is saved (0008)
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
@@ -19,5 +21,7 @@ jobs:
       - run: python3 scripts/feedback_to_issues.py
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          GITHUB_TOKEN: ${{ github.token }}
+          # with the team token, new issues also start claude-fix.yml
+          # (issues opened with the built-in token start no other workflow)
+          GITHUB_TOKEN: ${{ secrets.TEAMLAY_GITHUB_TOKEN || github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
