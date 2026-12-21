@@ -3,6 +3,7 @@ import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
 import { fmtQty, kindLabel, placeName } from '../lib/labels';
 import type { Item, ItemHome, Stock } from '../lib/types';
+import { ItemPicker } from './ItemPicker';
 import { ErrorBox, Field, Modal, useAction } from './ui';
 
 export type StockDialog =
@@ -167,12 +168,7 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
       return (
         <Modal title="הוספה למלאי" onClose={onClose}>
           {dialog.itemId == null && (
-            <Field label="איזה חלק">
-              <select value={pickedItem} onChange={(e) => setPickedItem(e.target.value ? Number(e.target.value) : '')}>
-                <option value="">בחירה…</option>
-                {(allItems.data ?? []).filter((i) => i.active).map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
-              </select>
-            </Field>
+            <ItemPicker label="איזה חלק" items={allItems.data} error={allItems.error} value={pickedItem} onChange={setPickedItem} />
           )}
           {qtyField()}
           <Field label="איפה זה עכשיו">
