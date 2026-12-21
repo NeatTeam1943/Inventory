@@ -92,7 +92,7 @@ src/components/                          תמונת מקום עם סימונים
 
 **מיידי (אופציונלי):** עם שני secrets בריפו זה קורה מיד:
 - `TEAMLAY_GITHUB_TOKEN`: fine-grained token לריפו הזה בלבד (Contents, Issues, Pull requests: Read and write). ה-deploy מעתיק אותו ל-Supabase Vault, והמסד מעיר את `feedback.yml` ברגע שנשמר משוב.
-- `CLAUDE_CODE_OAUTH_TOKEN` (מ-`claude setup-token`): `.github/workflows/claude-fix.yml` רץ על כל issue חדש ופותח PR עם הצעת תיקון. אף פעם לא ממזג.
+- `CLAUDE_CODE_OAUTH_TOKEN` (מ-`claude setup-token`) או `ANTHROPIC_API_KEY` (מ-console.anthropic.com): `.github/workflows/claude-fix.yml` רץ על כל issue חדש ופותח PR עם הצעת תיקון. אף פעם לא ממזג.
 
 מגבלות: עד 10 משובים לאדם ברבע שעה (ו-20 בשעה), ועד 10 הרצות תיקון ברבע שעה לכל הריפו. מעבר לזה ה-issue מקבל תווית `claude-later`, ואפשר להריץ ידנית (Actions → claude-fix → Run workflow).
 שימו לב: הריפו ציבורי, אז גם ה-issues והתמונות ציבוריים.
