@@ -39,12 +39,18 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
   const max = 'stock' in dialog ? Number(dialog.stock.quantity) : Infinity;
 
   const head = 'stock' in dialog ? `${dialog.stock.item_name} · ${dialog.stock.location_code} · ${dialog.stock.state_name} (${fmtQty(dialog.stock.quantity)})` : '';
+  // Moving / removing / changing state: never more than what is physically there (issue 23).
+  const capped = (v: string) => (Number.isFinite(max) && v !== '' && Number(v) > max ? fmtQty(max) : v);
   const qtyField = (label = 'כמות') => (
     <>
-      <Field label={label}>
-        <input type="number" inputMode="decimal" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)} />
+      <Field label={label} hint={Number.isFinite(max) ? `יש כאן ${fmtQty(max)}` : undefined}>
+        <div className="inline qty-row">
+          <input type="number" inputMode="decimal" min="0" max={Number.isFinite(max) ? max : undefined} step="any"
+            value={qty} onChange={(e) => setQty(capped(e.target.value))} />
+          {Number.isFinite(max) && <button type="button" onClick={() => setQty(fmtQty(max))}>מקסימום ({fmtQty(max)})</button>}
+        </div>
       </Field>
-      <ByWeight unitWeight={unitWeight} onQty={(q) => setQty(String(q))} />
+      <ByWeight unitWeight={unitWeight} onQty={(q) => setQty(capped(String(q)))} />
     </>
   );
 
