@@ -5,6 +5,7 @@ import { useLoad, useSession } from '../lib/session';
 import { actionLabel, fmtDate, fmtDateTime, fmtQty, kindLabel } from '../lib/labels';
 import type { Stock } from '../lib/types';
 import { LocationImage } from '../components/LocationImage';
+import { useLocationImage } from '../lib/images';
 import { StockDialogView, type StockDialog } from '../components/StockDialogs';
 import { Badge, Empty, ErrorBox, useAction } from '../components/ui';
 
@@ -18,6 +19,8 @@ export function ItemPage() {
   const [dialog, setDialog] = useState<StockDialog | null>(null);
   const [shownLoc, setShownLoc] = useState<number | null>(null);
   const act = useAction();
+  const imgLocIdEarly = shownLoc ?? homes.data?.[0]?.location_id ?? null;
+  const imgSrc = useLocationImage(imgLocIdEarly, locations.find((l) => l.id === imgLocIdEarly)?.has_image);
   const reloadAll = () => { stock.reload(); log.reload(); };
 
   const it = item.data;
@@ -27,7 +30,7 @@ export function ItemPage() {
   const moveOnly = type?.quantity_mode === 'move_only';
   const mayAdjust = can('inventory.adjust') && (!moveOnly || it.can_edit);
   const total = (stock.data ?? []).reduce((a, s) => a + Number(s.quantity), 0);
-  const imgLocId = shownLoc ?? homes.data?.[0]?.location_id ?? null;
+  const imgLocId = imgLocIdEarly;
   const imgLoc = locations.find((l) => l.id === imgLocId);
   const imgHome = homes.data?.find((h) => h.location_id === imgLocId);
   const showOn = (s: Stock) => {
@@ -112,13 +115,14 @@ export function ItemPage() {
         </div>
       )}
       {imgLoc ? (
-        <LocationImage src={imgLoc.image} alt={imgLoc.name}
+        <LocationImage src={imgSrc} alt={imgLoc.name}
           marks={imgHome?.image_rect ? [{ key: 'h', rect: imgHome.image_rect, label: it.name, active: true }] : []} />
       ) : <Empty>לחלק הזה עוד אין בית קבוע.{it.can_edit && <> <Link to={`/item/${id}/edit`}>הוספת בית</Link></>}</Empty>}
       {imgHome?.cell && <p className="muted">תא: {imgHome.cell}</p>}
 
       <h2>יומן</h2>
       <ErrorBox error={log.error} />
+      <div className="table-scroll">
       <table className="log">
         <thead><tr><th>מתי</th><th>מי</th><th>מה</th><th>כמה</th><th>מאיפה</th><th>לאן</th></tr></thead>
         <tbody>
@@ -134,6 +138,7 @@ export function ItemPage() {
           ))}
         </tbody>
       </table>
+      </div>
 
       {dialog && <StockDialogView dialog={dialog} onClose={() => setDialog(null)} onDone={reloadAll} />}
     </div>

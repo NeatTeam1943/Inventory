@@ -1,5 +1,6 @@
 name: checks
 on:
+  workflow_dispatch:   # run the checks (and the live DB sign-in) by hand from the Actions tab
   pull_request:
   push:
     branches-ignore: [main]
@@ -26,3 +27,18 @@ jobs:
       - run: bash scripts/test-db.sh
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      # the deploy's migration runner: first run records/applies, second run does nothing
+      - run: bash scripts/migrate.sh && bash scripts/migrate.sh | tee /tmp/m2 && grep -q '(0 applied)' /tmp/m2
+        env:
+          SUPABASE_DB_URL: postgresql://postgres:postgres@localhost:5432/postgres
+  # Can GitHub reach the live database with the SUPABASE_DB_URL secret? Read-only: only signs in.
+  live-db-connection:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sign in to the live database (read-only)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then echo "SUPABASE_DB_URL secret not set yet, skipping"; exit 0; fi
+          psql "$SUPABASE_DB_URL" -X -t -A -c "select 'connected as ' || current_user || ', inventory migrations recorded: ' || coalesce((select count(*)::text from inventory.schema_migrations), 'none yet')" 2>&1 \
+            || psql "$SUPABASE_DB_URL" -X -t -A -c "select 'connected as ' || current_user"

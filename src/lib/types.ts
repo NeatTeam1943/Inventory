@@ -18,7 +18,7 @@ export interface State { id: number; name: string; counts_as_usable: boolean; is
 export interface ItemType { id: number; name: string; quantity_mode: 'free_edit' | 'move_only'; active: boolean; sort: number }
 export interface Location {
   id: number; code: string; name: string; description: string | null; kind: Kind; parent_id: number | null;
-  team_id: string | null; image: string | null; active: boolean; count_interval_days: number | null;
+  team_id: string | null; has_image: boolean; thumb: string | null; active: boolean; count_interval_days: number | null;
   last_counted_at: string | null; created_at: string; total_quantity: number; next_count_due: string | null; can_edit: boolean;
 }
 export interface Item {

@@ -5,6 +5,7 @@ import { useLoad, useSession } from '../lib/session';
 import type { Item, ItemHome, Rect } from '../lib/types';
 import { RectPicker } from '../components/LocationImage';
 import { ErrorBox, Field, useAction } from '../components/ui';
+import { useLocationImage } from '../lib/images';
 
 const blank: Partial<Item> = { name: '', teams: [], active: true };
 
@@ -83,13 +84,14 @@ export function ItemEditPage() {
 function HomeEditor({ itemId, home, onChange }: { itemId: number; home: ItemHome; onChange: () => void }) {
   const { locations } = useSession();
   const loc = locations.find((l) => l.id === home.location_id);
+  const img = useLocationImage(loc?.id, loc?.has_image);
   const [rect, setRect] = useState<Rect | null>(home.image_rect);
   const [cell, setCell] = useState(home.cell ?? '');
   const a = useAction();
   return (
     <div className="card">
       <h3>{home.location_code} · {home.location_name}</h3>
-      {loc?.image ? <RectPicker src={loc.image} value={rect} onChange={setRect} /> : <p className="muted">למקום אין תמונה עדיין.</p>}
+      {img ? <RectPicker src={img} value={rect} onChange={setRect} /> : <p className="muted">{loc?.has_image ? 'טוען תמונה…' : 'למקום אין תמונה עדיין.'}</p>}
       <Field label="תא / מדף"><input value={cell} onChange={(e) => setCell(e.target.value)} /></Field>
       <ErrorBox error={a.error} />
       <div className="actions">

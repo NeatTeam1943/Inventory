@@ -54,13 +54,16 @@ export const api = {
   }),
 
   // ---- locations
-  locations: () => rows<Location>(inv().from('locations').select('*').order('code')),
+  // the list leaves the photos out (see lib/images.ts); thumbnails are small
+  locations: () => rows<Location>(inv().from('location_list').select('*').order('code')),
+  locationImage: async (id: number) =>
+    (await rows<{ image: string | null }>(inv().from('location_images').select('image').eq('id', id)))[0]?.image ?? null,
   saveLocation: (l: Partial<Location>) => r<number>('save_location', {
     p_id: l.id ?? null, p_code: l.code, p_name: l.name, p_description: l.description ?? null, p_kind: l.kind,
     p_parent_id: l.parent_id ?? null, p_team_id: l.team_id ?? null, p_active: l.active ?? true,
     p_count_interval_days: l.count_interval_days ?? null,
   }),
-  setLocationImage: (id: number, image: string | null) => r('set_location_image', { p_id: id, p_image: image }),
+  setLocationImage: (id: number, image: string | null, thumb: string | null) => r('set_location_image', { p_id: id, p_image: image, p_thumb: thumb }),
   deleteLocation: (id: number) => r('delete_location', { p_id: id }),
   markCounted: (id: number) => r('mark_counted', { p_location: id }),
 

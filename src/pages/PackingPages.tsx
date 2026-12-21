@@ -140,7 +140,7 @@ export function PackingPage() {
           {can('inventory.pack') && !locked && <button onClick={() => setAdding('container')}>+ ארגז</button>}
           {can('inventory.pack') && !locked && <button onClick={() => setAdding('item')}>+ פריט</button>}
           {can('inventory.pack') && pl.item_count === 0 && (
-            <button className="danger" onClick={() => a.run(() => api.deletePackingList(id), () => nav('/packing'))}>מחיקה</button>
+            <button className="danger" onClick={() => window.confirm(`למחוק את "${pl.name}"?`) && a.run(() => api.deletePackingList(id), () => nav('/packing'))}>מחיקה</button>
           )}
         </div>
       </div>
@@ -183,6 +183,7 @@ export function PackingPage() {
         <>
           <h2>השאלות לקבוצות אחרות</h2>
           {can('inventory.pack') && <button onClick={() => setAdding('loan')}>+ השאלה</button>}
+          <div className="table-scroll">
           <table className="parts">
             <tbody>
               {(loans.data ?? []).map((l) => (
@@ -194,6 +195,7 @@ export function PackingPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </>
       )}
 
