@@ -94,7 +94,7 @@ export function ItemPage() {
             </div>
             <div className="row-actions">
               {can('inventory.move') && <button onClick={() => setDialog({ kind: 'move', stock: s })}>הזזה</button>}
-              {can('inventory.move') && s.is_away && <button onClick={() => act.run(() => api.returnHome(s.id), reloadAll)} disabled={act.busy}>החזרה ל{placeName(s.home_location_id)}</button>}
+              {can('inventory.move') && s.is_away && <button onClick={() => (Number(s.quantity) > 1 ? setDialog({ kind: 'return', stock: s }) : act.run(() => api.returnHome(s.id), reloadAll))} disabled={act.busy}>החזרה ל{placeName(s.home_location_id)}</button>}
               {can('inventory.adjust') && <button onClick={() => setDialog({ kind: 'state', stock: s })}>מצב</button>}
               {can('inventory.adjust') && <button onClick={() => setDialog({ kind: 'count', stock: s })}>ספירה</button>}
               {mayAdjust && <button title="הוספה כאן" onClick={() => setDialog({ kind: 'add', itemId: id, homes: homes.data ?? [], unitWeight: it.unit_weight_g, locationId: s.location_id, homeId: s.home_location_id, stateId: s.state_id })}>+</button>}
