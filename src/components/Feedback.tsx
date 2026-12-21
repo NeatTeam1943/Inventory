@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { api } from '../lib/api';
 import { Icon } from './Brand';
-import { ErrorBox, Field, Modal, useAction } from './ui';
+import { ErrorBox, FEEDBACK_EVENT, Field, Modal, useAction } from './ui';
 
 // "Feedback" button: takes a screenshot of what is on screen, lets you draw on
 // it, and sends it with a title and text. A GitHub workflow turns it into an
@@ -9,20 +10,73 @@ import { ErrorBox, Field, Modal, useAction } from './ui';
 
 const MAX_W = 1600;
 
+// Fixed and sticky things (the header, the phone tab bar, an open window) are
+// drawn where the person sees them: the copy of the page is not scrolled, so
+// they are pinned to their on-screen place in it.
+function pinFixed(): () => void {
+  const tagged: HTMLElement[] = [];
+  for (const el of Array.from(document.body.querySelectorAll<HTMLElement>('*'))) {
+    const pos = getComputedStyle(el).position;
+    if (pos !== 'fixed' && pos !== 'sticky') continue;
+    const r = el.getBoundingClientRect();
+    if (pos === 'fixed') {
+      el.dataset.shotPin = [r.left + window.scrollX, r.top + window.scrollY, r.width, r.height].map(Math.round).join(',');
+    } else {
+      // sticky keeps its place in the page: shift it by how far it is stuck
+      const keep = el.style.position;
+      el.style.position = 'relative';
+      const natural = el.getBoundingClientRect().top;
+      el.style.position = keep;
+      const dy = Math.round(r.top - natural);
+      if (!dy) continue;
+      el.dataset.shotShift = String(dy);
+    }
+    tagged.push(el);
+  }
+  return () => tagged.forEach((el) => { delete el.dataset.shotPin; delete el.dataset.shotShift; });
+}
+
+function placePinned(root: Node) {
+  if (!(root instanceof HTMLElement)) return;
+  const body = root.querySelector('body') ?? root;
+  for (const el of [root, body]) Object.assign(el.style, { overflow: 'visible', height: 'auto' });   // no scrollbars, nothing clipped
+  for (const el of Array.from(root.querySelectorAll<HTMLElement>('[data-shot-pin]'))) {
+    const [x, y, w, h] = el.dataset.shotPin!.split(',');
+    Object.assign(el.style, { position: 'absolute', left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px',
+      right: 'auto', bottom: 'auto', margin: '0', transform: 'none' });
+    body.appendChild(el);   // page coordinates, whatever it was inside (the copy keeps its styles inline)
+  }
+  for (const el of Array.from(root.querySelectorAll<HTMLElement>('[data-shot-shift]'))) {
+    Object.assign(el.style, { position: 'relative', top: el.dataset.shotShift + 'px', bottom: 'auto' });
+  }
+}
+
 async function captureScreen(): Promise<HTMLCanvasElement> {
   const { domToCanvas } = await import('modern-screenshot');   // only loaded when used
   const scale = Math.min(window.devicePixelRatio || 1, 2);
-  const full = await domToCanvas(document.body, {
-    scale,
-    filter: (n) => !(n instanceof HTMLElement && n.dataset.noShot !== undefined),
-    backgroundColor: getComputedStyle(document.body).backgroundColor,
-  });
+  const bg = [document.body, document.documentElement].map((e) => getComputedStyle(e).backgroundColor)
+    .find((c) => c && c !== 'transparent' && !c.startsWith('rgba(0, 0, 0, 0')) ?? '#ffffff';
+  const unpin = pinFixed();
+  let full: HTMLCanvasElement;
+  try {
+    full = await domToCanvas(document.documentElement, {
+      scale,
+      // the page can be shorter than the window: capture at least a full window
+      width: document.documentElement.clientWidth,
+      height: Math.max(document.documentElement.scrollHeight, window.scrollY + window.innerHeight),
+      filter: (n) => !(n instanceof HTMLElement && n.dataset.noShot !== undefined),
+      backgroundColor: bg,
+      onCloneNode: placePinned,
+    });
+  } finally { unpin(); }
   // keep what the person sees (the viewport), not the whole long page
   const out = document.createElement('canvas');
   const k = Math.min(1, MAX_W / (window.innerWidth * scale));
   out.width = Math.round(window.innerWidth * scale * k);
   out.height = Math.round(window.innerHeight * scale * k);
-  out.getContext('2d')!.drawImage(full, window.scrollX * scale, window.scrollY * scale,
+  const g = out.getContext('2d')!;
+  g.fillStyle = bg; g.fillRect(0, 0, out.width, out.height);
+  g.drawImage(full, window.scrollX * scale, window.scrollY * scale,
     window.innerWidth * scale, window.innerHeight * scale, 0, 0, out.width, out.height);
   return out;
 }
@@ -32,16 +86,25 @@ export function FeedbackButton() {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const start = async () => {
+    if (busy || open) return;
     setBusy(true);
     try { setShot(await captureScreen()); } catch { setShot(null); }   // no screenshot is fine
     finally { setBusy(false); setOpen(true); }
   };
+  const startRef = useRef(start);
+  startRef.current = start;
+  useEffect(() => {
+    const on = () => { void startRef.current(); };
+    window.addEventListener(FEEDBACK_EVENT, on);
+    return () => window.removeEventListener(FEEDBACK_EVENT, on);
+  }, []);
   return (
     <>
       <button className="icon-btn feedback-btn" data-no-shot onClick={start} disabled={busy} title="משוב / דיווח על בעיה" aria-label="משוב">
         <Icon name="feedback" size={19} /><span className="hide-sm">{busy ? 'מצלם…' : 'משוב'}</span>
       </button>
-      {open && <FeedbackDialog shot={shot} onClose={() => { setOpen(false); setShot(null); }} />}
+      {/* on <body>, so it opens above any window that is already open */}
+      {open && createPortal(<FeedbackDialog shot={shot} onClose={() => { setOpen(false); setShot(null); }} />, document.body)}
     </>
   );
 }
@@ -96,14 +159,14 @@ function FeedbackDialog({ shot, onClose }: { shot: HTMLCanvasElement | null; onC
 
   if (sent != null) {
     return (
-      <Modal title="תודה!" onClose={onClose}>
+      <Modal title="תודה!" onClose={onClose} isFeedback>
         <p>המשוב נשלח (#{sent}). תוך כמה דקות הוא יופיע כ-issue בפרויקט ב-GitHub, עם השם שלך והתמונה.</p>
         <div className="actions"><button className="primary" onClick={onClose}>סגירה</button></div>
       </Modal>
     );
   }
   return (
-    <Modal title="משוב / דיווח על בעיה" onClose={onClose}>
+    <Modal title="משוב / דיווח על בעיה" onClose={onClose} isFeedback>
       <Field label="כותרת *"><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="מה קרה? למשל: הכפתור הזזה לא עובד" maxLength={120} autoFocus /></Field>
       <Field label="פרטים"><textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder="מה עשית, מה ציפית שיקרה, ומה קרה בפועל" maxLength={5000} /></Field>
       {shot ? (
