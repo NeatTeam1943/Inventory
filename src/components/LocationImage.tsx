@@ -143,7 +143,7 @@ export function AreaEditor({ src, areas, onChange, newArea }: {
           <button type="button" key={a.key} className={'mark area' + (sel === a.key || target === a.key ? ' active' : '')}
             style={{ left: `${a.rect!.x * 100}%`, top: `${a.rect!.y * 100}%`, width: `${a.rect!.w * 100}%`, height: `${a.rect!.h * 100}%` }}
             onClick={() => setSel(sel === a.key ? null : a.key)}>
-            <span>{num(a.key)}. {a.name || a.code}</span>
+            <span>{a.name || num(a.key)}</span>
           </button>
         ))}
         {draft && <div className="mark active" style={{ left: `${draft.x * 100}%`, top: `${draft.y * 100}%`, width: `${draft.w * 100}%`, height: `${draft.h * 100}%` }} />}
@@ -159,7 +159,6 @@ export function AreaEditor({ src, areas, onChange, newArea }: {
             {areas.map((a, i) => (
               <tr key={a.key} className={sel === a.key || target === a.key ? 'sel' : ''} onClick={() => setSel(a.key)}>
                 <td className="nowrap">{i + 1}.</td>
-                <td><input dir="ltr" value={a.code} onChange={(e) => set(a.key, { code: e.target.value, auto: false })} aria-label="קוד" placeholder="קוד" /></td>
                 <td><input value={a.name} onChange={(e) => set(a.key, { name: e.target.value })} aria-label="שם" placeholder="שם" /></td>
                 <td className="nowrap">
                   <button type="button" className={target === a.key ? 'primary' : ''} onClick={(e) => { e.stopPropagation(); setTarget(target === a.key ? null : a.key); }}>

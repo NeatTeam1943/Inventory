@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
-import { fmtQty, kindLabel } from '../lib/labels';
+import { fmtQty, kindLabel, placeName } from '../lib/labels';
 import type { Item, ItemHome, Stock } from '../lib/types';
 import { ErrorBox, Field, Modal, useAction } from './ui';
 
@@ -38,7 +38,7 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
   const qtyOk = Number.isFinite(n) && n > 0;
   const max = 'stock' in dialog ? Number(dialog.stock.quantity) : Infinity;
 
-  const head = 'stock' in dialog ? `${dialog.stock.item_name} · ${dialog.stock.location_code} · ${dialog.stock.state_name} (${fmtQty(dialog.stock.quantity)})` : '';
+  const head = 'stock' in dialog ? `${dialog.stock.item_name} · ${placeName(dialog.stock.location_id, dialog.stock.location_name)} · ${dialog.stock.state_name} (${fmtQty(dialog.stock.quantity)})` : '';
   // Moving / removing / changing state: never more than what is physically there (issue 23).
   const capped = (v: string) => (Number.isFinite(max) && v !== '' && Number(v) > max ? fmtQty(max) : v);
   const qtyField = (label = 'כמות') => (
@@ -69,7 +69,7 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
               {(['temporary', 'storage', 'competition'] as const).map((k) => (
                 <optgroup key={k} label={kindLabel[k]}>
                   {active.filter((l) => l.kind === k && l.id !== s.location_id).map((l) => (
-                    <option key={l.id} value={l.id}>{l.code} · {l.name}{l.id === s.home_location_id ? ' (הבית)' : ''}</option>
+                    <option key={l.id} value={l.id}>{placeName(l)}{l.id === s.home_location_id ? ' (הבית)' : ''}</option>
                   ))}
                 </optgroup>
               ))}
@@ -153,7 +153,7 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
           <Field label="בית">
             <select value={home} onChange={(e) => setHome(e.target.value ? Number(e.target.value) : '')}>
               <option value="">בלי בית</option>
-              {dialog.homes.map((h) => <option key={h.location_id} value={h.location_id}>{h.location_code} · {h.location_name}</option>)}
+              {dialog.homes.map((h) => <option key={h.location_id} value={h.location_id}>{placeName(h.location_id, h.location_name)}</option>)}
             </select>
           </Field>
           <ErrorBox error={error} />
@@ -178,14 +178,14 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
           <Field label="איפה זה עכשיו">
             <select value={to} onChange={(e) => setTo(e.target.value ? Number(e.target.value) : '')}>
               <option value="">בחירה…</option>
-              {active.map((l) => <option key={l.id} value={l.id}>{l.code} · {l.name}{dialog.homes.some((h) => h.location_id === l.id) ? ' (בית)' : ''}</option>)}
+              {active.map((l) => <option key={l.id} value={l.id}>{placeName(l)}{dialog.homes.some((h) => h.location_id === l.id) ? ' (בית)' : ''}</option>)}
             </select>
           </Field>
           {!atHome && dialog.homes.length > 0 && to !== '' && (
             <Field label="לאן זה שייך">
               <select value={home} onChange={(e) => setHome(e.target.value ? Number(e.target.value) : '')}>
                 <option value="">בלי בית</option>
-                {dialog.homes.map((h) => <option key={h.location_id} value={h.location_id}>{h.location_code} · {h.location_name}</option>)}
+                {dialog.homes.map((h) => <option key={h.location_id} value={h.location_id}>{placeName(h.location_id, h.location_name)}</option>)}
               </select>
             </Field>
           )}
@@ -213,7 +213,7 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
               <option value="">בחירה…</option>
               {(['competition', 'temporary', 'storage'] as const).map((k) => (
                 <optgroup key={k} label={kindLabel[k]}>
-                  {active.filter((l) => l.kind === k && l.id !== dialog.locationId).map((l) => <option key={l.id} value={l.id}>{l.code} · {l.name}</option>)}
+                  {active.filter((l) => l.kind === k && l.id !== dialog.locationId).map((l) => <option key={l.id} value={l.id}>{placeName(l)}</option>)}
                 </optgroup>
               ))}
             </select>
