@@ -64,6 +64,7 @@ export const api = {
     p_count_interval_days: l.count_interval_days ?? null,
   }),
   setLocationImage: (id: number, image: string | null, thumb: string | null) => r('set_location_image', { p_id: id, p_image: image, p_thumb: thumb }),
+  setLocationRect: (id: number, rect: Rect | null) => r('set_location_rect', { p_id: id, p_rect: rect }),
   deleteLocation: (id: number) => r('delete_location', { p_id: id }),
   markCounted: (id: number) => r('mark_counted', { p_location: id }),
 
