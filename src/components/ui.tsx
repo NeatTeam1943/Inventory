@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Icon } from './Brand';
 
 // Every window has a small "feedback" button, so a problem inside a window can
@@ -6,8 +6,13 @@ import { Icon } from './Brand';
 export const FEEDBACK_EVENT = 'teamlay:feedback';
 
 export function Modal({ title, onClose, children, isFeedback }: { title: string; onClose: () => void; children: ReactNode; isFeedback?: boolean }) {
+  const downOnBg = useRef(false);
   return (
-    <div className={isFeedback ? 'modal-bg over' : 'modal-bg'} onClick={onClose}>
+    <div className={isFeedback ? 'modal-bg over' : 'modal-bg'}
+      // close only on a click that starts and ends on the dark background, not when a drag
+      // (drawing, marking, selecting text) that started inside the window ends outside it
+      onPointerDown={(e) => { downOnBg.current = e.target === e.currentTarget; }}
+      onClick={(e) => { if (downOnBg.current && e.target === e.currentTarget) onClose(); downOnBg.current = false; }}>
       <div className="modal" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h2>{title}</h2>

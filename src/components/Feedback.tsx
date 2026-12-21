@@ -143,7 +143,9 @@ function FeedbackDialog({ shot, onClose }: { shot: HTMLCanvasElement | null; onC
 
   const at = (e: PointerEvent<HTMLCanvasElement>) => {
     const b = e.currentTarget.getBoundingClientRect();
-    return { x: (e.clientX - b.left) * (e.currentTarget.width / b.width), y: (e.clientY - b.top) * (e.currentTarget.height / b.height) };
+    const c = e.currentTarget;   // kept inside the picture when the mouse goes past its edge
+    return { x: Math.min(c.width, Math.max(0, (e.clientX - b.left) * (c.width / b.width))),
+             y: Math.min(c.height, Math.max(0, (e.clientY - b.top) * (c.height / b.height))) };
   };
   const segment = (from: { x: number; y: number }, to: { x: number; y: number }) => {
     const g = canvas.current?.getContext('2d');
