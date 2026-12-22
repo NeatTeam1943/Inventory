@@ -7,6 +7,7 @@ import { ErrorBox, Field, Modal, useAction } from './ui';
 
 export type StockDialog =
   | { kind: 'move'; stock: Stock }
+  | { kind: 'return'; stock: Stock }
   | { kind: 'remove'; stock: Stock }
   | { kind: 'state'; stock: Stock }
   | { kind: 'count'; stock: Stock }
@@ -86,6 +87,22 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
           <div className="actions">
             <button className="primary" disabled={busy || !qtyOk || n > max || !to}
               onClick={() => run(() => api.moveStock(s.id, n, Number(to), note || null, expected || null, reason || null), done)}>הזזה</button>
+          </div>
+        </Modal>
+      );
+    }
+    // Back home, all of it or only some (issue 31). The rest stays where it is, with its return date.
+    case 'return': {
+      const s = dialog.stock;
+      return (
+        <Modal title={`החזרה ל${placeName(s.home_location_id, s.home_name ?? '')}`} onClose={onClose}>
+          <p className="muted">{head}</p>
+          {qtyField('כמה להחזיר')}
+          {qtyOk && n < max && <p className="muted">השאר ({fmtQty(max - n)}) נשאר ב{placeName(s.location_id, s.location_name)}.</p>}
+          <ErrorBox error={error} />
+          <div className="actions">
+            <button className="primary" disabled={busy || !qtyOk || n > max || !s.home_location_id}
+              onClick={() => run(() => api.moveStock(s.id, n, Number(s.home_location_id), null, null, null), done)}>החזרה</button>
           </div>
         </Modal>
       );

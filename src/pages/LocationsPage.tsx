@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
 import { fmtDate, fmtQty, kindLabel, placeName } from '../lib/labels';
-import type { Kind, Location, Rect } from '../lib/types';
+import type { Kind, Location, Rect, Stock } from '../lib/types';
 import { AreaEditor, compressImage, LocationImage, RectPicker, type Area } from '../components/LocationImage';
 import { rememberLocationImage, useLocationImage } from '../lib/images';
 import { StockDialogView, type StockDialog } from '../components/StockDialogs';
@@ -337,6 +337,9 @@ export function AwayPage() {
   const { can } = useSession();
   const away = useLoad(() => api.stock({ away: true }), []);
   const a = useAction();
+  const [dialog, setDialog] = useState<StockDialog | null>(null);
+  // one unit goes straight back; more than one asks how many
+  const giveBack = (s: Stock) => (Number(s.quantity) > 1 ? setDialog({ kind: 'return', stock: s }) : a.run(() => api.returnHome(s.id), away.reload));
   const rows = [...(away.data ?? [])].sort((x, y) => Number(y.is_overdue) - Number(x.is_overdue) || (x.away_since ?? '').localeCompare(y.away_since ?? ''));
   return (
     <div className="page">
@@ -356,12 +359,13 @@ export function AwayPage() {
               <td data-label="שייך ל">{placeName(s.home_location_id, s.home_name ?? '')}</td>
               <td className="hide-sm">{fmtDate(s.away_since)}</td>
               <td data-label="חוזר עד">{fmtDate(s.expected_return_at)}</td>
-              <td className="row-actions">{can('inventory.move') && <button disabled={a.busy} onClick={() => a.run(() => api.returnHome(s.id), away.reload)}>החזרה</button>}</td>
+              <td className="row-actions">{can('inventory.move') && <button disabled={a.busy} onClick={() => giveBack(s)}>החזרה</button>}</td>
             </tr>
           ))}
         </tbody>
       </table>
       </div>
+      {dialog && <StockDialogView dialog={dialog} onClose={() => setDialog(null)} onDone={away.reload} />}
     </div>
   );
 }
