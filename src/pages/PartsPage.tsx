@@ -4,6 +4,7 @@ import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
 import { fmtQty, placeName, placeNameByCode } from '../lib/labels';
 import type { ItemHome, ItemSummary, Stock } from '../lib/types';
+import { ItemPhoto } from '../components/ItemPhoto';
 import { LocationImage } from '../components/LocationImage';
 import { useLocationImage } from '../lib/images';
 import { Badge, Empty, ErrorBox } from '../components/ui';
@@ -48,6 +49,7 @@ export function PartsPage() {
   return (
     <div className="split">
       <section className="list-pane">
+        <div className="list-head">
         <div className="toolbar">
           <input className="search" placeholder="חיפוש חלק או מק״ט…" value={q} onChange={(e) => setQ(e.target.value)} />
           {(can('inventory.edit_team') || can('inventory.edit_all')) && <Link className="button primary" to="/item/new">+ חלק חדש</Link>}
@@ -68,6 +70,7 @@ export function PartsPage() {
           </select>
           <label className="check"><input type="checkbox" checked={faulty} onChange={(e) => setFaulty(e.target.checked)} /> יש תקולים</label>
           <label className="check hide-sm"><input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} /> גם לא פעילים</label>
+        </div>
         </div>
         <ErrorBox error={error} />
         {data && rows.length === 0 && <Empty>לא נמצאו חלקים.</Empty>}
@@ -103,6 +106,7 @@ export function PartsPage() {
         </div>
         {selected && (
           <div className="card">
+            <ItemPhoto key={selected.id} itemId={selected.id} name={selected.name} small />
             <strong><Link to={`/item/${selected.id}`}>{selected.name}</Link></strong>
             <table className="parts plain">
               <tbody>

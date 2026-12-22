@@ -90,7 +90,7 @@ begin
     it := it || jsonb_build_object(r.name, v);
     perform inventory_api.set_item_home(v, (loc ->> r.home)::bigint,
       jsonb_build_object('x', 0.09 + (r.shelf % 2) * 0.42, 'y', 0.1 + (r.shelf / 2) * 0.208, 'w', 0.38, 'h', 0.17),
-      'מדף ' || (r.shelf / 2 + 1) || case when r.shelf % 2 = 0 then ' ימין' else ' שמאל' end, null);
+      'מדף ' || (r.shelf / 2 + 1) || case when r.shelf % 2 = 0 then ' שמאל' else ' ימין' end, null);
     perform inventory_api.add_stock(v, (loc ->> r.home)::bigint, r.qty, s_ok, null, 'מלאי התחלתי (דמו)');
   end loop;
 

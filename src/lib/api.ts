@@ -89,6 +89,9 @@ export const api = {
     p_teams: i.teams ?? [], p_active: i.active ?? true,
   }),
   deleteItem: (id: number) => r('delete_item', { p_id: id }),
+  itemPhoto: async (id: number) =>
+    (await rows<{ image: string }>(inv().from('item_photos').select('image').eq('item_id', id)))[0]?.image ?? null,
+  setItemPhoto: (id: number, image: string | null) => r('set_item_photo', { p_item: id, p_image: image }),
   homes: (filter: { item?: number; location?: number | number[] }) => {
     let q = inv().from('item_homes').select('*');
     if (filter.item) q = q.eq('item_id', filter.item);

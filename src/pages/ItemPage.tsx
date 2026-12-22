@@ -4,6 +4,7 @@ import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
 import { actionLabel, fmtDate, fmtDateTime, fmtQty, kindLabel, placeName } from '../lib/labels';
 import type { Stock } from '../lib/types';
+import { ItemPhoto } from '../components/ItemPhoto';
 import { LocationImage } from '../components/LocationImage';
 import { useLocationImage } from '../lib/images';
 import { StockDialogView, type StockDialog } from '../components/StockDialogs';
@@ -56,6 +57,7 @@ export function ItemPage() {
         </div>
       </div>
 
+      <ItemPhoto key={id} itemId={id} name={it.name} canEdit={it.can_edit} />
       {it.description && <p>{it.description}</p>}
       <dl className="facts">
         {it.sku && <><dt>מק״ט</dt><dd>{it.sku}</dd></>}
@@ -106,7 +108,7 @@ export function ItemPage() {
         ))}
       </div>
 
-      <h2 id="item-image">על התמונה</h2>
+      <h2 id="item-image">{imgLoc ? <>המקום הקבוע: <Link to={`/location/${imgLoc.id}`}>{placeName(imgLoc)}</Link></> : 'המקום הקבוע'}</h2>
       {(homes.data ?? []).length > 1 && (
         <div className="chips">
           {homes.data!.map((h) => (
@@ -114,11 +116,17 @@ export function ItemPage() {
           ))}
         </div>
       )}
+      {imgLoc && (
+        <p className="muted">
+          {imgHome?.cell && <>תא: {imgHome.cell} · </>}
+          {imgSrc && imgHome?.image_rect && <>הריבוע המסומן בתמונה הוא איפה ש־<bdi>{it.name}</bdi> נמצא. </>}
+          <Link to={`/location/${imgLoc.id}`}>כל מה שיש ב{placeName(imgLoc)}</Link>
+        </p>
+      )}
       {imgLoc ? (
         <LocationImage src={imgSrc} alt={imgLoc.name}
           marks={imgHome?.image_rect ? [{ key: 'h', rect: imgHome.image_rect, label: it.name, active: true }] : []} />
       ) : <Empty>לחלק הזה עוד אין בית קבוע.{it.can_edit && <> <Link to={`/item/${id}/edit`}>הוספת בית</Link></>}</Empty>}
-      {imgHome?.cell && <p className="muted">תא: {imgHome.cell}</p>}
 
       <h2>יומן</h2>
       <ErrorBox error={log.error} />
