@@ -12,10 +12,10 @@ import { Badge, Empty, ErrorBox, useAction } from '../components/ui';
 export function ItemPage() {
   const id = Number(useParams().id);
   const { itemTypes, teams, locations, can } = useSession();
-  const item = useLoad(() => api.item(id), [id]);
-  const stock = useLoad(() => api.stock({ item: id }), [id]);
-  const homes = useLoad(() => api.homes({ item: id }), [id]);
-  const log = useLoad(() => api.movements({ item: id }), [id]);
+  const item = useLoad(() => api.item(id), [id], `item:${id}`);
+  const stock = useLoad(() => api.stock({ item: id }), [id], `item-stock:${id}`);
+  const homes = useLoad(() => api.homes({ item: id }), [id], `item-homes:${id}`);
+  const log = useLoad(() => api.movements({ item: id }), [id], `item-log:${id}`);
   const [dialog, setDialog] = useState<StockDialog | null>(null);
   const [shownLoc, setShownLoc] = useState<number | null>(null);
   const act = useAction();

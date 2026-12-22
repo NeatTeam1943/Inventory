@@ -11,7 +11,7 @@ import { Badge, Empty, ErrorBox } from '../components/ui';
 export function PartsPage() {
   const { teams, itemTypes, locations, states, can } = useSession();
   const nav = useNavigate();
-  const { data, error } = useLoad(() => api.summary(), []);
+  const { data, error } = useLoad(() => api.summary(), [], 'summary');
   const [q, setQ] = useState('');
   const [type, setType] = useState('');
   const [loc, setLoc] = useState('');

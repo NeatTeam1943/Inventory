@@ -12,7 +12,7 @@ const money = (n: number | null) => (n == null ? '' : `₪${Number(n).toLocaleSt
 // BOM = the parts a robot or assembly needs.
 export function BomListPage() {
   const { can, teams } = useSession();
-  const boms = useLoad(() => api.boms(), []);
+  const boms = useLoad(() => api.boms(), [], 'boms');
   const [editing, setEditing] = useState<Partial<Bom> | null>(null);
   return (
     <div className="page">
@@ -126,7 +126,7 @@ export function BomPage() {
             <tr><th>חלק</th><th>צריך</th>{b.location_id && <th>מותקן</th>}<th>פנוי במלאי</th><th>חסר</th><th className="hide-sm">מחיר חסר</th><th className="hide-sm">הערה</th>{may && <th />}</tr>
           </thead>
           <tbody>
-            {shown.map((l) => <LineRow key={l.id} l={l} showInstalled={!!b.location_id} may={may} run={a.run} busy={a.busy} onDone={reload} />)}
+            {shown.map((l) => <LineRow key={`${l.id}:${l.quantity}`} l={l} showInstalled={!!b.location_id} may={may} run={a.run} busy={a.busy} onDone={reload} />)}
           </tbody>
         </table>
         </div>
@@ -158,7 +158,7 @@ function LineRow({ l, showInstalled, may, run, busy, onDone }: { l: BomLine; sho
 }
 
 function AddLine({ bom, existing, onClose, onDone }: { bom: number; existing: number[]; onClose: () => void; onDone: () => void }) {
-  const items = useLoad(() => api.summary(), []);
+  const items = useLoad(() => api.summary(), [], 'summary');
   const a = useAction();
   const [item, setItem] = useState<number | ''>('');
   const [qty, setQty] = useState('1');

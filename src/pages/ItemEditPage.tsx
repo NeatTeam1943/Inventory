@@ -22,7 +22,9 @@ export function ItemEditPage() {
   useEffect(() => {
     if (id) api.item(id).then((x) => x && setIt(x));
     else setIt({ ...blank, item_type_id: itemTypes[0]?.id, teams: !can('inventory.edit_all') && me?.team ? [me.team] : [] });
-  }, [id, itemTypes, me, can]);
+    // only when the part changes: a background refresh must not overwrite what is being typed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
 
   const set = <K extends keyof Item>(k: K, v: Item[K] | null) => setIt((p) => ({ ...p, [k]: v }));
   const num = (v: string) => (v === '' ? null : Number(v));
