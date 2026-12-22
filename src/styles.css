@@ -371,6 +371,7 @@ button, .button, .mainnav a span, .check, .badge { white-space: nowrap; }
 .chip-link { border: 1px solid var(--line); border-radius: 999px; padding: .22rem .75rem; font-size: .88rem; text-decoration: none; color: var(--text); background: var(--surface); }
 .chip-link:hover { border-color: var(--accent); }
 .photo-field { display: flex; align-items: center; gap: .75rem; }
+.photo-buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
 .photo-field img, .photo-field .noimg { width: 88px; height: 66px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); padding: 0; display: grid; place-items: center; }
 .modal-head { gap: .75rem; }
 .modal-head h2 { min-width: 0; }

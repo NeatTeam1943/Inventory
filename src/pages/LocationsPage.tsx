@@ -5,6 +5,7 @@ import { useLoad, useSession } from '../lib/session';
 import { fmtDate, fmtPieces, fmtQty, kindLabel, placeName } from '../lib/labels';
 import type { Kind, Location, Rect, Stock } from '../lib/types';
 import { AreaEditor, compressImage, LocationImage, RectPicker, type Area } from '../components/LocationImage';
+import { PhotoInput } from '../components/PhotoInput';
 import { rememberLocationImage, useLocationImage } from '../lib/images';
 import { StockDialogView, type StockDialog } from '../components/StockDialogs';
 import { Badge, Empty, ErrorBox, Field, Modal, MoreActions, useAction } from '../components/ui';
@@ -137,14 +138,15 @@ export function LocationEditor({ value, onClose, onSaved }: { value: Partial<Loc
         </Field>
         <Field label="ספירה כל (ימים)"><input type="number" min="1" value={l.count_interval_days ?? ''} onChange={(e) => set('count_interval_days', e.target.value ? Number(e.target.value) : null)} /></Field>
       </div>
-      <Field label="תמונה של המקום">
+      <div className="field">   {/* not a <label>: it holds two buttons */}
+        <span>תמונה של המקום</span>
         <div className="photo-field">
           {shown ? <img src={shown} alt="" /> : <div className="noimg small">אין</div>}
-          <label className="button">{shown ? 'החלפת תמונה' : 'צילום / בחירת תמונה'}
-            <input type="file" accept="image/*" hidden onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
-          </label>
+          <div className="photo-buttons">
+            <PhotoInput pickLabel={shown ? 'החלפת תמונה' : 'בחירת תמונה'} onPhoto={setPhoto} />
+          </div>
         </div>
-      </Field>
+      </div>
       {shown && (
         <Field label="אזורים בתוך המקום (מדפים, מגירות…)">
           <AreaEditor src={shown} areas={areas} onChange={setAreas}
@@ -198,8 +200,7 @@ export function LocationPage() {
   const awayIn = [...new Set((here.data ?? []).filter((s) => s.is_away).map((s) => s.location_id))];
   const names = new Map((here.data ?? []).concat(belongs.data ?? []).map((s) => [s.item_id, s.item_name]));
 
-  const uploadImage = async (f: File | undefined) => {
-    if (!f) return;
+  const uploadImage = async (f: File) => {
     await a.run(async () => {
       const [data, thumb] = await Promise.all([compressImage(f), compressImage(f, 160, 50_000)]);
       await api.setLocationImage(id, data, thumb);
@@ -235,9 +236,7 @@ export function LocationPage() {
             {can('inventory.adjust') && <button disabled={a.busy} onClick={() => a.run(() => api.markCounted(id), reload)}>סיימנו לספור</button>}
             <Link className="button" to={`/labels?ids=${id}`}>תווית QR</Link>
             {loc.can_edit && <button onClick={() => setEditing(true)}>עריכה</button>}
-            {loc.can_edit && (
-              <label className="button">תמונה<input type="file" accept="image/*" hidden onChange={(e) => uploadImage(e.target.files?.[0])} /></label>
-            )}
+            {loc.can_edit && <PhotoInput pickLabel="בחירת תמונה" disabled={a.busy} onPhoto={uploadImage} />}
             {can('inventory.manage') && (
               <button className="danger" onClick={() => window.confirm('למחוק את המקום?') && a.run(async () => { await api.deleteLocation(id); await reloadLookups(); nav('/locations'); })}>מחיקה</button>
             )}
