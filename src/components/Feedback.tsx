@@ -222,8 +222,9 @@ function FeedbackDialog({ shot, onClose }: { shot: HTMLCanvasElement | null; onC
       ) : <p className="muted">לא הצלחנו לצלם את המסך. אפשר לשלוח גם בלי.</p>}
       <ErrorBox error={a.error} />
       <div className="actions">
-        <button className="primary" disabled={a.busy || title.trim().length < 3} onClick={send}>{a.busy ? 'שולח…' : 'שליחה'}</button>
+        <button className="primary" disabled={a.busy || !title.trim()} onClick={send}>{a.busy ? 'שולח…' : 'שליחה'}</button>
         <button onClick={onClose}>ביטול</button>
+        {!title.trim() && <small className="muted">כדי לשלוח צריך לכתוב כותרת.</small>}
       </div>
     </Modal>
   );
