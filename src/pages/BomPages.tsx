@@ -4,6 +4,7 @@ import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
 import { fmtQty, placeName } from '../lib/labels';
 import type { Bom, BomLine } from '../lib/types';
+import { ItemPicker } from '../components/ItemPicker';
 import { Badge, Empty, ErrorBox, Field, Modal, useAction } from '../components/ui';
 
 const money = (n: number | null) => (n == null ? '' : `₪${Number(n).toLocaleString('he-IL', { maximumFractionDigits: 0 })}`);
@@ -159,20 +160,12 @@ function LineRow({ l, showInstalled, may, run, busy, onDone }: { l: BomLine; sho
 function AddLine({ bom, existing, onClose, onDone }: { bom: number; existing: number[]; onClose: () => void; onDone: () => void }) {
   const items = useLoad(() => api.summary(), []);
   const a = useAction();
-  const [q, setQ] = useState('');
   const [item, setItem] = useState<number | ''>('');
   const [qty, setQty] = useState('1');
   const [notes, setNotes] = useState('');
-  const list = (items.data ?? []).filter((i) => i.active && !existing.includes(i.id) && (!q || i.name.includes(q)));
   return (
     <Modal title="הוספת חלק ל-BOM" onClose={onClose}>
-      <Field label="חיפוש"><input value={q} onChange={(e) => setQ(e.target.value)} /></Field>
-      <Field label="חלק">
-        <select value={item} onChange={(e) => setItem(e.target.value ? Number(e.target.value) : '')}>
-          <option value="">בחירה…</option>
-          {list.map((i) => <option key={i.id} value={i.id}>{i.name} (זמין {fmtQty(i.available)})</option>)}
-        </select>
-      </Field>
+      <ItemPicker label="חלק" items={items.data} error={items.error} value={item} onChange={setItem} exclude={existing} />
       <Field label="כמה צריך"><input type="number" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)} /></Field>
       <Field label="הערה (לא חובה)"><input value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
       <ErrorBox error={a.error} />

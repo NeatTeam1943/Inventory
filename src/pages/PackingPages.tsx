@@ -4,6 +4,7 @@ import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
 import { fmtDate, fmtDateTime, fmtQty, packingStatusLabel, placeName } from '../lib/labels';
 import type { PackingItem, PackingList, PackingStatus } from '../lib/types';
+import { ItemPicker } from '../components/ItemPicker';
 import { Badge, Empty, ErrorBox, Field, Modal, useAction } from '../components/ui';
 
 export function PackingListsPage() {
@@ -271,18 +272,12 @@ function PackingItemDialog({ listId, value, containers, onClose, onDone }: {
   const [src, setSrc] = useState<number | ''>(value?.source_location_id ?? '');
   const [cont, setCont] = useState<number | ''>(value?.container_location_id ?? containers[0]?.location_id ?? '');
   const [cell, setCell] = useState(value?.cell ?? '');
-  const [q, setQ] = useState('');
   const stockAt = useLoad(() => (item ? api.stock({ item: Number(item) }) : Promise.resolve([])), [item]);
   const a = useAction();
   const srcOptions = [...new Map((stockAt.data ?? []).filter((s) => s.location_kind === 'storage').map((s) => [s.location_id, s])).values()];
   return (
     <Modal title={value ? 'עריכת פריט' : 'פריט לאריזה'} onClose={onClose}>
-      <Field label="חלק">
-        <input placeholder="חיפוש…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select value={item} onChange={(e) => setItem(e.target.value ? Number(e.target.value) : '')} size={5}>
-          {(items.data ?? []).filter((i) => i.active && (!q || i.name.includes(q))).map((i) => <option key={i.id} value={i.id}>{i.name} (זמין {fmtQty(i.available)})</option>)}
-        </select>
-      </Field>
+      <ItemPicker label="חלק" items={items.data} error={items.error} value={item} onChange={setItem} />
       <div className="grid2">
         <Field label="כמה"><input type="number" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)} /></Field>
         <Field label="מאיפה לוקחים">
@@ -319,12 +314,7 @@ function LoanDialog({ listId, onClose, onDone }: { listId: number; onClose: () =
   const a = useAction();
   return (
     <Modal title="השאלה לקבוצה אחרת" onClose={onClose}>
-      <Field label="חלק">
-        <select value={item} onChange={(e) => setItem(e.target.value ? Number(e.target.value) : '')}>
-          <option value="">בחירה…</option>
-          {(items.data ?? []).filter((i) => i.active).map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
-        </select>
-      </Field>
+      <ItemPicker label="חלק" items={items.data} error={items.error} value={item} onChange={setItem} />
       <div className="grid2">
         <Field label="כמה"><input type="number" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)} /></Field>
         <Field label="לאיזו קבוצה"><input value={who} onChange={(e) => setWho(e.target.value)} placeholder="מספר קבוצה / שם" /></Field>
