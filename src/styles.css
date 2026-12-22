@@ -474,3 +474,15 @@ td.qty { text-align: start; }
 
 /* a long window keeps its title, feedback and close buttons in view while it scrolls (issue 48) */
 .modal-head { position: sticky; top: -1.1rem; z-index: 6; background: var(--surface); margin: -1.1rem -1.25rem .6rem; padding: .8rem 1.25rem .5rem; }
+
+/* marking areas: a wide window with a big photo, the list of areas beside it (issue 54) */
+.modal.wide { width: min(1400px, 100%); }
+.modal.wide .locimg { width: fit-content; max-width: 100%; }
+.modal.wide .locimg img { width: auto; max-width: 100%; max-height: 74vh; }
+.areas-summary { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+@media (min-width: 901px) {
+  .modal.wide .area-editor { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1rem; align-items: start; }
+  .modal.wide .area-editor > .locimg { justify-self: center; }
+  .modal.wide .area-side { max-height: 74vh; overflow: auto; }
+}
+@media (max-width: 900px) { .modal.wide .locimg img { max-height: 55vh; } }

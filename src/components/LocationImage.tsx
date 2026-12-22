@@ -148,6 +148,7 @@ export function AreaEditor({ src, areas, onChange, newArea }: {
         ))}
         {draft && <div className="mark active" style={{ left: `${draft.x * 100}%`, top: `${draft.y * 100}%`, width: `${draft.w * 100}%`, height: `${draft.h * 100}%` }} />}
       </div>
+      <div className="area-side">
       <small className="muted">
         {target
           ? `גוררים על התמונה ריבוע עבור ${num(target)}. ${areas.find((a) => a.key === target)?.name ?? ''}`
@@ -175,6 +176,7 @@ export function AreaEditor({ src, areas, onChange, newArea }: {
           </tbody>
         </table>
       )}
+      </div>
     </div>
   );
 }
