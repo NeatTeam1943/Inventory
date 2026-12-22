@@ -10,7 +10,7 @@ import { Badge, Empty, ErrorBox, Field, Modal, useAction } from '../components/u
 export function PackingListsPage() {
   const { can } = useSession();
   const nav = useNavigate();
-  const lists = useLoad(() => api.packingLists(), []);
+  const lists = useLoad(() => api.packingLists(), [], 'packing-lists');
   const [creating, setCreating] = useState<null | { from?: PackingList; template: boolean }>(null);
   const templates = (lists.data ?? []).filter((l) => l.is_template);
   const events = (lists.data ?? []).filter((l) => !l.is_template);
@@ -266,7 +266,7 @@ function ContainerDialog({ listId, onClose, onDone }: { listId: number; onClose:
 function PackingItemDialog({ listId, value, containers, onClose, onDone }: {
   listId: number; value: PackingItem | null; containers: { location_id: number; code: string; name: string }[]; onClose: () => void; onDone: () => void;
 }) {
-  const items = useLoad(() => api.summary(), []);
+  const items = useLoad(() => api.summary(), [], 'summary');
   const [item, setItem] = useState<number | ''>(value?.item_id ?? '');
   const [qty, setQty] = useState(value ? fmtQty(value.quantity) : '1');
   const [src, setSrc] = useState<number | ''>(value?.source_location_id ?? '');
@@ -306,7 +306,7 @@ function PackingItemDialog({ listId, value, containers, onClose, onDone }: {
 }
 
 function LoanDialog({ listId, onClose, onDone }: { listId: number; onClose: () => void; onDone: () => void }) {
-  const items = useLoad(() => api.summary(), []);
+  const items = useLoad(() => api.summary(), [], 'summary');
   const [item, setItem] = useState<number | ''>('');
   const [qty, setQty] = useState('1');
   const [who, setWho] = useState('');

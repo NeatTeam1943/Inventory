@@ -172,9 +172,9 @@ export function LocationPage() {
   // a place and everything inside it (its areas) are one page (issue 25)
   const ids = [id, ...descendants(locations, id)];
   const key = ids.join(',');
-  const here = useLoad(() => api.stock({ location: ids }), [key]);
-  const belongsAll = useLoad(() => api.stock({ home: ids, away: true }), [key]);
-  const homes = useLoad(() => api.homes({ location: ids }), [key]);
+  const here = useLoad(() => api.stock({ location: ids }), [key], `place-stock:${key}`);
+  const belongsAll = useLoad(() => api.stock({ home: ids, away: true }), [key], `place-away:${key}`);
+  const homes = useLoad(() => api.homes({ location: ids }), [key], `place-homes:${key}`);
   const [area, setArea] = useState<number | null>(null);
   const [dialog, setDialog] = useState<StockDialog | null>(null);
   const [editing, setEditing] = useState(false);
@@ -335,7 +335,7 @@ export function LocationPage() {
 
 export function AwayPage() {
   const { can } = useSession();
-  const away = useLoad(() => api.stock({ away: true }), []);
+  const away = useLoad(() => api.stock({ away: true }), [], 'away');
   const a = useAction();
   const [dialog, setDialog] = useState<StockDialog | null>(null);
   // one unit goes straight back; more than one asks how many

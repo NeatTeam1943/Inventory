@@ -22,6 +22,7 @@ const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map((w) => w[0
 function Gate() {
   const { session, me, loading, loadError, signIn, signOut, can, reloadMe } = useSession();
   if (!configured) return <div className="center"><h1>TeaMlay</h1><p>חסרות הגדרות Supabase (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY).</p></div>;
+  if (loading) return <div className="center muted">טוען…</div>;
   if (!session) {
     return (
       <div className="login">
@@ -39,7 +40,6 @@ function Gate() {
       </div>
     );
   }
-  if (loading) return <div className="center muted">טוען…</div>;
   if (loadError) {
     return (
       <div className="center">

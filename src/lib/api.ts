@@ -1,3 +1,4 @@
+import { clearCache } from './cache';
 import { inv, supabase } from './supabase';
 import type {
   Bom, BomLine,
@@ -15,6 +16,7 @@ async function rows<T>(q: PromiseLike<{ data: unknown; error: { message: string 
 }
 async function rpc<T = unknown>(schema: 'inventory_api', fn: string, args: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await supabase.schema(schema).rpc(fn, args);
+  clearCache();   // every rpc is a change; also after an error, which may have come after saving
   if (error) throw new ApiError(error.message);
   return data as T;
 }
