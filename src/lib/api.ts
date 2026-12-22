@@ -1,4 +1,5 @@
 import { clearCache } from './cache';
+import { checkVersion } from './version';
 import { inv, supabase } from './supabase';
 import type {
   Bom, BomLine,
@@ -20,6 +21,10 @@ async function rpc<T = unknown>(schema: 'inventory_api', fn: string, args: Recor
   const all = Object.fromEntries(Object.entries(args).map(([k, v]) => [k, v ?? null]));
   const { data, error } = await supabase.schema(schema).rpc(fn, all);
   clearCache();   // every rpc is a change; also after an error, which may have come after saving
+  if (error?.code === 'PGRST202') {   // no such function: usually this tab runs an old version of the site
+    checkVersion();
+    throw new ApiError('השמירה נכשלה. ייתכן שהאתר פתוח בגרסה ישנה: כדאי לרענן את הדף ולנסות שוב.');
+  }
   if (error) throw new ApiError(error.message);
   return data as T;
 }

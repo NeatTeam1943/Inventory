@@ -438,3 +438,8 @@ table.areas td:last-child button { padding: .25rem .55rem; font-size: .85rem; }
 .pick-list li > span { min-width: 0; overflow-wrap: anywhere; }
 .pick-list li > span small { display: block; text-align: right; }
 .pick-list li > small { flex: none; }
+
+/* ---------- a newer version of the site is live (above windows, which start lower) */
+.update-bar { position: fixed; top: .5rem; left: 50%; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: .75rem;
+  max-width: calc(100vw - 1rem); padding: .45rem .5rem; padding-inline-start: .9rem; background: var(--surface); color: var(--text);
+  border: 1px solid var(--accent); border-radius: var(--radius); box-shadow: 0 6px 20px rgba(6, 16, 32, .25); font-weight: 500; white-space: nowrap; }

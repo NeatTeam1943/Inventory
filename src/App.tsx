@@ -13,6 +13,7 @@ import { BomListPage, BomPage } from './pages/BomPages';
 
 import { Icon, Logo, ThemeToggle, Wordmark } from './components/Brand';
 import { FeedbackButton } from './components/Feedback';
+import { UpdateBar } from './components/UpdateBar';
 
 // QR code generation only loads when someone opens the labels page
 const LabelsPage = lazy(() => import('./pages/LabelsPage').then((m) => ({ default: m.LabelsPage })));
@@ -107,5 +108,5 @@ function Gate() {
 }
 
 export default function App() {
-  return <SessionProvider><Gate /></SessionProvider>;
+  return <><UpdateBar /><SessionProvider><Gate /></SessionProvider></>;
 }
