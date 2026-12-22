@@ -16,6 +16,8 @@ export const actionLabel: Record<string, string> = {
   add: 'הוספה', remove: 'הורדה', move: 'הזזה', return: 'החזרה למקום', state_change: 'שינוי מצב', count: 'ספירה',
 };
 export const fmtQty = (n: number) => (Number.isInteger(Number(n)) ? String(Number(n)) : Number(n).toFixed(2).replace(/\.?0+$/, ''));
+// how much is in a place, in plain words (issue 40)
+export const fmtPieces = (n: number) => (Number(n) === 0 ? 'ריק' : Number(n) === 1 ? 'פריט אחד' : `${fmtQty(n)} פריטים`);
 export const fmtDate = (s: string | null) => (s ? new Date(s).toLocaleDateString('he-IL') : '');
 export const fmtDateTime = (s: string | null) =>
   s ? new Date(s).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' }) : '';

@@ -33,7 +33,7 @@ export function BomListPage() {
               </div>
               <div>
                 <Badge>{b.line_count} חלקים</Badge>{' '}
-                {Number(b.short_count) > 0 ? <Badge color="#c62828">חסרים {b.short_count}{b.short_cost ? ` · ${money(b.short_cost)}` : ''}</Badge> : b.line_count > 0 && <Badge color="#2e7d32">יש הכל</Badge>}
+                {Number(b.short_count) > 0 ? <Badge color="#c62828">חסרים {b.short_count}{b.short_cost ? ` · יעלה ${money(b.short_cost)}` : ''}</Badge> : b.line_count > 0 && <Badge color="#2e7d32">יש הכל</Badge>}
               </div>
             </div>
           </Link>
@@ -104,7 +104,7 @@ export function BomPage() {
           <div className="chips">
             {b.location_code && <Badge>נבנה על {placeName(b.location_id, b.location_name ?? '')}</Badge>}
             <Badge>{b.line_count} חלקים</Badge>
-            {Number(b.short_count) > 0 && <Badge color="#c62828">חסרים {b.short_count}{b.short_cost ? ` · ${money(b.short_cost)}` : ''}</Badge>}
+            {Number(b.short_count) > 0 && <Badge color="#c62828">חסרים {b.short_count}{b.short_cost ? ` · יעלה ${money(b.short_cost)}` : ''}</Badge>}
           </div>
           {b.description && <p>{b.description}</p>}
         </div>
@@ -123,7 +123,7 @@ export function BomPage() {
         <div className="table-scroll">
         <table className="parts plain compact">
           <thead>
-            <tr><th>חלק</th><th>צריך</th>{b.location_id && <th>מותקן</th>}<th>פנוי במלאי</th><th>חסר</th><th className="hide-sm">מחיר חסר</th><th className="hide-sm">הערה</th>{may && <th />}</tr>
+            <tr><th>חלק</th><th>צריך</th>{b.location_id && <th>מותקן</th>}<th>פנוי במלאי</th><th>חסר</th><th className="hide-sm">כמה יעלה לקנות</th><th className="hide-sm">הערה</th>{may && <th />}</tr>
           </thead>
           <tbody>
             {shown.map((l) => <LineRow key={`${l.id}:${l.quantity}`} l={l} showInstalled={!!b.location_id} may={may} run={a.run} busy={a.busy} onDone={reload} />)}
@@ -144,7 +144,7 @@ function LineRow({ l, showInstalled, may, run, busy, onDone }: { l: BomLine; sho
   const short = Number(l.short);
   return (
     <tr>
-      <td><Link to={`/item/${l.item_id}`}>{l.item_name}</Link>{l.sku && <div className="muted nowrap" dir="ltr">{l.sku}</div>}</td>
+      <td><Link to={`/item/${l.item_id}`}>{l.item_name}</Link>{l.sku && <div className="muted nowrap"><bdi dir="ltr">{l.sku}</bdi></div>}</td>
       <td data-label="צריך">{may ? <input type="number" className="tiny" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)}
         onBlur={() => Number(qty) !== Number(l.quantity) && run(() => api.setBomLine(l.bom_id, l.item_id, Number(qty), l.notes), onDone)} /> : fmtQty(l.quantity)}</td>
       {showInstalled && <td data-label="מותקן">{fmtQty(l.installed)}</td>}

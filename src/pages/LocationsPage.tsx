@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
-import { fmtDate, fmtQty, kindLabel, placeName } from '../lib/labels';
+import { fmtDate, fmtPieces, fmtQty, kindLabel, placeName } from '../lib/labels';
 import type { Kind, Location, Rect, Stock } from '../lib/types';
 import { AreaEditor, compressImage, LocationImage, RectPicker, type Area } from '../components/LocationImage';
 import { rememberLocationImage, useLocationImage } from '../lib/images';
@@ -47,12 +47,12 @@ export function LocationsPage() {
                 <div>
                   <strong>{l.name}</strong>
                   <div className="muted">
-                    {fmtQty(Number(l.total_quantity) + descendants(locations, l.id).reduce((t, c) => t + Number(locations.find((x) => x.id === c)?.total_quantity ?? 0), 0))} יחידות
+                    {fmtPieces(Number(l.total_quantity) + descendants(locations, l.id).reduce((t, c) => t + Number(locations.find((x) => x.id === c)?.total_quantity ?? 0), 0))}
                     {l.team_id && <> · {teams.find((t) => t.id === l.team_id)?.name}</>}
                     {l.next_count_due && new Date(l.next_count_due) < new Date() && <span className="warn"> · צריך ספירה</span>}
                   </div>
                   {insideOf(l.id).length > 0 && (
-                    <div className="muted small-inner">בפנים: {insideOf(l.id).map((c) => c.name).join(', ')}</div>
+                    <div className="muted small-inner">אזורים: {insideOf(l.id).map((c) => c.name).join(', ')}</div>
                   )}
                 </div>
               </Link>
@@ -85,6 +85,9 @@ export function LocationEditor({ value, onClose, onSaved }: { value: Partial<Loc
     return () => URL.revokeObjectURL(u);
   }, [photo]);
   const changeParent = (id: number | null) => { set('parent_id', id); setRect(id === value.parent_id ? value.image_rect ?? null : null); };
+  // permanent storage can only be inside permanent storage; anything can be inside it (issue 47)
+  const fits = (p: Location | undefined, kind = l.kind) => !p || kind !== 'storage' || p.kind === 'storage';
+  const changeKind = (kind: Kind) => { set('kind', kind); if (!fits(parent, kind)) changeParent(null); };
   const save = async () => {
     if (areas.some((ar) => !ar.name.trim())) throw new Error('לכל אזור צריך שם');
     const id = await api.saveLocation(l);
@@ -98,7 +101,7 @@ export function LocationEditor({ value, onClose, onSaved }: { value: Partial<Loc
       const was = children.find((c) => c.id === ar.id);
       let cid = ar.id;
       if (!was || was.name !== ar.name.trim()) {
-        cid = await api.saveLocation(was ? { ...was, name: ar.name.trim() }
+        cid = await api.saveLocation(was ? { ...was, name: ar.name.trim(), kind: was.kind === 'storage' ? l.kind : was.kind }
           : { code: '', name: ar.name.trim(), kind: l.kind, team_id: l.team_id ?? null, parent_id: id, active: true });
       }
       if (JSON.stringify(ar.rect ?? null) !== JSON.stringify(was?.image_rect ?? null)) await api.setLocationRect(cid!, ar.rect);
@@ -116,7 +119,7 @@ export function LocationEditor({ value, onClose, onSaved }: { value: Partial<Loc
       <Field label="תיאור / הערה"><input value={l.description ?? ''} onChange={(e) => set('description', e.target.value)} /></Field>
       <div className="grid2">
         <Field label="סוג">
-          <select value={l.kind} onChange={(e) => set('kind', e.target.value as Kind)}>
+          <select value={l.kind} onChange={(e) => changeKind(e.target.value as Kind)}>
             {(['storage', 'temporary', 'competition'] as Kind[]).map((k) => <option key={k} value={k}>{kindLabel[k]}</option>)}
           </select>
         </Field>
@@ -126,10 +129,10 @@ export function LocationEditor({ value, onClose, onSaved }: { value: Partial<Loc
             {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         </Field>
-        <Field label="בתוך (לא חובה)">
+        <Field label="בתוך (לא חובה)" hint={l.kind === 'storage' ? 'אחסון קבוע יכול להיות רק בתוך אחסון קבוע אחר' : undefined}>
           <select value={l.parent_id ?? ''} onChange={(e) => changeParent(e.target.value ? Number(e.target.value) : null)}>
             <option value="">—</option>
-            {locations.filter((x) => x.id !== l.id && x.active).map((x) => <option key={x.id} value={x.id}>{placeName(x)}</option>)}
+            {locations.filter((x) => x.id !== l.id && (x.id === l.parent_id || (x.active && fits(x)))).map((x) => <option key={x.id} value={x.id}>{placeName(x)}</option>)}
           </select>
         </Field>
         <Field label="ספירה כל (ימים)"><input type="number" min="1" value={l.count_interval_days ?? ''} onChange={(e) => set('count_interval_days', e.target.value ? Number(e.target.value) : null)} /></Field>

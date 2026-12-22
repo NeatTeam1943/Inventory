@@ -23,23 +23,29 @@ function pinFixed(): () => void {
       el.dataset.shotPin = [r.left + window.scrollX, r.top + window.scrollY, r.width, r.height].map(Math.round).join(',');
     } else {
       // sticky keeps its place in the page: shift it by how far it is stuck
-      const keep = el.style.position;
-      el.style.position = 'relative';
+      const { position, inset } = el.style;
+      Object.assign(el.style, { position: 'relative', inset: 'auto' });
       const natural = el.getBoundingClientRect().top;
-      el.style.position = keep;
+      Object.assign(el.style, { position, inset });
       const dy = Math.round(r.top - natural);
       if (!dy) continue;
       el.dataset.shotShift = String(dy);
     }
     tagged.push(el);
   }
-  return () => tagged.forEach((el) => { delete el.dataset.shotPin; delete el.dataset.shotShift; });
+  // the copy shows a list's first option unless the chosen one is marked (issue 47)
+  for (const el of Array.from(document.body.querySelectorAll('select'))) { el.dataset.shotPicked = String(el.selectedIndex); tagged.push(el); }
+  return () => tagged.forEach((el) => { delete el.dataset.shotPin; delete el.dataset.shotShift; delete el.dataset.shotPicked; });
 }
 
 function placePinned(root: Node) {
   if (!(root instanceof HTMLElement)) return;
   const body = root.querySelector('body') ?? root;
   for (const el of [root, body]) Object.assign(el.style, { overflow: 'visible', height: 'auto' });   // no scrollbars, nothing clipped
+  body.style.transform = 'none';   // the page's own scroll is handled by the crop, only inner scrolling is copied
+  for (const el of Array.from(root.querySelectorAll<HTMLSelectElement>('select[data-shot-picked]'))) {
+    Array.from(el.querySelectorAll('option')).forEach((o, i) => o.toggleAttribute('selected', i === Number(el.dataset.shotPicked)));
+  }
   const noBars = document.createElement('style');   // scrollable windows: no scrollbars in the picture
   noBars.textContent = '*{scrollbar-width:none!important}*::-webkit-scrollbar{display:none!important}';
   body.appendChild(noBars);
@@ -50,7 +56,7 @@ function placePinned(root: Node) {
     body.appendChild(el);   // page coordinates, whatever it was inside (the copy keeps its styles inline)
   }
   for (const el of Array.from(root.querySelectorAll<HTMLElement>('[data-shot-shift]'))) {
-    Object.assign(el.style, { position: 'relative', top: el.dataset.shotShift + 'px', bottom: 'auto' });
+    Object.assign(el.style, { position: 'relative', inset: 'auto', insetBlock: 'auto', translate: `0 ${el.dataset.shotShift}px` });
   }
 }
 
@@ -70,6 +76,7 @@ async function captureScreen(): Promise<HTMLCanvasElement> {
       filter: (n) => !(n instanceof HTMLElement && n.dataset.noShot !== undefined),
       backgroundColor: bg,
       onCloneNode: placePinned,
+      features: { restoreScrollPosition: true },   // a window scrolled down is pictured scrolled down (issue 48)
     });
   } finally { unpin(); }
   // keep what the person sees (the viewport), not the whole long page
