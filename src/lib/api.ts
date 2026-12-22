@@ -15,7 +15,10 @@ async function rows<T>(q: PromiseLike<{ data: unknown; error: { message: string 
   return (data ?? []) as T[];
 }
 async function rpc<T = unknown>(schema: 'inventory_api', fn: string, args: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await supabase.schema(schema).rpc(fn, args);
+  // JSON drops undefined values, and the server finds a function by the names of
+  // the arguments it gets: one missing name and it answers "Could not find the function".
+  const all = Object.fromEntries(Object.entries(args).map(([k, v]) => [k, v ?? null]));
+  const { data, error } = await supabase.schema(schema).rpc(fn, all);
   clearCache();   // every rpc is a change; also after an error, which may have come after saving
   if (error) throw new ApiError(error.message);
   return data as T;
