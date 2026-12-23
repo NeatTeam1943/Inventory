@@ -5,6 +5,7 @@ import { useLoad, useSession } from '../lib/session';
 import { fmtQty, placeName } from '../lib/labels';
 import type { Bom, BomLine } from '../lib/types';
 import { ItemPicker } from '../components/ItemPicker';
+import { PlaceSelect } from '../components/PlaceSelect';
 import { Badge, Empty, ErrorBox, Field, Modal, useAction } from '../components/ui';
 
 const money = (n: number | null) => (n == null ? '' : `₪${Number(n).toLocaleString('he-IL', { maximumFractionDigits: 0 })}`);
@@ -60,10 +61,8 @@ function BomEditor({ value, onClose, onSaved }: { value: Partial<Bom>; onClose: 
         </select>
       </Field>
       <Field label="נבנה על (לא חובה)" hint="מקום זמני כמו רובוט. החלקים שכבר שם נספרים כ&quot;מותקן&quot;.">
-        <select value={b.location_id ?? ''} onChange={(e) => setB({ ...b, location_id: e.target.value ? Number(e.target.value) : null })}>
-          <option value="">—</option>
-          {locations.filter((l) => l.active && l.kind !== 'storage').map((l) => <option key={l.id} value={l.id}>{placeName(l)}</option>)}
-        </select>
+        <PlaceSelect label="נבנה על" empty="—" options={locations.filter((l) => l.active && l.kind !== 'storage')}
+          value={b.location_id ?? ''} onChange={(v) => setB({ ...b, location_id: v || null })} />
       </Field>
       {b.id && <label className="check"><input type="checkbox" checked={b.active} onChange={(e) => setB({ ...b, active: e.target.checked })} /> פעיל</label>}
       <ErrorBox error={a.error} />

@@ -3,11 +3,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
 import { fmtQty, isDue, placeName } from '../lib/labels';
-import { photoOf, withInner } from '../lib/places';
+import { pathTo, photoOf, withInner } from '../lib/places';
 import type { ItemHome, ItemSummary, Stock } from '../lib/types';
 import { ItemPhoto } from '../components/ItemPhoto';
 import { LocationImage } from '../components/LocationImage';
 import { MultiSelect } from '../components/MultiSelect';
+import { PlaceSelect } from '../components/PlaceSelect';
 import { useLocationImage } from '../lib/images';
 import { Badge, Empty, ErrorBox } from '../components/ui';
 
@@ -19,7 +20,7 @@ export function PartsPage() {
   const { data, error } = useLoad(() => api.summary(), [], 'summary');
   const [q, setQ] = useState('');
   const [type, setType] = useState('');
-  const [loc, setLoc] = useState('');
+  const [loc, setLoc] = useState<number | ''>('');
   const [teamIds, setTeamIds] = useState<string[]>([]);   // '-' = parts of no team
   const [faulty, setFaulty] = useState(false);
   const [toCount, setToCount] = useState(false);
@@ -28,7 +29,7 @@ export function PartsPage() {
   const [cabinet, setCabinet] = useState<number | null>(null);
 
   const badStates = useMemo(() => new Set(states.filter((s) => !s.counts_as_usable).map((s) => s.id)), [states]);
-  const inLoc = useMemo(() => (loc ? withInner(locations, Number(loc)) : null), [loc, locations]);
+  const inLoc = useMemo(() => (loc ? withInner(locations, loc) : null), [loc, locations]);
   const rows = useMemo(() => (data ?? []).filter((r) =>
     (showInactive || r.active)
     && (!q || r.name.toLowerCase().includes(q.toLowerCase()) || (r.sku ?? '').toLowerCase().includes(q.toLowerCase()))
@@ -39,8 +40,10 @@ export function PartsPage() {
     && (!faulty || r.state_ids.some((s) => badStates.has(s)))), [data, q, type, inLoc, teamIds, faulty, toCount, showInactive, badStates]);
   const dueCount = (data ?? []).filter((r) => r.active && isDue(r.next_count_due)).length;
 
-  const storage = locations.filter((l) => l.kind === 'storage' && l.active);
   const cab = locations.find((l) => l.id === cabinet) ?? null;
+  // cabinets and their areas, and also the place that is open now (a robot, for example)
+  const open = new Set(pathTo(locations, cabinet).map((l) => l.id));
+  const shelves = locations.filter((l) => (l.kind === 'storage' && l.active) || open.has(l.id));
   // an area without a photo of its own is shown on the photo of its cabinet
   const view = photoOf(locations, cabinet);
   const viewId = view?.place.id;
@@ -87,10 +90,7 @@ export function PartsPage() {
             <option value="">כל הסוגים</option>
             {itemTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
-          <select value={loc} onChange={(e) => setLoc(e.target.value)} aria-label="מיקום">
-            <option value="">כל המקומות</option>
-            {locations.filter((l) => l.active).map((l) => <option key={l.id} value={l.id}>{placeName(l)}</option>)}
-          </select>
+          <PlaceSelect label="מיקום" empty="כל המקומות" options={locations.filter((l) => l.active)} value={loc} onChange={setLoc} />
           <MultiSelect label="תחום אחריות" all="כל הצוותים" value={teamIds} onChange={setTeamIds}
             options={[...teams.map((t) => ({ id: t.id, name: t.name })), { id: '-', name: 'כללי' }]} />
           <label className="check"><input type="checkbox" checked={faulty} onChange={(e) => setFaulty(e.target.checked)} /> יש תקולים</label>
@@ -128,10 +128,7 @@ export function PartsPage() {
       </section>
       <section className="image-pane hide-sm">
         <div className="toolbar">
-          <select value={cabinet ?? ''} onChange={(e) => setCabinet(e.target.value ? Number(e.target.value) : null)} aria-label="ארון">
-            <option value="">בחירת ארון…</option>
-            {(cab && !storage.includes(cab) ? [cab, ...storage] : storage).map((l) => <option key={l.id} value={l.id}>{placeName(l)}</option>)}
-          </select>
+          <PlaceSelect label="ארון" empty="בחירת ארון…" options={shelves} value={cabinet ?? ''} onChange={(v) => setCabinet(v || null)} />
           {cab && <Link className="nowrap" to={`/location/${cab.id}`}>לדף המקום</Link>}
         </div>
         {selected && (
@@ -161,7 +158,13 @@ export function PartsPage() {
           <LocationImage
             src={cabImage}
             alt={view?.place.name ?? cab.name}
-            marks={[...(view?.area?.image_rect ? [{ key: 'area', rect: view.area.image_rect, label: view.area.name, place: true, active: true }] : []),
+            marks={[
+              // the whole cabinet: all its areas, to open one; inside an area: only that one
+              ...locations.filter((l) => l.image_rect && (view?.area ? l.id === view.area.id : l.active && l.parent_id === viewId)).map((l) => ({
+                key: 'loc-' + l.id, rect: l.image_rect!, label: l.name, place: true,
+                active: !!view?.area, dim: !view?.area && !!selected,
+                onClick: () => setCabinet(l.id),
+              })),
               ...(homes.data ?? []).filter((h) => h.image_rect && h.location_id === viewId).map((h) => {
               const name = data?.find((d) => d.id === h.item_id)?.name ?? '';
               return { key: String(h.item_id), rect: h.image_rect!, label: name, active: !view?.area && selected?.id === h.item_id, dim: !!view?.area || (!!selected && selected.id !== h.item_id), onClick: () => nav(`/item/${h.item_id}`) };

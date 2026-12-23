@@ -120,7 +120,7 @@ function AddHome({ itemId, existing, onAdded }: { itemId: number; existing: numb
   const { locations } = useSession();
   const [loc, setLoc] = useState<number | ''>('');
   const a = useAction();
-  const ready = loc !== '' && !existing.includes(loc) && canHold(locations, loc);
+  const ready = loc !== '' && canHold(locations, loc, existing);
   return (
     <div>
       <PlacePicker label="הוספת בית" value={loc} onChange={setLoc} kinds={['storage']} exclude={existing} />

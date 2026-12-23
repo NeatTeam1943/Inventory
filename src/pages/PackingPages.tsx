@@ -3,8 +3,10 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
 import { fmtDate, fmtDateTime, fmtQty, packingStatusLabel, placeName } from '../lib/labels';
+import { pathTo, withInner } from '../lib/places';
 import type { Borrowed, Loan, PackingItem, PackingList, PackingStatus } from '../lib/types';
 import { ItemPicker } from '../components/ItemPicker';
+import { PlaceSelect } from '../components/PlaceSelect';
 import { Badge, Empty, ErrorBox, Field, Modal, useAction } from '../components/ui';
 
 export function PackingListsPage() {
@@ -110,13 +112,13 @@ const toTeam = (t: string) => (teamName(t).startsWith('קבוצ') ? `ל${teamNam
 export function PackingPage() {
   const id = Number(useParams().id);
   const nav = useNavigate();
-  const { can, reloadLookups } = useSession();
+  const { can, locations, reloadLookups } = useSession();
   const list = useLoad(() => api.packingList(id), [id]);
   const items = useLoad(() => api.packingItems(id), [id]);
   const containers = useLoad(() => api.packingContainers(id), [id]);
   const loans = useLoad(() => api.loans(id), [id]);
   const borrowed = useLoad(() => api.borrowed(id), [id]);
-  const [source, setSource] = useState('');
+  const [source, setSource] = useState<number | ''>('');
   const [adding, setAdding] = useState<'container' | 'item' | 'loan' | 'borrow' | PackingItem | null>(null);
   const [lending, setLending] = useState<PackingItem | null>(null);
   const a = useAction();
@@ -125,12 +127,13 @@ export function PackingPage() {
   const pl = list.data;
   const locked = pl ? ['packed_out', 'packed_home', 'unpacked'].includes(pl.status) : true;
   const groups = useMemo(() => {
-    const all = (items.data ?? []).filter((i) => !source || String(i.source_location_id) === source);
+    const wanted = source === '' ? null : withInner(locations, source);   // a cabinet with all its areas
+    const all = (items.data ?? []).filter((i) => !wanted || (i.source_location_id != null && wanted.has(i.source_location_id)));
     const byC = new Map<number | null, PackingItem[]>();
     for (const i of all) byC.set(i.container_location_id, [...(byC.get(i.container_location_id) ?? []), i]);
     for (const v of byC.values()) v.sort((x, y) => (x.cell ?? '').localeCompare(y.cell ?? '', 'he', { numeric: true }));
     return byC;
-  }, [items.data, source]);
+  }, [items.data, source, locations]);
 
   if (list.error) return <ErrorBox error={list.error} />;
   if (!pl) return <div className="pad muted">טוען…</div>;
@@ -153,7 +156,9 @@ export function PackingPage() {
     toGiveBack.length > 0 && `דברים להחזיר לקבוצות אחרות: ${toGiveBack.length}`,
   ].filter(Boolean).join(' · ');
   const leaving = isEvent && (pl.status === 'packing_home' || pl.status === 'packed_home') && pending;
-  const sources = [...new Set((items.data ?? []).map((i) => i.source_location_id).filter(Boolean))] as number[];
+  const used = new Set((items.data ?? []).map((i) => i.source_location_id).filter((s) => s != null));
+  const around = new Set([...used].flatMap((s) => pathTo(locations, s).map((l) => l.id)));
+  const sources = locations.filter((l) => around.has(l.id));
 
   return (
     <div className="page">
@@ -193,12 +198,10 @@ export function PackingPage() {
       {unpacking && <p className="muted">סימון פריט מחזיר אותו במערכת למקום הקבוע שלו. ביטול הסימון מבטל את ההחזרה.</p>}
       {leaving && <p className="leaving">לפני שעוזבים: {leaving}</p>}
       <ErrorBox error={a.error ?? items.error ?? loans.error ?? borrowed.error} />
-      {sources.length > 1 && (
+      {used.size > 1 && (
         <div className="filters">
-          <select value={source} onChange={(e) => setSource(e.target.value)} aria-label={unpacking || isReturn ? 'לאיזה ארון' : 'מאיזה ארון'}>
-            <option value="">{unpacking || isReturn ? 'לכל הארונות' : 'מכל הארונות'}</option>
-            {sources.map((s) => <option key={s} value={s}>{unpacking || isReturn ? 'ל' : 'מ'}-{placeName(s)}</option>)}
-          </select>
+          <PlaceSelect label={unpacking || isReturn ? 'לאיזה ארון' : 'מאיזה ארון'} empty={unpacking || isReturn ? 'לכל הארונות' : 'מכל הארונות'}
+            options={sources} value={source} onChange={setSource} />
         </div>
       )}
       {(containers.data ?? []).filter((c) => !isReturn || groups.has(c.location_id)).map((c) => (
@@ -331,10 +334,7 @@ function ContainerDialog({ listId, onClose, onDone }: { listId: number; onClose:
     <Modal title="ארגז ליציאה" onClose={onClose}>
       {comp.length > 0 && (
         <Field label="ארגז קיים">
-          <select value={existing} onChange={(e) => setExisting(e.target.value ? Number(e.target.value) : '')}>
-            <option value="">ארגז חדש…</option>
-            {comp.map((l) => <option key={l.id} value={l.id}>{placeName(l)}</option>)}
-          </select>
+          <PlaceSelect label="ארגז קיים" empty="ארגז חדש…" options={comp} value={existing} onChange={setExisting} />
         </Field>
       )}
       {existing === '' && (

@@ -70,7 +70,7 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
   switch (dialog.kind) {
     case 'move': {
       const s = dialog.stock;
-      const toLoc = active.find((l) => l.id === to && canHold(locations, l.id, s.home_location_id ? [s.home_location_id] : []));
+      const toLoc = active.find((l) => l.id === to && canHold(locations, l.id, [s.location_id]));
       const leavingHome = toLoc && s.home_location_id !== toLoc.id;
       return (
         <Modal title="הזזה" onClose={onClose}>
@@ -210,7 +210,7 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
       );
     case 'add': {
       const homes = dialog.itemId == null ? pickedHomes.data ?? [] : dialog.homes;
-      const placed = to !== '' && canHold(locations, to, homes.map((h) => h.location_id));
+      const placed = to !== '' && canHold(locations, to);
       const atHome = homes.some((h) => h.location_id === to);
       return (
         <Modal title="הוספה למלאי" onClose={onClose}>
@@ -279,7 +279,7 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
       );
     }
     case 'moveAll': {
-      const toLoc = active.find((l) => l.id === to && canHold(locations, l.id));
+      const toLoc = active.find((l) => l.id === to && canHold(locations, l.id, [dialog.locationId]));
       return (
         <Modal title={`להעביר את כל מה שב${dialog.locationName}`} onClose={onClose}>
           <p className="muted">כל החלקים עוברים, גם מהאזורים שבפנים, וכל אחד זוכר מאיפה הוא בא. אחר כך "החזרה למקום" מחזירה הכל.</p>
