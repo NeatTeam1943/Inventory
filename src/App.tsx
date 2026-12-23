@@ -1,5 +1,6 @@
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import { HashRouter, NavLink, Route, Routes } from 'react-router-dom';
+import { lazyPage } from './lib/lazyPage';
 import { configured } from './lib/supabase';
 import { SessionProvider, takeReturnTo, useSession } from './lib/session';
 import { PartsPage } from './pages/PartsPage';
@@ -11,13 +12,14 @@ import { AdminPage } from './pages/AdminPage';
 import { JoinForm, PeoplePage } from './pages/PeoplePage';
 
 import { Icon, Logo, ThemeToggle, Wordmark } from './components/Brand';
+import { ErrorBoundary, PageBoundary } from './components/ErrorBoundary';
 import { FeedbackButton } from './components/Feedback';
 import { UpdateBar } from './components/UpdateBar';
 
 // QR code generation and reading only load when someone opens those pages
-const LabelsPage = lazy(() => import('./pages/LabelsPage').then((m) => ({ default: m.LabelsPage })));
+const LabelsPage = lazyPage(() => import('./pages/LabelsPage').then((m) => ({ default: m.LabelsPage })));
 
-const ScanPage = lazy(() => import('./pages/ScanPage').then((m) => ({ default: m.ScanPage })));
+const ScanPage = lazyPage(() => import('./pages/ScanPage').then((m) => ({ default: m.ScanPage })));
 
 const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('');
 
@@ -86,6 +88,7 @@ function Gate() {
         </div>
       </header>
       <main>
+        <PageBoundary>
         <Routes>
           <Route path="/" element={<PartsPage />} />
           <Route path="/item/new" element={<ItemEditPage />} />
@@ -102,11 +105,12 @@ function Gate() {
           <Route path="/scan" element={<Suspense fallback={<div className="pad muted">טוען…</div>}><ScanPage /></Suspense>} />
           <Route path="*" element={<div className="pad">הדף לא נמצא.</div>} />
         </Routes>
+        </PageBoundary>
       </main>
     </HashRouter>
   );
 }
 
 export default function App() {
-  return <><UpdateBar /><SessionProvider><Gate /></SessionProvider></>;
+  return <><UpdateBar /><ErrorBoundary><SessionProvider><Gate /></SessionProvider></ErrorBoundary></>;
 }
