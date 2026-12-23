@@ -1,6 +1,9 @@
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import type { Rect } from '../lib/types';
 
+// An area on the left half of the photo opens its full name to the right, so the name stays on the photo.
+const side = (r: Rect) => (r.x + r.w / 2 < 0.5 ? ' on-left' : '');
+
 export interface Mark { key: string; rect: Rect; label: string; active?: boolean; dim?: boolean; place?: boolean; onClick?: () => void }
 
 // A location photo with highlighted squares on it.
@@ -12,7 +15,7 @@ export function LocationImage({ src, marks, alt }: { src: string | null; marks: 
       {marks.map((m) => (
         <button
           key={m.key}
-          className={'mark' + (m.active ? ' active' : '') + (m.dim ? ' dim' : '') + (m.place ? ' place' : '')}
+          className={'mark' + (m.active ? ' active' : '') + (m.dim ? ' dim' : '') + (m.place ? ' place' : '') + side(m.rect)}
           style={{ left: `${m.rect.x * 100}%`, top: `${m.rect.y * 100}%`, width: `${m.rect.w * 100}%`, height: `${m.rect.h * 100}%` }}
           title={m.label}
           onClick={m.onClick}
@@ -140,7 +143,7 @@ export function AreaEditor({ src, areas, onChange, newArea }: {
       >
         <img src={src} alt="" draggable={false} />
         {areas.filter((a) => a.rect).map((a) => (
-          <button type="button" key={a.key} className={'mark area' + (sel === a.key || target === a.key ? ' active' : '')}
+          <button type="button" key={a.key} className={'mark area' + (sel === a.key || target === a.key ? ' active' : '') + side(a.rect!)}
             style={{ left: `${a.rect!.x * 100}%`, top: `${a.rect!.y * 100}%`, width: `${a.rect!.w * 100}%`, height: `${a.rect!.h * 100}%` }}
             onClick={() => setSel(sel === a.key ? null : a.key)}>
             <span>{a.name || num(a.key)}</span>
