@@ -63,11 +63,17 @@ export interface PackingItem {
   id: number; list_id: number; item_id: number; quantity: number; source_location_id: number | null;
   container_location_id: number | null; cell: string | null; checked: boolean; checked_at: string | null;
   item_name: string; source_code: string | null; container_code: string | null; container_name: string | null;
+  lent: number;   // how many of these are lent out now
 }
 export interface PackingContainer { list_id: number; location_id: number; checked: boolean; code: string; name: string }
 export interface Loan {
   id: number; list_id: number | null; item_id: number; quantity: number; borrower: string; note: string | null;
-  lent_at: string; returned_at: string | null; item_name: string;
+  lent_at: string; returned_at: string | null; item_name: string; packing_item_id: number | null;
+}
+/** Something we took from another team at a competition. Never part of our stock. */
+export interface Borrowed {
+  id: number; list_id: number; item_id: number | null; item_name: string; quantity: number; lender: string;
+  note: string | null; borrowed_at: string; returned_at: string | null;
 }
 export interface Person {
   id: string; full_name: string; team: string | null; position: Position | null; is_admin: boolean;
