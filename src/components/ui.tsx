@@ -5,7 +5,7 @@ import { Icon } from './Brand';
 // be reported with the window in the screenshot (the header button is behind it).
 export const FEEDBACK_EVENT = 'teamlay:feedback';
 
-export function Modal({ title, onClose, children, isFeedback }: { title: string; onClose: () => void; children: ReactNode; isFeedback?: boolean }) {
+export function Modal({ title, onClose, children, isFeedback, wide }: { title: string; onClose: () => void; children: ReactNode; isFeedback?: boolean; wide?: boolean }) {
   const downOnBg = useRef(false);
   return (
     <div className={isFeedback ? 'modal-bg over' : 'modal-bg'}
@@ -13,7 +13,7 @@ export function Modal({ title, onClose, children, isFeedback }: { title: string;
       // (drawing, marking, selecting text) that started inside the window ends outside it
       onPointerDown={(e) => { downOnBg.current = e.target === e.currentTarget; }}
       onClick={(e) => { if (downOnBg.current && e.target === e.currentTarget) onClose(); downOnBg.current = false; }}>
-      <div className="modal" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <div className={wide ? 'modal wide' : 'modal'} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h2>{title}</h2>
           <div className="modal-tools">

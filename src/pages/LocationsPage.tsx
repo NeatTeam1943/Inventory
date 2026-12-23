@@ -67,7 +67,9 @@ export function LocationsPage() {
   );
 }
 
-export function LocationEditor({ value, onClose, onSaved }: { value: Partial<Location>; onClose: () => void; onSaved?: (id: number) => void }) {
+// Marking areas gets a wide window of its own, so the photo is big (issue 54).
+// startMarking opens it directly; otherwise it is a step inside the form.
+export function LocationEditor({ value, onClose, onSaved, startMarking = false }: { value: Partial<Location>; onClose: () => void; onSaved?: (id: number) => void; startMarking?: boolean }) {
   const { teams, locations, me, can, reloadLookups } = useSession();
   const [l, setL] = useState<Partial<Location>>({ ...value, team_id: value.id ? value.team_id : (can('inventory.edit_all') ? null : me?.team ?? null) });
   const [photo, setPhoto] = useState<File | null>(null);
@@ -75,6 +77,7 @@ export function LocationEditor({ value, onClose, onSaved }: { value: Partial<Loc
   const [rect, setRect] = useState<Rect | null>(value.image_rect ?? null);
   const children = value.id ? locations.filter((c) => c.parent_id === value.id && c.active) : [];
   const [areas, setAreas] = useState<Area[]>(() => children.map((c) => ({ key: 'loc-' + c.id, id: c.id, code: c.code, name: c.name, rect: c.image_rect })));
+  const [marking, setMarking] = useState(startMarking);
   const a = useAction();
   const set = <K extends keyof Location>(k: K, v: Location[K] | null) => setL((p) => ({ ...p, [k]: v }));
   const current = useLocationImage(l.id, l.has_image);
@@ -114,6 +117,21 @@ export function LocationEditor({ value, onClose, onSaved }: { value: Partial<Loc
     onClose();
   };
   const shown = preview ?? current;
+  if (marking && shown) {
+    const back = startMarking ? onClose : () => setMarking(false);
+    return (
+      <Modal wide title={l.name?.trim() ? `סימון אזורים: ${l.name.trim()}` : 'סימון אזורים'} onClose={back}>
+        <AreaEditor src={shown} areas={areas} onChange={setAreas}
+          newArea={(n) => ({ code: '', name: `אזור ${n}` })} />
+        <ErrorBox error={a.error} />
+        <div className="actions">
+          {startMarking
+            ? <button className="primary" disabled={a.busy} onClick={() => a.run(save)}>{a.busy ? 'שומר…' : 'שמירה'}</button>
+            : <button className="primary" onClick={back}>סיום הסימון</button>}
+        </div>
+      </Modal>
+    );
+  }
   return (
     <Modal title={l.id ? 'עריכת מקום' : 'מקום חדש'} onClose={onClose}>
       <Field label="שם *"><input value={l.name ?? ''} onChange={(e) => set('name', e.target.value)} placeholder="למשל: ארון חשמל" autoFocus={!l.id} /></Field>
@@ -148,10 +166,13 @@ export function LocationEditor({ value, onClose, onSaved }: { value: Partial<Loc
         </div>
       </div>
       {shown && (
-        <Field label="אזורים בתוך המקום (מדפים, מגירות…)">
-          <AreaEditor src={shown} areas={areas} onChange={setAreas}
-            newArea={(n) => ({ code: '', name: `אזור ${n}` })} />
-        </Field>
+        <div className="field">
+          <span>אזורים בתוך המקום (מדפים, מגירות…)</span>
+          <div className="areas-summary">
+            <button type="button" onClick={() => setMarking(true)}>סימון אזורים על התמונה</button>
+            {areas.length > 0 && <small>{areas.map((ar) => ar.name.trim() || 'בלי שם').join(', ')}</small>}
+          </div>
+        </div>
       )}
       {parent && (
         <Field label={`איפה זה בתוך ${placeName(parent)}`}>
@@ -330,7 +351,7 @@ export function LocationPage() {
         <LocationEditor value={{ kind: loc.kind, active: true, parent_id: id, team_id: loc.team_id, code: '' }}
           onClose={() => setAddingInner(false)} />
       )}
-      {marking && <LocationEditor value={loc} onClose={() => setMarking(false)} />}
+      {marking && <LocationEditor startMarking value={loc} onClose={() => setMarking(false)} />}
     </div>
   );
 }
