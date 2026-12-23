@@ -257,6 +257,9 @@ export function LocationPage() {
               להחזיר הכל למקום ({awayHere})
             </button>
           )}
+          {loc.kind === 'temporary' && can('inventory.move') && awayHere > 0 && (
+            <button disabled={a.busy} onClick={() => a.run(async () => { nav(`/packing/${await api.createReturnList(id)}`); })}>החזרה עם צ׳קליסט</button>
+          )}
           {loc.kind !== 'storage' && can('inventory.move') && (
             <button onClick={() => setDialog({ kind: 'bring', locationId: area ?? id, locationName: placeName(area ?? id) })}>+ העברת חלק לכאן</button>
           )}

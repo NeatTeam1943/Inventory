@@ -10,6 +10,7 @@ export const packingStatusLabel: Record<PackingStatus, string> = {
   packed_out: 'הכל ארוז לקראת התחרות',
   packing_home: 'אורזים חזרה לסדנה',
   packed_home: 'הכל ארוז לקראת חזרה לסדנה',
+  unpacking: 'פורקים בסדנה',
   unpacked: 'הכל פרוק בסדנה',
 };
 export const actionLabel: Record<string, string> = {

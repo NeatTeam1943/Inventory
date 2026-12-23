@@ -144,6 +144,7 @@ export const api = {
   savePackingList: (p: Partial<PackingList>) => r<number>('save_packing_list', {
     p_id: p.id ?? null, p_name: p.name, p_event_date: p.event_date || null, p_return_date: p.return_date || null, p_is_template: p.is_template ?? false,
   }),
+  createReturnList: (location: number) => r<number>('create_return_list', { p_location: location }),
   copyPackingList: (from: number, name: string, event: string | null, ret: string | null) =>
     r<number>('copy_packing_list', { p_from: from, p_name: name, p_event_date: event, p_return_date: ret }),
   deletePackingList: (id: number) => r('delete_packing_list', { p_id: id }),
