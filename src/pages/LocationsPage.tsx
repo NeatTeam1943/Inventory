@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
 import { fmtAreas, fmtDate, fmtPieces, fmtQty, kindLabel, placeName } from '../lib/labels';
-import { byName, withInner } from '../lib/places';
+import { byName, photoOf, withInner } from '../lib/places';
 import type { Kind, Location, Rect, Stock } from '../lib/types';
 import { AreaEditor, compressImage, LocationImage, RectPicker, type Area } from '../components/LocationImage';
 import { PlaceSelect } from '../components/PlaceSelect';
@@ -83,7 +83,9 @@ export function LocationEditor({ value, onClose, onSaved, startMarking = false }
   const set = <K extends keyof Location>(k: K, v: Location[K] | null) => setL((p) => ({ ...p, [k]: v }));
   const current = useLocationImage(l.id, l.has_image);
   const parent = locations.find((x) => x.id === l.parent_id);
-  const parentImage = useLocationImage(parent?.id, parent?.has_image);
+  // a drawer usually has no photo of its own: it is shown on the photo of its cabinet
+  const onPhoto = photoOf(locations, parent?.id ?? null);
+  const parentImage = useLocationImage(onPhoto?.place.id, onPhoto?.place.has_image);
   useEffect(() => {
     if (!photo) { setPreview(null); return; }
     const u = URL.createObjectURL(photo); setPreview(u);
@@ -93,10 +95,15 @@ export function LocationEditor({ value, onClose, onSaved, startMarking = false }
   // permanent storage can only be inside permanent storage; anything can be inside it (issue 47)
   const fits = (p: Location | undefined, kind = l.kind) => !p || kind !== 'storage' || p.kind === 'storage';
   const own = l.id ? withInner(locations, l.id) : new Set<number>();   // a place can't be inside itself or its own areas
+  // the drawers marked on that photo: tapping one puts this place in it, no marking needed (issue 83)
+  const drawers = locations.filter((c) => c.parent_id === onPhoto?.place.id && c.active && c.image_rect && !own.has(c.id) && fits(c));
   const changeKind = (kind: Kind) => { set('kind', kind); if (!fits(parent, kind)) changeParent(null); };
+  // what an earlier try already created: a second try after a lost connection must not create it twice
+  const made = useRef(new Map<string, number>());
   const save = async () => {
     if (areas.some((ar) => !ar.name.trim())) throw new Error('לכל אזור צריך שם');
-    const id = await api.saveLocation(l);
+    const id = await api.saveLocation({ ...l, id: l.id ?? made.current.get('self') });
+    made.current.set('self', id);
     if (photo) {
       const [data, thumb] = await Promise.all([compressImage(photo), compressImage(photo, 160, 50_000)]);
       await api.setLocationImage(id, data, thumb);
@@ -108,7 +115,8 @@ export function LocationEditor({ value, onClose, onSaved, startMarking = false }
       let cid = ar.id;
       if (!was || was.name !== ar.name.trim()) {
         cid = await api.saveLocation(was ? { ...was, name: ar.name.trim(), kind: was.kind === 'storage' ? l.kind : was.kind }
-          : { code: '', name: ar.name.trim(), kind: l.kind, team_id: l.team_id ?? null, parent_id: id, active: true });
+          : { id: made.current.get(ar.key), code: '', name: ar.name.trim(), kind: l.kind, team_id: l.team_id ?? null, parent_id: id, active: true });
+        made.current.set(ar.key, cid);
       }
       if (JSON.stringify(ar.rect ?? null) !== JSON.stringify(was?.image_rect ?? null)) await api.setLocationRect(cid!, ar.rect);
     }
@@ -179,9 +187,22 @@ export function LocationEditor({ value, onClose, onSaved, startMarking = false }
       {parent && (
         <div className="field">   {/* not a <label>: it would pass a click on the photo to the "clear" button */}
           <span>איפה זה בתוך {placeName(parent)}</span>
-          {parentImage
-            ? <RectPicker src={parentImage} value={rect} onChange={setRect} hint="גוררים על התמונה כדי לסמן איפה המקום הזה נמצא." />
-            : <small className="muted">ל{parent.name} אין עדיין תמונה. אחרי שמוסיפים לו תמונה אפשר לסמן עליה איפה נמצא המקום הזה.</small>}
+          {parentImage && onPhoto ? (
+            onPhoto.place.id === parent.id
+              ? <RectPicker src={parentImage} value={rect} onChange={setRect}
+                  hint={drawers.length ? 'לוחצים על מגירה כדי לבחור אותה, או גוררים על מקום ריק כדי לסמן. לא חובה.' : 'לא חובה: גוררים על התמונה כדי לסמן איפה המקום הזה נמצא.'}
+                  others={drawers.map((c) => (
+                    <button type="button" key={c.id} className={'mark place' + (rect ? ' still' : '')} title={c.name} onClick={() => changeParent(c.id)}
+                      style={{ left: `${c.image_rect!.x * 100}%`, top: `${c.image_rect!.y * 100}%`, width: `${c.image_rect!.w * 100}%`, height: `${c.image_rect!.h * 100}%` }}>
+                      <span>{c.name}</span>
+                    </button>
+                  ))} />
+              : <>
+                  <LocationImage src={parentImage} alt={onPhoto.place.name} onEmpty={() => changeParent(onPhoto.place.id)}
+                    marks={drawers.map((c) => ({ key: String(c.id), rect: c.image_rect!, label: c.name, place: true, active: c.id === onPhoto.area?.id, onClick: () => changeParent(c.id) }))} />
+                  <small>לוחצים על מגירה אחרת כדי להחליף, או על מקום ריק בתמונה כדי לבטל.</small>
+                </>
+          ) : <small className="muted">ל{parent.name} אין עדיין תמונה. אחרי שמוסיפים לו תמונה אפשר לסמן עליה איפה נמצא המקום הזה.</small>}
         </div>
       )}
       {l.kind === 'temporary' && (

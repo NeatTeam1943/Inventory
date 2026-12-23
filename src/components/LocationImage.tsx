@@ -70,8 +70,9 @@ export function RectPicker({ src, value, onChange, hint = 'גוררים על ה�
         ref={box}
         className="locimg picker"
         onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
+          if (!gripAt(e) && (e.target as HTMLElement).closest('.mark')) return;   // one of `others`: a tap picks it
           const p = pos(e), grip = gripAt(e);
+          e.currentTarget.setPointerCapture(e.pointerId);
           if (grip && value) { setEdit({ grip, from: p, was: value, rect: value }); return; }
           setStart(p); setDraft({ ...p, w: 0, h: 0 });
         }}
@@ -168,6 +169,26 @@ export function AreaEditor({ src, areas, onChange, newArea }: {
     }
     setTarget(null);
   };
+  // Many equal drawers without drawing each one (issue 83): the frame is the square that was
+  // just drawn around them, or the whole photo. A saved area is never replaced, it may hold parts.
+  const [rows, setRows] = useState(4);
+  const [cols, setCols] = useState(2);
+  const frame = areas.find((a) => a.key === sel && !a.id && a.rect);
+  const split = () => {
+    const f = frame?.rect ?? { x: 0, y: 0, w: 1, h: 1 };
+    const kept = areas.filter((a) => a !== frame);
+    const w = f.w / cols, h = f.h / rows, stamp = Date.now();
+    const cells = Array.from({ length: rows * cols }, (_, i) => ({
+      key: `new-${stamp}-${i}`, ...newArea(kept.length + i + 1),
+      // numbered like Hebrew is read: from the right, row after row
+      rect: round({ x: f.x + (cols - 1 - (i % cols)) * w, y: f.y + Math.floor(i / cols) * h, w, h }),
+    }));
+    onChange([...kept, ...cells]);
+    setSel(null); setTarget(null);
+  };
+  const size = (label: string, value: number, onSize: (n: number) => void) => (
+    <label>{label} <input type="number" min="1" max="12" value={value} onChange={(e) => onSize(clamp(Math.round(Number(e.target.value)) || 1, 1, 12))} /></label>
+  );
   const set = (key: string, patch: Partial<Area>) => onChange(areas.map((a) => (a.key === key ? { ...a, ...patch } : a)));
   const num = (key: string) => areas.findIndex((a) => a.key === key) + 1;
   return (
@@ -215,6 +236,15 @@ export function AreaEditor({ src, areas, onChange, newArea }: {
           ? 'גוררים פינה או צד של האזור המסומן כדי לשנות גודל, ואת האמצע כדי להזיז. לחיצה על מקום ריק בתמונה מבטלת את הבחירה.'
           : 'גוררים על התמונה ריבוע סביב כל מדף / מגירה / אזור. כל ריבוע הוא אזור במקום הזה, ואפשר לשים בו חלקים.'}
       </small>
+      <div className="area-split">
+        <strong>חלוקה למגירות, בלי לצייר כל אחת</strong>
+        <div className="inline">
+          {size('שורות', rows, setRows)}
+          {size('טורים', cols, setCols)}
+          <button type="button" onClick={split}>{frame ? 'חלוקת הריבוע' : 'חלוקת התמונה'}</button>
+        </div>
+        <small className="muted">{frame ? 'הריבוע המסומן יתחלק למגירות שוות.' : 'כל התמונה תתחלק למגירות שוות. אם יש מסגרת מסביב, קודם מציירים ריבוע אחד סביב כל המגירות.'}</small>
+      </div>
       {areas.length > 0 && (
         <table className="plain areas">
           <tbody>
