@@ -43,8 +43,10 @@ export function ScanPage() {
         look();
       } catch (e) {
         if (!alive) return;
-        setProblem((e as Error).name === 'NotAllowedError'
-          ? 'אין הרשאה למצלמה. אפשר לאשר אותה בהגדרות הדפדפן, או לצלם את התווית:'
+        const why = (e as Error).name;
+        setProblem(why === 'NotFoundError' ? 'לא מצאנו מצלמה במכשיר הזה. אפשר לפתוח את האתר בטלפון ולסרוק משם, או לבחור כאן תמונה של התווית:'
+          : why === 'NotAllowedError' ? 'אין הרשאה למצלמה. אפשר לאשר אותה בהגדרות הדפדפן, או לצלם את התווית:'
+          : why === 'NotReadableError' ? 'המצלמה תפוסה, אולי בתוכנה אחרת כמו Zoom. אפשר לסגור אותה ולנסות שוב, או לצלם את התווית:'
           : 'המצלמה לא נפתחה. אפשר לצלם את התווית:');
       }
     })();
