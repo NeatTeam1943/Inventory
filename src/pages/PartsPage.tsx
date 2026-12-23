@@ -9,6 +9,8 @@ import { LocationImage } from '../components/LocationImage';
 import { useLocationImage } from '../lib/images';
 import { Badge, Empty, ErrorBox } from '../components/ui';
 
+const inUse = (r: ItemSummary) => Number(r.in_use) + Number(r.away_competition);
+
 export function PartsPage() {
   const { teams, itemTypes, locations, states, can } = useSession();
   const nav = useNavigate();
@@ -80,7 +82,7 @@ export function PartsPage() {
         {data && rows.length === 0 && <Empty>לא נמצאו חלקים.</Empty>}
         <table className="parts">
           <thead>
-            <tr><th>חלק</th><th>זמין</th><th>בשימוש</th><th className="hide-sm">בתחרות</th><th className="hide-sm">תקול</th><th className="hide-sm">מקום</th></tr>
+            <tr><th>חלק</th><th>זמין</th><th>בשימוש</th><th className="hide-sm">תקול</th><th className="hide-sm">מקום</th></tr>
           </thead>
           <tbody>
             {rows.map((r) => (
@@ -92,8 +94,11 @@ export function PartsPage() {
                   {r.has_overdue && <span className="warn" title="משהו לא חזר בזמן"> ⏰</span>}
                 </td>
                 <td>{fmtQty(r.available)}</td>
-                <td>{Number(r.in_use) ? fmtQty(r.in_use) : ''}</td>
-                <td className="hide-sm">{Number(r.away_competition) ? fmtQty(r.away_competition) : ''}</td>
+                {/* what is packed for a competition is in use too, exactly like on a robot */}
+                <td>
+                  {inUse(r) > 0 && fmtQty(inUse(r))}
+                  {Number(r.away_competition) > 0 && <div className="muted packed-note">{fmtQty(r.away_competition)} בארגזים</div>}
+                </td>
                 <td className="hide-sm">{Number(r.not_usable) ? <span className="bad">{fmtQty(r.not_usable)}</span> : ''}</td>
                 <td className="hide-sm nowrap">{r.home_codes.map(placeNameByCode).join(', ')}</td>
               </tr>

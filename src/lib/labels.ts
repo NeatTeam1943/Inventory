@@ -1,13 +1,13 @@
 import type { Kind, Location, PackingStatus, Position } from './types';
 
-export const kindLabel: Record<Kind, string> = { storage: 'אחסון קבוע', temporary: 'מיקום זמני', competition: 'תחרות' };
+export const kindLabel: Record<Kind, string> = { storage: 'אחסון קבוע', temporary: 'מיקום זמני', competition: 'ארגז ליציאה' };
 export const positionLabel: Record<Position, string> = {
   member: 'חבר/ת צוות', team_lead: 'רש"צ', captain: 'קפטן/ית', mentor: 'מנטור/ית',
 };
 export const roleLabel: Record<string, string> = { ...positionLabel, admin: 'מנהל/ת מערכת' };
 export const packingStatusLabel: Record<PackingStatus, string> = {
-  packing_out: 'אורזים לתחרות',
-  packed_out: 'הכל ארוז לקראת התחרות',
+  packing_out: 'אורזים ליציאה',
+  packed_out: 'הכל ארוז לקראת היציאה',
   packing_home: 'אורזים חזרה לסדנה',
   packed_home: 'הכל ארוז לקראת חזרה לסדנה',
   unpacking: 'פורקים בסדנה',

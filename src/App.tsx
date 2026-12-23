@@ -15,8 +15,10 @@ import { Icon, Logo, ThemeToggle, Wordmark } from './components/Brand';
 import { FeedbackButton } from './components/Feedback';
 import { UpdateBar } from './components/UpdateBar';
 
-// QR code generation only loads when someone opens the labels page
+// QR code generation and reading only load when someone opens those pages
 const LabelsPage = lazy(() => import('./pages/LabelsPage').then((m) => ({ default: m.LabelsPage })));
+
+const ScanPage = lazy(() => import('./pages/ScanPage').then((m) => ({ default: m.ScanPage })));
 
 const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('');
 
@@ -31,7 +33,7 @@ function Gate() {
           <Logo size={72} />
           <h1 className="login-title" dir="ltr"><span className="wm-a">Tea</span><span className="wm-b">Mlay</span></h1>
           <div className="login-he">טימלאי</div>
-          <p className="muted">המלאי של Neat Team 1943<br />מה יש, איפה זה, ומה יוצא לתחרות.</p>
+          <p className="muted">המלאי של Neat Team 1943<br />מה יש, איפה זה, ומה יוצא איתנו.</p>
           <button className="primary big google" onClick={signIn}>
             <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#fff" d="M44.5 20H24v8.5h11.8C34.7 33.9 30.1 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 4.1 29.6 2 24 2 11.8 2 2 11.8 2 24s9.8 22 22 22c11 0 21-8 21-22 0-1.3-.2-2.7-.5-4z"/></svg>
             כניסה עם Google
@@ -71,12 +73,13 @@ function Gate() {
           <NavLink to="/" end><Icon name="parts" /><span>חלקים</span></NavLink>
           <NavLink to="/locations"><Icon name="places" /><span>מקומות</span></NavLink>
           <NavLink to="/away"><Icon name="away" /><span className="lg">מחוץ למקום</span><span className="sm">בחוץ</span></NavLink>
-          <NavLink to="/packing"><Icon name="comp" /><span>תחרויות</span></NavLink>
+          <NavLink to="/packing"><Icon name="comp" /><span>צ׳קליסטים</span></NavLink>
           <NavLink to="/bom"><Icon name="bom" /><span>BOM</span></NavLink>
           {(can('users.approve') || can('users.edit_membership')) && <NavLink to="/people"><Icon name="people" /><span>אנשים</span></NavLink>}
           {(can('inventory.manage') || can('users.grant_permissions')) && <NavLink to="/admin"><Icon name="admin" /><span>ניהול</span></NavLink>}
         </nav>
         <div className="who">
+          <NavLink to="/scan" className="icon-btn scan-link" title="סריקת תווית QR" aria-label="סריקת תווית QR"><Icon name="scan" size={20} /></NavLink>
           <FeedbackButton />
           <ThemeToggle />
           <span className="avatar" title={me.full_name}>{initials(me.full_name)}</span>
@@ -100,6 +103,7 @@ function Gate() {
           <Route path="/bom" element={<BomListPage />} />
           <Route path="/bom/:id" element={<BomPage />} />
           <Route path="/labels" element={<Suspense fallback={<div className="pad muted">טוען…</div>}><LabelsPage /></Suspense>} />
+          <Route path="/scan" element={<Suspense fallback={<div className="pad muted">טוען…</div>}><ScanPage /></Suspense>} />
           <Route path="*" element={<div className="pad">הדף לא נמצא.</div>} />
         </Routes>
       </main>

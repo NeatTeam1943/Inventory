@@ -510,3 +510,14 @@ td.qty { text-align: start; }
   .modal.wide .area-side { max-height: 74vh; overflow: auto; }
 }
 @media (max-width: 900px) { .modal.wide .locimg img { max-height: 55vh; } }
+
+/* ---------- scanning a label, and taking parts from the place it opened */
+.scan-page { max-width: 560px; margin-inline: auto; }
+.scan-video { display: block; width: 100%; max-height: 60vh; object-fit: cover; background: #000; border-radius: var(--radius); margin-bottom: .8rem; }
+.take-list { list-style: none; margin: 0 0 .8rem; padding: 0; }
+.take-list li { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.take-list li:last-child { border-bottom: 0; }
+.stepper { display: flex; gap: .3rem; flex: none; }
+.stepper input { width: 4rem; text-align: center; }
+.stepper button { min-width: 2.5rem; }
+.packed-note { font-size: .78rem; white-space: nowrap; }
