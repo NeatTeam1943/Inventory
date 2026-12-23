@@ -19,6 +19,7 @@ export const actionLabel: Record<string, string> = {
 export const fmtQty = (n: number) => (Number.isInteger(Number(n)) ? String(Number(n)) : Number(n).toFixed(2).replace(/\.?0+$/, ''));
 // how much is in a place, in plain words (issue 40)
 export const fmtPieces = (n: number) => (Number(n) === 0 ? 'ריק' : Number(n) === 1 ? 'פריט אחד' : `${fmtQty(n)} פריטים`);
+export const fmtAreas = (n: number) => (n === 1 ? 'אזור אחד' : `${n} אזורים`);
 export const fmtDate = (s: string | null) => (s ? new Date(s).toLocaleDateString('he-IL') : '');
 // a count whose time has come, and the countdown to it
 export const isDue = (due: string | null) => due != null && new Date(due).getTime() <= Date.now();

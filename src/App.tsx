@@ -9,7 +9,6 @@ import { AwayPage, LocationPage, LocationsPage } from './pages/LocationsPage';
 import { PackingListsPage, PackingPage } from './pages/PackingPages';
 import { AdminPage } from './pages/AdminPage';
 import { JoinForm, PeoplePage } from './pages/PeoplePage';
-import { BomListPage, BomPage } from './pages/BomPages';
 
 import { Icon, Logo, ThemeToggle, Wordmark } from './components/Brand';
 import { FeedbackButton } from './components/Feedback';
@@ -74,7 +73,6 @@ function Gate() {
           <NavLink to="/locations"><Icon name="places" /><span>מקומות</span></NavLink>
           <NavLink to="/away"><Icon name="away" /><span className="lg">מחוץ למקום</span><span className="sm">בחוץ</span></NavLink>
           <NavLink to="/packing"><Icon name="comp" /><span>צ׳קליסטים</span></NavLink>
-          <NavLink to="/bom"><Icon name="bom" /><span>BOM</span></NavLink>
           {(can('users.approve') || can('users.edit_membership')) && <NavLink to="/people"><Icon name="people" /><span>אנשים</span></NavLink>}
           {(can('inventory.manage') || can('users.grant_permissions')) && <NavLink to="/admin"><Icon name="admin" /><span>ניהול</span></NavLink>}
         </nav>
@@ -100,8 +98,6 @@ function Gate() {
           <Route path="/packing/:id" element={<PackingPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/people" element={<PeoplePage />} />
-          <Route path="/bom" element={<BomListPage />} />
-          <Route path="/bom/:id" element={<BomPage />} />
           <Route path="/labels" element={<Suspense fallback={<div className="pad muted">טוען…</div>}><LabelsPage /></Suspense>} />
           <Route path="/scan" element={<Suspense fallback={<div className="pad muted">טוען…</div>}><ScanPage /></Suspense>} />
           <Route path="*" element={<div className="pad">הדף לא נמצא.</div>} />

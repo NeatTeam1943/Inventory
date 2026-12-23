@@ -35,7 +35,8 @@ function PermissionMatrix() {
       <table className="parts plain matrix">
         <thead><tr><th>הרשאה</th>{ROLES.map((r) => <th key={r}>{roleLabel[r]}</th>)}</tr></thead>
         <tbody>
-          {(data ?? []).map((p) => (
+          {/* the BOM is off the site (issue 77); its tables and permission stay in the database */}
+          {(data ?? []).filter((p) => p.key !== 'inventory.bom').map((p) => (
             <tr key={p.key}>
               <td>{p.label} <span className="muted">· {p.grp}</span></td>
               {ROLES.map((r) => (

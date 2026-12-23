@@ -2,7 +2,7 @@ import { clearCache } from './cache';
 import { checkVersion } from './version';
 import { inv, supabase } from './supabase';
 import type {
-  Bom, BomLine, Borrowed,
+  Borrowed,
   Item, ItemHome, ItemSummary, ItemType, Loan, Location, Me, Movement, PackingContainer, PackingItem,
   PackingList, PackingStatus, Permission, Person, Position, Rect, State, Stock, Team,
 } from './types';
@@ -181,18 +181,4 @@ export const api = {
     r<number>('send_feedback', { p_title: title, p_body: body, p_page: page, p_screenshot: screenshot, p_user_agent: navigator.userAgent }),
   myFeedback: () => rows<{ id: number; created_at: string; title: string; status: 'pending' | 'sent' | 'failed'; issue_number: number | null; issue_url: string | null }>(
     inv().from('my_feedback').select('*').order('created_at', { ascending: false }).limit(20)),
-
-  // ---- BOM
-  boms: () => rows<Bom>(inv().from('boms').select('*').order('name')),
-  bom: async (id: number) => (await rows<Bom>(inv().from('boms').select('*').eq('id', id)))[0] ?? null,
-  bomLines: (bom: number) => rows<BomLine>(inv().from('bom_lines').select('*').eq('bom_id', bom).order('sort').order('id')),
-  saveBom: (b: Partial<Bom>) => r<number>('save_bom', {
-    p_id: b.id ?? null, p_name: b.name, p_description: b.description ?? null, p_team: b.team_id ?? null,
-    p_location: b.location_id ?? null, p_active: b.active ?? true,
-  }),
-  copyBom: (from: number, name: string) => r<number>('copy_bom', { p_from: from, p_name: name }),
-  deleteBom: (id: number) => r('delete_bom', { p_id: id }),
-  setBomLine: (bom: number, item: number, qty: number, notes: string | null) =>
-    r('set_bom_line', { p_bom: bom, p_item: item, p_quantity: qty, p_notes: notes }),
-
 };
