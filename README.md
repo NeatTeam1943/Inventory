@@ -2,7 +2,7 @@
 
 Teamlay = team + מלאי. המלאי של Neat Team 1943 (וגם FTC 17056).
 
-מערכת המלאי של הסדנה: מה יש, כמה, איפה זה גר, איפה זה עכשיו, ואריזה לתחרויות.
+מערכת המלאי של הסדנה: מה יש, כמה, איפה זה גר, איפה זה עכשיו, ואריזה לתחרויות וליציאות אחרות.
 אתר סטטי ב-GitHub Pages (https://neatteam1943.github.io/Inventory/), הנתונים ב-Supabase. הריפו: NeatTeam1943/Inventory.
 
 ## איך זה בנוי
@@ -74,7 +74,7 @@ supabase/migrations/0015_item_counting.sql  ספירה לפי חלק: כל כמ�
 supabase/migrations/0016_checklist_loans.sql  השאלות בתוך שורות הצ'קליסט, וציוד שלקחנו מקבוצות אחרות
 supabase/tests/                          בדיקות SQL
 src/lib/                                 api, session, types
-src/pages/                               חלקים, חלק, מקומות, מחוץ למקום, תחרויות, BOM, אנשים, ניהול, תוויות QR
+src/pages/                               חלקים, חלק, מקומות, מחוץ למקום, צ׳קליסטים, BOM, אנשים, ניהול, תוויות QR, סריקה
 src/components/                          תמונת מקום עם סימונים, דיאלוגים של מלאי
 ```
 

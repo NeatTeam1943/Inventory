@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
 import { fmtDate, fmtPieces, fmtQty, kindLabel, placeName } from '../lib/labels';
@@ -8,6 +8,7 @@ import { AreaEditor, compressImage, LocationImage, RectPicker, type Area } from 
 import { PhotoInput } from '../components/PhotoInput';
 import { rememberLocationImage, useLocationImage } from '../lib/images';
 import { StockDialogView, type StockDialog } from '../components/StockDialogs';
+import { TakeDialog } from '../components/TakeDialog';
 import { Badge, Empty, ErrorBox, Field, Modal, MoreActions, useAction } from '../components/ui';
 
 // every place inside this one, at any depth
@@ -208,6 +209,7 @@ export function LocationPage() {
   const homes = useLoad(() => api.homes({ location: ids }), [key], `place-homes:${key}`);
   const [area, setArea] = useState<number | null>(null);
   const [dialog, setDialog] = useState<StockDialog | null>(null);
+  const [params, setParams] = useSearchParams();
   const [editing, setEditing] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   const [marking, setMarking] = useState(false);
@@ -222,6 +224,9 @@ export function LocationPage() {
   const parentLoc = loc?.parent_id ? locations.find((l) => l.id === loc.parent_id) : undefined;
 
   if (!loc) return <div className="pad muted">טוען…</div>;
+  // ?take=1 comes from scanning this place's label
+  const mayTake = can('inventory.move') && (here.data ?? []).length > 0;
+  const setTaking = (on: boolean) => setParams(on ? { take: '1' } : {}, { replace: true });
   const awayHere = (here.data ?? []).filter((s) => s.is_away).length;
   const awayIn = [...new Set((here.data ?? []).filter((s) => s.is_away).map((s) => s.location_id))];
   const names = new Map((here.data ?? []).concat(belongs.data ?? []).map((s) => [s.item_id, s.item_name]));
@@ -252,8 +257,9 @@ export function LocationPage() {
           {loc.description && <p>{loc.description}</p>}
         </div>
         <div className="actions">
+          {loc.kind === 'storage' && mayTake && <button className="primary" onClick={() => setTaking(true)}>לקחת מכאן</button>}
           {can('inventory.move') && awayHere > 0 && (
-            <button className="primary" disabled={a.busy} onClick={() => window.confirm('להחזיר כל מה שכאן לבית שלו?') && a.run(async () => { for (const l of awayIn) await api.returnLocationHome(l); }, reload)}>
+            <button className={loc.kind === 'storage' ? '' : 'primary'} disabled={a.busy} onClick={() => window.confirm('להחזיר כל מה שכאן לבית שלו?') && a.run(async () => { for (const l of awayIn) await api.returnLocationHome(l); }, reload)}>
               להחזיר הכל למקום ({awayHere})
             </button>
           )}
@@ -359,6 +365,7 @@ export function LocationPage() {
         </section>
       </div>
       {dialog && <StockDialogView dialog={dialog} onClose={() => setDialog(null)} onDone={reload} />}
+      {params.has('take') && mayTake && <TakeDialog key={id} place={loc} rows={here.data!} onClose={() => setTaking(false)} onDone={reload} />}
       {editing && <LocationEditor value={loc} onClose={() => setEditing(false)} />}
       {addingInner && (
         <LocationEditor value={{ kind: loc.kind, active: true, parent_id: id, team_id: loc.team_id, code: '' }}
@@ -380,7 +387,7 @@ export function AwayPage() {
   return (
     <div className="page">
       <h1>מחוץ למקום</h1>
-      <p className="muted">כל מה שלא נמצא בבית שלו: על רובוט, בתחרות או בכל מקום זמני. באיחור למעלה.</p>
+      <p className="muted">כל מה שלא נמצא בבית שלו: על רובוט, בארגז שיצא איתנו או בכל מקום זמני. באיחור למעלה.</p>
       <ErrorBox error={away.error ?? a.error} />
       {away.data && rows.length === 0 && <Empty>הכל במקום.</Empty>}
       <div className="table-scroll">

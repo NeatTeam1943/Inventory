@@ -18,16 +18,15 @@ export function PackingListsPage() {
   return (
     <div className="page">
       <div className="page-head">
-        <h1>תחרויות</h1>
+        <h1>צ׳קליסטים</h1>
         {can('inventory.pack') && (
           <div className="actions">
-            <button className="primary" onClick={() => setCreating({ template: false })}>+ תחרות</button>
+            <button className="primary" onClick={() => setCreating({ template: false })}>+ צ׳קליסט</button>
             <button onClick={() => setCreating({ template: true })}>+ תבנית</button>
           </div>
         )}
       </div>
       <ErrorBox error={lists.error} />
-      <h2>תחרויות</h2>
       {lists.data && events.length === 0 && <Empty>עוד אין.</Empty>}
       <div className="cards">
         {events.map((l) => (
@@ -53,14 +52,14 @@ export function PackingListsPage() {
         </>
       )}
       <h2>תבניות</h2>
-      <p className="muted">מה שתמיד לוקחים, מוגדר מראש (גם לפני העונה). כל תחרות מתחילה מעותק.</p>
+      <p className="muted">מה שתמיד לוקחים, מוגדר מראש (גם לפני העונה). כל צ׳קליסט יכול להתחיל מעותק.</p>
       <div className="cards">
         {templates.map((l) => (
           <div key={l.id} className="loc-card">
             <div>
               <Link to={`/packing/${l.id}`}><strong>{l.name}</strong></Link>
               <div className="muted">{l.item_count} פריטים</div>
-              {can('inventory.pack') && <button onClick={() => setCreating({ from: l, template: false })}>תחרות חדשה מהתבנית</button>}
+              {can('inventory.pack') && <button onClick={() => setCreating({ from: l, template: false })}>צ׳קליסט חדש מהתבנית</button>}
             </div>
           </div>
         ))}
@@ -76,11 +75,11 @@ function NewListDialog({ from, template, onClose, onCreated }: { from?: PackingL
   const [ret, setRet] = useState('');
   const a = useAction();
   return (
-    <Modal title={template ? 'תבנית חדשה' : from ? `תחרות מתוך "${from.name}"` : 'תחרות חדשה'} onClose={onClose}>
-      <Field label="שם"><input value={name} onChange={(e) => setName(e.target.value)} placeholder={template ? 'ציוד קבוע לתחרות' : 'מחוזי 1'} /></Field>
+    <Modal title={template ? 'תבנית חדשה' : from ? `צ׳קליסט מתוך "${from.name}"` : 'צ׳קליסט חדש'} onClose={onClose}>
+      <Field label="שם"><input value={name} onChange={(e) => setName(e.target.value)} placeholder={template ? 'ציוד קבוע לתחרות' : 'מחוזי 1, יום גיוסים…'} /></Field>
       {!template && (
         <div className="grid2">
-          <Field label="תאריך התחרות"><input type="date" value={event} onChange={(e) => setEvent(e.target.value)} /></Field>
+          <Field label="מתי יוצאים"><input type="date" value={event} onChange={(e) => setEvent(e.target.value)} /></Field>
           <Field label="חוזרים לסדנה"><input type="date" value={ret} onChange={(e) => setRet(e.target.value)} /></Field>
         </div>
       )}
@@ -97,7 +96,7 @@ function NewListDialog({ from, template, onClose, onCreated }: { from?: PackingL
 }
 
 const next: Partial<Record<PackingStatus, { to: PackingStatus; label: string; back?: { to: PackingStatus; label: string } }>> = {
-  packing_out: { to: 'packed_out', label: 'הכל ארוז לקראת התחרות' },
+  packing_out: { to: 'packed_out', label: 'הכל ארוז לקראת היציאה' },
   packed_out: { to: 'packing_home', label: 'איפוס הצ׳קליסט לאריזה הביתה', back: { to: 'packing_out', label: 'פתיחה מחדש' } },
   packing_home: { to: 'packed_home', label: 'הכל ארוז לקראת חזרה לסדנה' },
   packed_home: { to: 'unpacking', label: 'פריקה בסדנה עם צ׳קליסט', back: { to: 'packing_home', label: 'פתיחה מחדש' } },
@@ -329,7 +328,7 @@ function ContainerDialog({ listId, onClose, onDone }: { listId: number; onClose:
   const a = useAction();
   const comp = locations.filter((l) => l.kind === 'competition');
   return (
-    <Modal title="ארגז לתחרות" onClose={onClose}>
+    <Modal title="ארגז ליציאה" onClose={onClose}>
       {comp.length > 0 && (
         <Field label="ארגז קיים">
           <select value={existing} onChange={(e) => setExisting(e.target.value ? Number(e.target.value) : '')}>
