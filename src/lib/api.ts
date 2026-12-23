@@ -2,7 +2,7 @@ import { clearCache } from './cache';
 import { checkVersion } from './version';
 import { inv, supabase } from './supabase';
 import type {
-  Bom, BomLine,
+  Bom, BomLine, Borrowed,
   Item, ItemHome, ItemSummary, ItemType, Loan, Location, Me, Movement, PackingContainer, PackingItem,
   PackingList, PackingStatus, Permission, Person, Position, Rect, State, Stock, Team,
 } from './types';
@@ -168,7 +168,13 @@ export const api = {
   },
   lend: (list: number | null, item: number, qty: number, borrower: string, note: string | null) =>
     r<number>('lend', { p_list: list, p_item: item, p_quantity: qty, p_borrower: borrower, p_note: note }),
+  lendLine: (line: number, qty: number, borrower: string, note: string | null) =>
+    r<number>('lend_line', { p_line: line, p_quantity: qty, p_borrower: borrower, p_note: note }),
   returnLoan: (id: number) => r('return_loan', { p_id: id }),
+  borrowed: (list: number) => rows<Borrowed>(inv().from('borrowed').select('*').eq('list_id', list).order('borrowed_at', { ascending: false })),
+  borrow: (list: number, name: string, qty: number, lender: string, note: string | null) =>
+    r<number>('borrow', { p_list: list, p_item_name: name, p_quantity: qty, p_lender: lender, p_note: note }),
+  returnBorrowed: (id: number) => r('return_borrowed', { p_id: id }),
 
   // ---- feedback (becomes a GitHub issue; see .github/workflows/feedback.yml)
   sendFeedback: (title: string, body: string | null, page: string, screenshot: string | null) =>

@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
 import { fmtDate, fmtDateTime, fmtQty, packingStatusLabel, placeName } from '../lib/labels';
-import type { PackingItem, PackingList, PackingStatus } from '../lib/types';
+import type { Borrowed, Loan, PackingItem, PackingList, PackingStatus } from '../lib/types';
 import { ItemPicker } from '../components/ItemPicker';
 import { Badge, Empty, ErrorBox, Field, Modal, useAction } from '../components/ui';
 
@@ -104,18 +104,24 @@ const next: Partial<Record<PackingStatus, { to: PackingStatus; label: string; ba
   unpacking: { to: 'unpacked', label: 'הכל פרוק בסדנה' },
 };
 
+/** Teams are usually written as just their number. */
+const teamName = (t: string) => (/^\d+$/.test(t.trim()) ? `קבוצה ${t.trim()}` : t);
+const toTeam = (t: string) => (teamName(t).startsWith('קבוצ') ? `ל${teamName(t)}` : `ל-${t}`);
+
 export function PackingPage() {
   const id = Number(useParams().id);
   const nav = useNavigate();
-  const { can } = useSession();
+  const { can, reloadLookups } = useSession();
   const list = useLoad(() => api.packingList(id), [id]);
   const items = useLoad(() => api.packingItems(id), [id]);
   const containers = useLoad(() => api.packingContainers(id), [id]);
   const loans = useLoad(() => api.loans(id), [id]);
+  const borrowed = useLoad(() => api.borrowed(id), [id]);
   const [source, setSource] = useState('');
-  const [adding, setAdding] = useState<'container' | 'item' | 'loan' | PackingItem | null>(null);
+  const [adding, setAdding] = useState<'container' | 'item' | 'loan' | 'borrow' | PackingItem | null>(null);
+  const [lending, setLending] = useState<PackingItem | null>(null);
   const a = useAction();
-  const reload = () => { list.reload(); items.reload(); containers.reload(); loans.reload(); };
+  const reload = () => { list.reload(); items.reload(); containers.reload(); loans.reload(); borrowed.reload(); };
 
   const pl = list.data;
   const locked = pl ? ['packed_out', 'packed_home', 'unpacked'].includes(pl.status) : true;
@@ -134,6 +140,20 @@ export function PackingPage() {
   const isReturn = pl.kind === 'return';
   const manage = can(isReturn ? 'inventory.move' : 'inventory.pack');
   const editable = can('inventory.pack') && !locked && !unpacking;
+  const isEvent = !pl.is_template && !isReturn;
+  const canLend = isEvent && can('inventory.pack') && !unpacking && pl.status !== 'unpacked';
+  const openLoans = (loans.data ?? []).filter((l) => !l.returned_at);
+  const toGiveBack = (borrowed.data ?? []).filter((b) => !b.returned_at);
+  const returnLoan = can('inventory.move') ? (l: Loan) => a.run(async () => { await api.returnLoan(l.id); await reloadLookups(); }, reload) : undefined;
+  const giveBack = can('inventory.move') ? (b: Borrowed) => a.run(() => api.returnBorrowed(b.id), reload) : undefined;
+  // A part we also took from another team is marked once, under its first visible line.
+  const firstLine = new Map<number, number>();
+  for (const rows of groups.values()) for (const i of rows) if (!firstLine.has(i.item_id)) firstLine.set(i.item_id, i.id);
+  const pending = [
+    openLoans.length > 0 && `השאלות שלא חזרו אלינו: ${openLoans.length}`,
+    toGiveBack.length > 0 && `דברים להחזיר לקבוצות אחרות: ${toGiveBack.length}`,
+  ].filter(Boolean).join(' · ');
+  const leaving = isEvent && (pl.status === 'packing_home' || pl.status === 'packed_home') && pending;
   const sources = [...new Set((items.data ?? []).map((i) => i.source_location_id).filter(Boolean))] as number[];
 
   return (
@@ -152,7 +172,7 @@ export function PackingPage() {
         <div className="actions">
           {manage && !pl.is_template && step && (
             <>
-              <button className="primary" disabled={a.busy} onClick={() => window.confirm((isReturn ? 'לסיים את ההחזרה' : step.label) + '?') && a.run(() => api.setPackingStatus(id, step.to), reload)}>{isReturn ? 'סיום ההחזרה' : step.label}</button>
+              <button className="primary" disabled={a.busy} onClick={() => window.confirm((leaving ? leaving + '\n' : '') + (isReturn ? 'לסיים את ההחזרה' : step.label) + '?') && a.run(() => api.setPackingStatus(id, step.to), reload)}>{isReturn ? 'סיום ההחזרה' : step.label}</button>
               {pl.status === 'packed_home' && (
                 <button disabled={a.busy} onClick={() => window.confirm('להחזיר הכל למקום בבת אחת, בלי צ׳קליסט?') && a.run(() => api.setPackingStatus(id, 'unpacked'), reload)}>להחזיר הכל בבת אחת</button>
               )}
@@ -172,7 +192,8 @@ export function PackingPage() {
       {pl.status === 'packing_out' && !pl.is_template && <p className="muted">סימון פריט מעביר אותו מהארון לארגז במערכת. ביטול הסימון מחזיר אותו.</p>}
       {pl.status === 'packed_home' && <p className="muted">בצ׳קליסט מסמנים כל חלק כשמחזירים אותו למקום. אפשר גם להחזיר הכל בבת אחת.</p>}
       {unpacking && <p className="muted">סימון פריט מחזיר אותו במערכת למקום הקבוע שלו. ביטול הסימון מבטל את ההחזרה.</p>}
-      <ErrorBox error={a.error ?? items.error} />
+      {leaving && <p className="leaving">לפני שעוזבים: {leaving}</p>}
+      <ErrorBox error={a.error ?? items.error ?? loans.error ?? borrowed.error} />
       {sources.length > 1 && (
         <div className="filters">
           <select value={source} onChange={(e) => setSource(e.target.value)} aria-label={unpacking || isReturn ? 'לאיזה ארון' : 'מאיזה ארון'}>
@@ -193,6 +214,7 @@ export function PackingPage() {
             </label>
           </h2>
           <ItemRows rows={groups.get(c.location_id) ?? []} template={pl.is_template} locked={locked} busy={a.busy} editable={editable} home={unpacking || isReturn}
+            loans={openLoans} borrowed={toGiveBack} firstLine={firstLine} onLend={canLend ? (i) => setLending(i) : undefined} onReturnLoan={returnLoan} onGiveBack={giveBack}
             onCheck={(i, v) => a.run(() => api.setPackingCheck(i.id, v), reload)} onEdit={(i) => setAdding(i)} />
         </section>
       ))}
@@ -200,23 +222,40 @@ export function PackingPage() {
         <section className="container">
           <h2>בלי ארגז</h2>
           <ItemRows rows={groups.get(null)!} template={pl.is_template} locked={locked} busy={a.busy} editable={editable} home={unpacking || isReturn}
+            loans={openLoans} borrowed={toGiveBack} firstLine={firstLine} onLend={canLend ? (i) => setLending(i) : undefined} onReturnLoan={returnLoan} onGiveBack={giveBack}
             onCheck={(i, v) => a.run(() => api.setPackingCheck(i.id, v), reload)} onEdit={(i) => setAdding(i)} />
         </section>
       )}
       {items.data && items.data.length === 0 && <Empty>הרשימה ריקה. מוסיפים ארגז ואז פריטים.</Empty>}
 
-      {!pl.is_template && !isReturn && (
+      {isEvent && (
         <>
           <h2>השאלות לקבוצות אחרות</h2>
-          {can('inventory.pack') && <button onClick={() => setAdding('loan')}>+ השאלה</button>}
+          {canLend && <button onClick={() => setAdding('loan')}>+ השאלה</button>}
           <div className="table-scroll">
           <table className="parts">
             <tbody>
               {(loans.data ?? []).map((l) => (
                 <tr key={l.id}>
-                  <td>{l.item_name}</td><td>{fmtQty(l.quantity)}</td><td>{l.borrower}</td>
+                  <td>{l.item_name}</td><td>{fmtQty(l.quantity)}</td><td>{teamName(l.borrower)}</td>
                   <td>{l.returned_at ? <span className="muted">הוחזר {fmtDateTime(l.returned_at)}</span>
-                    : can('inventory.move') && <button onClick={() => a.run(() => api.returnLoan(l.id), reload)}>הוחזר</button>}</td>
+                    : returnLoan && <button disabled={a.busy} onClick={() => returnLoan(l)}>הוחזר</button>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          </div>
+          <h2>לקחנו מקבוצות אחרות</h2>
+          <p className="muted">לא נספר במלאי שלנו. נשאר ברשימה עד שמחזירים.</p>
+          {can('inventory.pack') && pl.status !== 'unpacked' && <button onClick={() => setAdding('borrow')}>+ לקחנו</button>}
+          <div className="table-scroll">
+          <table className="parts">
+            <tbody>
+              {(borrowed.data ?? []).map((b) => (
+                <tr key={b.id}>
+                  <td>{b.item_name}{b.note && <div className="muted">{b.note}</div>}</td><td>{fmtQty(b.quantity)}</td><td>{teamName(b.lender)}</td>
+                  <td>{b.returned_at ? <span className="muted">החזרנו {fmtDateTime(b.returned_at)}</span>
+                    : giveBack && <button disabled={a.busy} onClick={() => giveBack(b)}>החזרנו</button>}</td>
                 </tr>
               ))}
             </tbody>
@@ -230,28 +269,55 @@ export function PackingPage() {
         <PackingItemDialog listId={id} value={typeof adding === 'object' ? adding : null} containers={containers.data ?? []} onClose={() => setAdding(null)} onDone={reload} />
       )}
       {adding === 'loan' && <LoanDialog listId={id} onClose={() => setAdding(null)} onDone={reload} />}
+      {lending && <LoanDialog listId={id} line={lending} onClose={() => setLending(null)} onDone={reload} />}
+      {adding === 'borrow' && <BorrowDialog listId={id} onClose={() => setAdding(null)} onDone={reload} />}
     </div>
   );
 }
 
-function ItemRows({ rows, template, locked, busy, editable, home, onCheck, onEdit }: {
+function ItemRows({ rows, template, locked, busy, editable, home, loans, borrowed, firstLine, onCheck, onEdit, onLend, onReturnLoan, onGiveBack }: {
   rows: PackingItem[]; template: boolean; locked: boolean; busy: boolean; editable: boolean; home: boolean;
-  onCheck: (i: PackingItem, v: boolean) => void; onEdit: (i: PackingItem) => void;
+  loans: Loan[]; borrowed: Borrowed[]; firstLine: Map<number, number>;
+  onCheck: (i: PackingItem, v: boolean) => void; onEdit: (i: PackingItem) => void; onLend?: (i: PackingItem) => void;
+  onReturnLoan?: (l: Loan) => void; onGiveBack?: (b: Borrowed) => void;
 }) {
   const { can } = useSession();
   return (
     <ul className="checklist">
-      {rows.map((i) => (
-        <li key={i.id} className={i.checked ? 'done' : ''}>
-          <label className="check">
-            {!template && <input type="checkbox" checked={i.checked} disabled={locked || busy || !can('inventory.move')} onChange={(e) => onCheck(i, e.target.checked)} />}
-            {i.cell && <span className="cell">{i.cell}</span>}
-            <span>{i.item_name}</span> <strong>× {fmtQty(i.quantity)}</strong>
-            {i.source_location_id && <span className="muted">{home ? 'ל' : 'מ'}-{placeName(i.source_location_id)}</span>}
-          </label>
-          {editable && !i.checked && <button className="link" onClick={() => onEdit(i)}>עריכה</button>}
-        </li>
-      ))}
+      {rows.map((i) => {
+        // A line splits: what we have here, then a row per team that holds some of it.
+        const left = i.quantity - i.lent;
+        const lentTo = loans.filter((l) => l.packing_item_id === i.id && l.item_id === i.item_id);
+        const taken = firstLine.get(i.item_id) === i.id ? borrowed.filter((b) => b.item_id === i.item_id) : [];
+        return (
+          <Fragment key={i.id}>
+            {left > 0 && (
+              <li className={i.checked ? 'done' : ''}>
+                <label className="check">
+                  {!template && <input type="checkbox" checked={i.checked} disabled={locked || busy || !can('inventory.move')} onChange={(e) => onCheck(i, e.target.checked)} />}
+                  {i.cell && <span className="cell">{i.cell}</span>}
+                  <span>{i.item_name}</span> <strong>× {fmtQty(left)}</strong>
+                  {i.source_location_id && <span className="muted">{home ? 'ל' : 'מ'}-{placeName(i.source_location_id)}</span>}
+                </label>
+                {onLend && <button className="link" onClick={() => onLend(i)}>השאלה</button>}
+                {editable && !i.checked && <button className="link" onClick={() => onEdit(i)}>עריכה</button>}
+              </li>
+            )}
+            {lentTo.map((l) => (
+              <li key={`l${l.id}`} className="with-team">
+                <span className="check"><span>{i.item_name}</span> <strong>× {fmtQty(l.quantity)}</strong> <span className="team-tag">מושאל {toTeam(l.borrower)}</span></span>
+                {onReturnLoan && <button className="link" disabled={busy} onClick={() => onReturnLoan(l)}>הוחזר</button>}
+              </li>
+            ))}
+            {taken.map((b) => (
+              <li key={`b${b.id}`} className="with-team">
+                <span className="check"><span>{b.item_name}</span> <strong>× {fmtQty(b.quantity)}</strong> <span className="team-tag give-back">להחזיר {toTeam(b.lender)}</span></span>
+                {onGiveBack && <button className="link" disabled={busy} onClick={() => onGiveBack(b)}>החזרנו</button>}
+              </li>
+            ))}
+          </Fragment>
+        );
+      })}
     </ul>
   );
 }
@@ -326,10 +392,10 @@ function PackingItemDialog({ listId, value, containers, onClose, onDone }: {
   );
 }
 
-function LoanDialog({ listId, onClose, onDone }: { listId: number; onClose: () => void; onDone: () => void }) {
+function LoanDialog({ listId, line, onClose, onDone }: { listId: number; line?: PackingItem; onClose: () => void; onDone: () => void }) {
   const { reloadLookups } = useSession();
   const items = useLoad(() => api.summary(), [], 'summary');
-  const [item, setItem] = useState<number | ''>('');
+  const [item, setItem] = useState<number | ''>(line?.item_id ?? '');
   const [qty, setQty] = useState('1');
   const [who, setWho] = useState('');
   const [note, setNote] = useState('');
@@ -337,7 +403,8 @@ function LoanDialog({ listId, onClose, onDone }: { listId: number; onClose: () =
   return (
     <Modal title="השאלה לקבוצה אחרת" onClose={onClose}>
       <p className="muted">היחידות יוצאות מהארגז (או מהארון) ומופיעות כמושאלות עד שלוחצים "הוחזר".</p>
-      <ItemPicker label="חלק" items={items.data} error={items.error} value={item} onChange={setItem} />
+      {line ? <p><strong>{line.item_name}</strong> <span className="muted">יש בשורה {fmtQty(line.quantity - line.lent)}</span></p>
+        : <ItemPicker label="חלק" items={items.data} error={items.error} value={item} onChange={setItem} />}
       <div className="grid2">
         <Field label="כמה"><input type="number" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)} /></Field>
         <Field label="לאיזו קבוצה"><input value={who} onChange={(e) => setWho(e.target.value)} placeholder="מספר קבוצה / שם" /></Field>
@@ -346,7 +413,34 @@ function LoanDialog({ listId, onClose, onDone }: { listId: number; onClose: () =
       <ErrorBox error={a.error} />
       <div className="actions">
         <button className="primary" disabled={a.busy || !item || !who.trim() || !(Number(qty) > 0)}
-          onClick={() => a.run(async () => { await api.lend(listId, Number(item), Number(qty), who, note || null); await reloadLookups(); }, () => { onDone(); onClose(); })}>שמירה</button>
+          onClick={() => a.run(async () => { await (line ? api.lendLine(line.id, Number(qty), who, note || null) : api.lend(listId, Number(item), Number(qty), who, note || null)); await reloadLookups(); }, () => { onDone(); onClose(); })}>שמירה</button>
+      </div>
+    </Modal>
+  );
+}
+
+function BorrowDialog({ listId, onClose, onDone }: { listId: number; onClose: () => void; onDone: () => void }) {
+  const items = useLoad(() => api.summary(), [], 'summary');
+  const [name, setName] = useState('');
+  const [qty, setQty] = useState('1');
+  const [who, setWho] = useState('');
+  const [note, setNote] = useState('');
+  const a = useAction();
+  return (
+    <Modal title="לקחנו מקבוצה אחרת" onClose={onClose}>
+      <Field label="מה לקחנו">
+        <input value={name} onChange={(e) => setName(e.target.value)} list="borrow-names" maxLength={80} placeholder="שם חלק מהמלאי, או כל דבר אחר" />
+      </Field>
+      <datalist id="borrow-names">{(items.data ?? []).map((i) => <option key={i.id} value={i.name} />)}</datalist>
+      <div className="grid2">
+        <Field label="כמה"><input type="number" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)} /></Field>
+        <Field label="מאיזו קבוצה"><input value={who} onChange={(e) => setWho(e.target.value)} maxLength={80} placeholder="מספר קבוצה / שם" /></Field>
+      </div>
+      <Field label="הערה"><input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} /></Field>
+      <ErrorBox error={a.error} />
+      <div className="actions">
+        <button className="primary" disabled={a.busy || !name.trim() || !who.trim() || !(Number(qty) > 0)}
+          onClick={() => a.run(() => api.borrow(listId, name, Number(qty), who, note || null), () => { onDone(); onClose(); })}>שמירה</button>
       </div>
     </Modal>
   );
