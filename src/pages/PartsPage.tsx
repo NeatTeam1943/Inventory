@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
-import { fmtQty, isDue, placeName, placeNameByCode } from '../lib/labels';
+import { fmtQty, isDue, placeName } from '../lib/labels';
+import { photoOf, withInner } from '../lib/places';
 import type { ItemHome, ItemSummary, Stock } from '../lib/types';
 import { ItemPhoto } from '../components/ItemPhoto';
 import { LocationImage } from '../components/LocationImage';
@@ -24,29 +25,50 @@ export function PartsPage() {
   const [cabinet, setCabinet] = useState<number | null>(null);
 
   const badStates = useMemo(() => new Set(states.filter((s) => !s.counts_as_usable).map((s) => s.id)), [states]);
+  const inLoc = useMemo(() => (loc ? withInner(locations, Number(loc)) : null), [loc, locations]);
   const rows = useMemo(() => (data ?? []).filter((r) =>
     (showInactive || r.active)
     && (!q || r.name.toLowerCase().includes(q.toLowerCase()) || (r.sku ?? '').toLowerCase().includes(q.toLowerCase()))
     && (!type || r.item_type_id === Number(type))
-    && (!loc || r.location_ids.includes(Number(loc)))
+    && (!inLoc || r.stock_location_ids.some((l) => inLoc.has(l)))
     && (!team || (team === '-' ? r.teams.length === 0 : r.teams.includes(team)))
     && (!toCount || isDue(r.next_count_due))
-    && (!faulty || r.state_ids.some((s) => badStates.has(s)))), [data, q, type, loc, team, faulty, toCount, showInactive, badStates]);
+    && (!faulty || r.state_ids.some((s) => badStates.has(s)))), [data, q, type, inLoc, team, faulty, toCount, showInactive, badStates]);
   const dueCount = (data ?? []).filter((r) => r.active && isDue(r.next_count_due)).length;
 
   const storage = locations.filter((l) => l.kind === 'storage' && l.active);
   const cab = locations.find((l) => l.id === cabinet) ?? null;
-  const cabImage = useLocationImage(cab?.id, cab?.has_image);
-  const homes = useLoad<ItemHome[]>(() => (cabinet ? api.homes({ location: cabinet }) : Promise.resolve([])), [cabinet]);
-  const inst = useLoad<Stock[]>(() => (selected ? api.stock({ item: selected.id }) : Promise.resolve([])), [selected?.id]);
-  const showRow = (s: Stock) => {
-    const l = locations.find((x) => x.id === s.location_id);
-    setCabinet(l?.kind === 'storage' ? s.location_id : s.home_location_id ?? cabinet);
+  // an area without a photo of its own is shown on the photo of its cabinet
+  const view = photoOf(locations, cabinet);
+  const viewId = view?.place.id;
+  const cabImage = useLocationImage(viewId, view?.place.has_image);
+  const homes = useLoad<ItemHome[]>(() => (viewId ? api.homes({ location: viewId }) : Promise.resolve([])), [viewId]);
+  const inst = useLoad(async () => {
+    if (!selected) return null;
+    const [stock, itemHomes] = await Promise.all([api.stock({ item: selected.id }), api.homes({ item: selected.id })]);
+    return { item: selected.id, stock, itemHomes };
+  }, [selected?.id]);
+  const shown = inst.data && inst.data.item === selected?.id ? inst.data : null;   // not the part picked before
+  // A picked part opens the photo of a place that has it; only a part with no stock opens its home (issue 67).
+  const openFirst = (d: { stock: Stock[]; itemHomes: ItemHome[] }) => {
+    const rank = (s: Stock) => (s.location_kind === 'storage' ? 0 : 2) + (s.counts_as_usable ? 0 : 1);
+    const first = [...d.stock].sort((x, y) => rank(x) - rank(y))[0];
+    setCabinet(first?.location_id ?? d.itemHomes[0]?.location_id ?? null);
   };
-  const selectItem = async (r: ItemSummary) => {
+  const openedFor = useRef<number | null>(null);
+  useEffect(() => {
+    if (!shown || openedFor.current === shown.item) return;   // a background refresh keeps the photo that is open
+    openedFor.current = shown.item;
+    openFirst(shown);
+  }, [shown]);
+  const selectItem = (r: ItemSummary) => {
+    if (shown?.item === r.id) openFirst(shown);
     setSelected(r);
-    const h = await api.homes({ item: r.id });
-    if (h.length) setCabinet(h[0].location_id);
+  };
+  const whereIs = (r: ItemSummary) => {
+    const at = locations.filter((l) => r.stock_location_ids.includes(l.id));
+    const stored = at.filter((l) => l.kind === 'storage');
+    return (stored.length ? stored : at).map((l) => placeName(l)).join(', ');
   };
 
   return (
@@ -95,7 +117,7 @@ export function PartsPage() {
                 <td>{Number(r.in_use) ? fmtQty(r.in_use) : ''}</td>
                 <td className="hide-sm">{Number(r.away_competition) ? fmtQty(r.away_competition) : ''}</td>
                 <td className="hide-sm">{Number(r.not_usable) ? <span className="bad">{fmtQty(r.not_usable)}</span> : ''}</td>
-                <td className="hide-sm nowrap">{r.home_codes.map(placeNameByCode).join(', ')}</td>
+                <td className="hide-sm nowrap">{whereIs(r)}</td>
               </tr>
             ))}
           </tbody>
@@ -105,7 +127,7 @@ export function PartsPage() {
         <div className="toolbar">
           <select value={cabinet ?? ''} onChange={(e) => setCabinet(e.target.value ? Number(e.target.value) : null)} aria-label="ארון">
             <option value="">בחירת ארון…</option>
-            {storage.map((l) => <option key={l.id} value={l.id}>{placeName(l)}</option>)}
+            {(cab && !storage.includes(cab) ? [cab, ...storage] : storage).map((l) => <option key={l.id} value={l.id}>{placeName(l)}</option>)}
           </select>
           {cab && <Link className="nowrap" to={`/location/${cab.id}`}>לדף המקום</Link>}
         </div>
@@ -115,9 +137,14 @@ export function PartsPage() {
             <strong><Link to={`/item/${selected.id}`}>{selected.name}</Link></strong>
             <table className="parts plain">
               <tbody>
-                {(inst.data ?? []).map((s) => (
-                  <tr key={s.id} className={s.location_id === cabinet ? 'sel' : ''} onClick={() => showRow(s)} style={{ cursor: 'pointer' }}>
-                    <td>{placeName(s.location_id, s.location_name)}{s.is_away && s.home_location_id && <span className="muted"> (שייך ל{placeName(s.home_location_id)})</span>}</td>
+                {(shown?.stock ?? []).map((s) => (
+                  <tr key={s.id} className={s.location_id === cabinet ? 'sel' : ''} onClick={() => setCabinet(s.location_id)} style={{ cursor: 'pointer' }}>
+                    <td>
+                      <button className="link" title="הצגה בתמונה">{placeName(s.location_id, s.location_name)}</button>
+                      {s.is_away && s.home_location_id && (
+                        <span className="muted"> (שייך ל<button className="link" title="הצגה בתמונה" onClick={(e) => { e.stopPropagation(); setCabinet(s.home_location_id); }}>{placeName(s.home_location_id)}</button>)</span>
+                      )}
+                    </td>
                     <td>{fmtQty(s.quantity)}</td>
                     <td><Badge color={s.state_color}>{s.state_name}</Badge></td>
                     <td className="muted">{s.notes}</td>
@@ -130,11 +157,12 @@ export function PartsPage() {
         {cab ? (
           <LocationImage
             src={cabImage}
-            alt={cab.name}
-            marks={(homes.data ?? []).filter((h) => h.image_rect).map((h) => {
+            alt={view?.place.name ?? cab.name}
+            marks={[...(view?.area?.image_rect ? [{ key: 'area', rect: view.area.image_rect, label: view.area.name, place: true, active: true }] : []),
+              ...(homes.data ?? []).filter((h) => h.image_rect && h.location_id === viewId).map((h) => {
               const name = data?.find((d) => d.id === h.item_id)?.name ?? '';
-              return { key: String(h.item_id), rect: h.image_rect!, label: name, active: selected?.id === h.item_id, dim: !!selected && selected.id !== h.item_id, onClick: () => nav(`/item/${h.item_id}`) };
-            })}
+              return { key: String(h.item_id), rect: h.image_rect!, label: name, active: !view?.area && selected?.id === h.item_id, dim: !!view?.area || (!!selected && selected.id !== h.item_id), onClick: () => nav(`/item/${h.item_id}`) };
+            })]}
           />
         ) : <Empty>בוחרים חלק מהרשימה או ארון כדי לראות איפה הדברים נמצאים.</Empty>}
       </section>

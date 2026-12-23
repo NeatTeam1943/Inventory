@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
 import { actionLabel, countdown, fmtDate, fmtDateTime, fmtQty, isDue, kindLabel, placeName } from '../lib/labels';
+import { photoOf } from '../lib/places';
 import type { Stock } from '../lib/types';
 import { ItemPhoto } from '../components/ItemPhoto';
 import { LocationImage } from '../components/LocationImage';
@@ -20,8 +21,9 @@ export function ItemPage() {
   const [dialog, setDialog] = useState<StockDialog | null>(null);
   const [shownLoc, setShownLoc] = useState<number | null>(null);
   const act = useAction();
-  const imgLocIdEarly = shownLoc ?? homes.data?.[0]?.location_id ?? null;
-  const imgSrc = useLocationImage(imgLocIdEarly, locations.find((l) => l.id === imgLocIdEarly)?.has_image);
+  const imgLocIdEarly = shownLoc ?? (homes.data?.find((h) => stock.data?.some((s) => s.location_id === h.location_id)) ?? homes.data?.[0])?.location_id ?? null;
+  const view = photoOf(locations, imgLocIdEarly);
+  const imgSrc = useLocationImage(view?.place.id, view?.place.has_image);
   const reloadAll = () => { item.reload(); stock.reload(); log.reload(); };
 
   const it = item.data;
@@ -35,8 +37,7 @@ export function ItemPage() {
   const imgLoc = locations.find((l) => l.id === imgLocId);
   const imgHome = homes.data?.find((h) => h.location_id === imgLocId);
   const showOn = (s: Stock) => {
-    const target = s.home_location_id ?? s.location_id;
-    setShownLoc(target);
+    setShownLoc(s.location_id);
     document.getElementById('item-image')?.scrollIntoView({ behavior: 'smooth' });
   };
 
@@ -112,7 +113,7 @@ export function ItemPage() {
         ))}
       </div>
 
-      <h2 id="item-image">{imgLoc ? <>המקום הקבוע: <Link to={`/location/${imgLoc.id}`}>{placeName(imgLoc)}</Link></> : 'המקום הקבוע'}</h2>
+      <h2 id="item-image">{imgLoc ? <>{imgHome ? 'המקום הקבוע' : 'נמצא עכשיו ב'}{imgHome && ': '}<Link to={`/location/${imgLoc.id}`}>{placeName(imgLoc)}</Link></> : 'המקום הקבוע'}</h2>
       {(homes.data ?? []).length > 1 && (
         <div className="chips">
           {homes.data!.map((h) => (
@@ -123,13 +124,14 @@ export function ItemPage() {
       {imgLoc && (
         <p className="muted">
           {imgHome?.cell && <>תא: {imgHome.cell} · </>}
-          {imgSrc && imgHome?.image_rect && <>הריבוע המסומן בתמונה הוא איפה ש־<bdi>{it.name}</bdi> נמצא. </>}
+          {imgSrc && !view?.area && imgHome?.image_rect && <>הריבוע המסומן בתמונה הוא המקום של <bdi>{it.name}</bdi>. </>}
           <Link to={`/location/${imgLoc.id}`}>כל מה שיש ב{placeName(imgLoc)}</Link>
         </p>
       )}
       {imgLoc ? (
-        <LocationImage src={imgSrc} alt={imgLoc.name}
-          marks={imgHome?.image_rect ? [{ key: 'h', rect: imgHome.image_rect, label: it.name, active: true }] : []} />
+        <LocationImage src={imgSrc} alt={view?.place.name ?? imgLoc.name}
+          marks={view?.area ? (view.area.image_rect ? [{ key: 'a', rect: view.area.image_rect, label: view.area.name, place: true, active: true }] : [])
+            : imgHome?.image_rect ? [{ key: 'h', rect: imgHome.image_rect, label: it.name, active: true }] : []} />
       ) : <Empty>לחלק הזה עוד אין בית קבוע.{it.can_edit && <> <Link to={`/item/${id}/edit`}>הוספת בית</Link></>}</Empty>}
 
       <h2>יומן</h2>

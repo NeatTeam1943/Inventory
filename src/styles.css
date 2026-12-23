@@ -504,3 +504,8 @@ td.qty { text-align: start; }
   .modal.wide .area-side { max-height: 74vh; overflow: auto; }
 }
 @media (max-width: 900px) { .modal.wide .locimg img { max-height: 55vh; } }
+
+/* picking an area on the cabinet's photo, inside a window (issue 66) */
+.place-photo { margin-bottom: .75rem; text-align: center; }
+.place-photo .locimg { width: fit-content; max-width: 100%; }
+.place-photo .locimg img { width: auto; max-width: 100%; max-height: 40vh; }
