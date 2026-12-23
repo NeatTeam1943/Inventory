@@ -29,7 +29,6 @@ Teamlay = team + מלאי. המלאי של Neat Team 1943 (וגם FTC 17056).
 | `inventory.edit_all` | כל החלקים והמקומות | מנטור, מנהל |
 | `inventory.pack` | רשימות אריזה, השאלות, "הכל ארוז" | רש"צ, קפטן, מנטור, מנהל |
 | `inventory.manage` | מצבים, סוגי חלקים, מחיקות | מנטור, מנהל |
-| `inventory.bom` | עריכת BOM (רשימות חלקים לרובוט) | רש"צ, קפטן, מנטור, מנהל |
 | `users.approve` | אישור בקשות הצטרפות | מנטור, מנהל |
 | `users.edit_membership` | צוות, תפקיד, ארכיון, הוספה מראש, צוותים | מנטור, מנהל |
 | `users.grant_permissions` | עריכת טבלת ההרשאות, הוספת מנטורים | מנהל |
@@ -65,7 +64,7 @@ npm run test:db              # המיגרציות + 110 בדיקות על Postgr
 supabase/migrations/0001_people.sql      משתמשים, צוותים, הרשאות
 supabase/migrations/0002_inventory.sql   הטבלאות, התצוגות והפונקציות של המלאי
 supabase/migrations/0003_leave_neatsystem.sql  העתקה חד-פעמית של המשתמשים מ-NeatSystem (לא עושה כלום בלי hub)
-supabase/migrations/0004_bom.sql         BOM, ושלושה צוותים בלבד (בנייה, תוכנה, שרטוט)
+supabase/migrations/0004_bom.sql         BOM (ירד מהאתר, הטבלאות נשארו), ושלושה צוותים בלבד (בנייה, תוכנה, שרטוט)
 supabase/migrations/0005_demo.sql        נתוני דמו ו-inventory.clear_demo()
 supabase/migrations/0006_hardening.sql   תמונות מחוץ לרשימה (מהירות), אבטחה, שמירת היסטוריה
 supabase/migrations/0013_projects_and_loans.sql  סימון "פרויקט", העברת מקום עם האזורים שבו, השאלה מזיזה מלאי
@@ -74,7 +73,7 @@ supabase/migrations/0015_item_counting.sql  ספירה לפי חלק: כל כמ�
 supabase/migrations/0016_checklist_loans.sql  השאלות בתוך שורות הצ'קליסט, וציוד שלקחנו מקבוצות אחרות
 supabase/tests/                          בדיקות SQL
 src/lib/                                 api, session, types
-src/pages/                               חלקים, חלק, מקומות, מחוץ למקום, צ׳קליסטים, BOM, אנשים, ניהול, תוויות QR, סריקה
+src/pages/                               חלקים, חלק, מקומות, מחוץ למקום, צ׳קליסטים, אנשים, ניהול, תוויות QR, סריקה
 src/components/                          תמונת מקום עם סימונים, דיאלוגים של מלאי
 ```
 
