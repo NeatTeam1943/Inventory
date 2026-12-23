@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
-import { fmtQty, kindLabel, placeName } from '../lib/labels';
+import { fmtQty, placeName } from '../lib/labels';
+import { canHold } from '../lib/places';
 import type { Item, ItemHome, ItemSummary, Stock } from '../lib/types';
 import { ItemPicker } from './ItemPicker';
+import { PlacePicker } from './PlacePicker';
 import { ErrorBox, Field, Modal, useAction } from './ui';
 
 export type StockDialog =
@@ -37,6 +39,8 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
   const [home, setHome] = useState<number | ''>(dialog.kind === 'home' ? (dialog.stock.home_location_id ?? '') : dialog.kind === 'add' ? (dialog.homeId ?? '') : '');
   const [pickedItem, setPickedItem] = useState<number | ''>(dialog.kind === 'add' ? (dialog.itemId ?? '') : '');
   const allItems = useLoad(() => (dialog.kind === 'add' && dialog.itemId == null ? api.items() : Promise.resolve([] as Item[])), []);
+  // 'add' without a known part: the homes of the one that was picked
+  const pickedHomes = useLoad(() => (dialog.kind === 'add' && dialog.itemId == null && pickedItem !== '' ? api.homes({ item: pickedItem }) : Promise.resolve([] as ItemHome[])), [pickedItem]);
   // 'bring': where the picked part is now, outside this place
   const partList = useLoad(() => (dialog.kind === 'bring' ? api.summary() : Promise.resolve([] as ItemSummary[])), []);
   const sources = useLoad(() => (dialog.kind === 'bring' && pickedItem !== '' ? api.stock({ item: pickedItem }) : Promise.resolve([] as Stock[])), [pickedItem]);
@@ -66,24 +70,13 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
   switch (dialog.kind) {
     case 'move': {
       const s = dialog.stock;
-      const toLoc = active.find((l) => l.id === to);
+      const toLoc = active.find((l) => l.id === to && canHold(locations, l.id, s.home_location_id ? [s.home_location_id] : []));
       const leavingHome = toLoc && s.home_location_id !== toLoc.id;
       return (
         <Modal title="הזזה" onClose={onClose}>
           <p className="muted">{head}</p>
           {qtyField()}
-          <Field label="לאן">
-            <select value={to} onChange={(e) => setTo(e.target.value ? Number(e.target.value) : '')}>
-              <option value="">בחירה…</option>
-              {(['temporary', 'storage', 'competition'] as const).map((k) => (
-                <optgroup key={k} label={kindLabel[k]}>
-                  {active.filter((l) => l.kind === k && l.id !== s.location_id).map((l) => (
-                    <option key={l.id} value={l.id}>{placeName(l)}{l.id === s.home_location_id ? ' (הבית)' : ''}</option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </Field>
+          <PlacePicker label="לאן" value={to} onChange={setTo} exclude={[s.location_id]} homes={s.home_location_id ? [s.home_location_id] : []} />
           {leavingHome && s.home_location_id && (
             <>
               <Field label="חוזר עד (לא חובה)"><input type="date" value={expected} onChange={(e) => setExpected(e.target.value)} /></Field>
@@ -93,7 +86,7 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
           <Field label="הערה ליומן (לא חובה)"><input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
           <ErrorBox error={error} />
           <div className="actions">
-            <button className="primary" disabled={busy || !qtyOk || n > max || !to}
+            <button className="primary" disabled={busy || !qtyOk || n > max || !toLoc}
               onClick={() => run(() => api.moveStock(s.id, n, Number(to), note || null, expected || null, reason || null), done)}>הזזה</button>
           </div>
         </Modal>
@@ -216,24 +209,21 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
         </Modal>
       );
     case 'add': {
-      const atHome = dialog.homes.some((h) => h.location_id === to);
+      const homes = dialog.itemId == null ? pickedHomes.data ?? [] : dialog.homes;
+      const placed = to !== '' && canHold(locations, to, homes.map((h) => h.location_id));
+      const atHome = homes.some((h) => h.location_id === to);
       return (
         <Modal title="הוספה למלאי" onClose={onClose}>
           {dialog.itemId == null && (
             <ItemPicker label="איזה חלק" items={allItems.data} error={allItems.error} value={pickedItem} onChange={setPickedItem} />
           )}
           {qtyField()}
-          <Field label="איפה זה עכשיו">
-            <select value={to} onChange={(e) => setTo(e.target.value ? Number(e.target.value) : '')}>
-              <option value="">בחירה…</option>
-              {active.map((l) => <option key={l.id} value={l.id}>{placeName(l)}{dialog.homes.some((h) => h.location_id === l.id) ? ' (בית)' : ''}</option>)}
-            </select>
-          </Field>
-          {!atHome && dialog.homes.length > 0 && to !== '' && (
+          <PlacePicker label="איפה זה עכשיו" value={to} onChange={setTo} kinds={['storage', 'temporary', 'competition']} homes={homes.map((h) => h.location_id)} />
+          {!atHome && homes.length > 0 && placed && (
             <Field label="לאן זה שייך">
               <select value={home} onChange={(e) => setHome(e.target.value ? Number(e.target.value) : '')}>
                 <option value="">בלי בית</option>
-                {dialog.homes.map((h) => <option key={h.location_id} value={h.location_id}>{placeName(h.location_id, h.location_name)}</option>)}
+                {homes.map((h) => <option key={h.location_id} value={h.location_id}>{placeName(h.location_id, h.location_name)}</option>)}
               </select>
             </Field>
           )}
@@ -245,7 +235,7 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
           <Field label="הערה ליומן (לא חובה)"><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="הגיע מהזמנה…" /></Field>
           <ErrorBox error={error} />
           <div className="actions">
-            <button className="primary" disabled={busy || !qtyOk || to === '' || pickedItem === ''}
+            <button className="primary" disabled={busy || !qtyOk || !placed || pickedItem === ''}
               onClick={() => run(() => api.addStock(Number(pickedItem), Number(to), n, state === '' ? null : state, atHome ? null : (home === '' ? null : home), note || null), done)}>הוספה</button>
           </div>
         </Modal>
@@ -289,20 +279,11 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
       );
     }
     case 'moveAll': {
-      const toLoc = active.find((l) => l.id === to);
+      const toLoc = active.find((l) => l.id === to && canHold(locations, l.id));
       return (
         <Modal title={`להעביר את כל מה שב${dialog.locationName}`} onClose={onClose}>
           <p className="muted">כל החלקים עוברים, גם מהאזורים שבפנים, וכל אחד זוכר מאיפה הוא בא. אחר כך "החזרה למקום" מחזירה הכל.</p>
-          <Field label="לאן">
-            <select value={to} onChange={(e) => setTo(e.target.value ? Number(e.target.value) : '')}>
-              <option value="">בחירה…</option>
-              {(['competition', 'temporary', 'storage'] as const).map((k) => (
-                <optgroup key={k} label={kindLabel[k]}>
-                  {active.filter((l) => l.kind === k && l.id !== dialog.locationId).map((l) => <option key={l.id} value={l.id}>{placeName(l)}</option>)}
-                </optgroup>
-              ))}
-            </select>
-          </Field>
+          <PlacePicker label="לאן" value={to} onChange={setTo} kinds={['competition', 'temporary', 'storage']} exclude={[dialog.locationId]} />
           {toLoc && (
             <>
               <Field label="חוזר עד (לא חובה)"><input type="date" value={expected} onChange={(e) => setExpected(e.target.value)} /></Field>
@@ -311,7 +292,7 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
           )}
           <ErrorBox error={error} />
           <div className="actions">
-            <button className="primary" disabled={busy || !to}
+            <button className="primary" disabled={busy || !toLoc}
               onClick={() => run(() => api.moveLocation(dialog.locationId, Number(to), expected || null, reason || null), done)}>להעביר הכל</button>
           </div>
         </Modal>

@@ -4,6 +4,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
 import type { Item, ItemHome, Rect } from '../lib/types';
+import { PlacePicker } from '../components/PlacePicker';
+import { canHold } from '../lib/places';
 import { RectPicker } from '../components/LocationImage';
 import { ErrorBox, Field, useAction } from '../components/ui';
 import { useLocationImage } from '../lib/images';
@@ -14,7 +16,7 @@ export function ItemEditPage() {
   const params = useParams();
   const id = params.id ? Number(params.id) : null;
   const nav = useNavigate();
-  const { itemTypes, teams, locations, me, can } = useSession();
+  const { itemTypes, teams, me, can } = useSession();
   const [it, setIt] = useState<Partial<Item>>(blank);
   const save = useAction();
   const homes = useLoad<ItemHome[]>(() => (id ? api.homes({ item: id }) : Promise.resolve([])), [id]);
@@ -86,8 +88,7 @@ export function ItemEditPage() {
           <h2>איפה הוא גר (בית)</h2>
           <p className="muted">מקום האחסון הקבוע. אפשר כמה. הסימון על התמונה נעשה במחשב.</p>
           {(homes.data ?? []).map((h) => <HomeEditor key={h.location_id} itemId={id} home={h} onChange={homes.reload} />)}
-          <AddHome itemId={id} existing={(homes.data ?? []).map((h) => h.location_id)}
-            locations={locations.filter((l) => l.kind === 'storage' && l.active)} onAdded={homes.reload} />
+          <AddHome itemId={id} existing={(homes.data ?? []).map((h) => h.location_id)} onAdded={homes.reload} />
         </>
       )}
     </div>
@@ -115,18 +116,15 @@ function HomeEditor({ itemId, home, onChange }: { itemId: number; home: ItemHome
   );
 }
 
-function AddHome({ itemId, existing, locations, onAdded }: { itemId: number; existing: number[]; locations: { id: number; code: string; name: string }[]; onAdded: () => void }) {
+function AddHome({ itemId, existing, onAdded }: { itemId: number; existing: number[]; onAdded: () => void }) {
+  const { locations } = useSession();
   const [loc, setLoc] = useState<number | ''>('');
   const a = useAction();
-  const options = locations.filter((l) => !existing.includes(l.id));
-  if (!options.length) return null;
+  const ready = loc !== '' && !existing.includes(loc) && canHold(locations, loc);
   return (
-    <div className="inline">
-      <select value={loc} onChange={(e) => setLoc(e.target.value ? Number(e.target.value) : '')}>
-        <option value="">הוספת בית…</option>
-        {options.map((l) => <option key={l.id} value={l.id}>{placeName(l.id, l.name)}</option>)}
-      </select>
-      <button disabled={!loc || a.busy} onClick={() => a.run(() => api.setHome(itemId, Number(loc), null, null, null), () => { setLoc(''); onAdded(); })}>הוספה</button>
+    <div>
+      <PlacePicker label="הוספת בית" value={loc} onChange={setLoc} kinds={['storage']} exclude={existing} />
+      <button disabled={!ready || a.busy} onClick={() => a.run(() => api.setHome(itemId, Number(loc), null, null, null), () => { setLoc(''); onAdded(); })}>הוספה</button>
       <ErrorBox error={a.error} />
     </div>
   );

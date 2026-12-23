@@ -47,6 +47,7 @@ export interface ItemSummary {
   total: number; available: number; in_use: number; away_competition: number; not_usable: number;
   has_overdue: boolean | null; home_codes: string[]; location_ids: number[]; state_ids: number[];
   next_count_due: string | null;
+  stock_location_ids: number[];   // where it is now (location_ids also has empty homes)
 }
 export interface Movement {
   id: number; at: string; actor: string | null; item_id: number; action: string; quantity: number;
