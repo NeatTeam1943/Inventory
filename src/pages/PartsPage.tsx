@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
-import { fmtQty, placeName, placeNameByCode } from '../lib/labels';
+import { fmtQty, isDue, placeName, placeNameByCode } from '../lib/labels';
 import type { ItemHome, ItemSummary, Stock } from '../lib/types';
 import { ItemPhoto } from '../components/ItemPhoto';
 import { LocationImage } from '../components/LocationImage';
@@ -18,6 +18,7 @@ export function PartsPage() {
   const [loc, setLoc] = useState('');
   const [team, setTeam] = useState('');
   const [faulty, setFaulty] = useState(false);
+  const [toCount, setToCount] = useState(false);
   const [showInactive, setShowInactive] = useState(false);
   const [selected, setSelected] = useState<ItemSummary | null>(null);
   const [cabinet, setCabinet] = useState<number | null>(null);
@@ -29,7 +30,9 @@ export function PartsPage() {
     && (!type || r.item_type_id === Number(type))
     && (!loc || r.location_ids.includes(Number(loc)))
     && (!team || (team === '-' ? r.teams.length === 0 : r.teams.includes(team)))
-    && (!faulty || r.state_ids.some((s) => badStates.has(s)))), [data, q, type, loc, team, faulty, showInactive, badStates]);
+    && (!toCount || isDue(r.next_count_due))
+    && (!faulty || r.state_ids.some((s) => badStates.has(s)))), [data, q, type, loc, team, faulty, toCount, showInactive, badStates]);
+  const dueCount = (data ?? []).filter((r) => r.active && isDue(r.next_count_due)).length;
 
   const storage = locations.filter((l) => l.kind === 'storage' && l.active);
   const cab = locations.find((l) => l.id === cabinet) ?? null;
@@ -69,6 +72,7 @@ export function PartsPage() {
             <option value="-">כללי</option>
           </select>
           <label className="check"><input type="checkbox" checked={faulty} onChange={(e) => setFaulty(e.target.checked)} /> יש תקולים</label>
+          {(dueCount > 0 || toCount) && <label className="check"><input type="checkbox" checked={toCount} onChange={(e) => setToCount(e.target.checked)} /> צריך ספירה ({dueCount})</label>}
           <label className="check hide-sm"><input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} /> גם לא פעילים</label>
         </div>
         </div>
@@ -84,6 +88,7 @@ export function PartsPage() {
                 <td>
                   <Link to={`/item/${r.id}`} onClick={(e) => e.stopPropagation()}>{r.name}</Link>
                   {!r.active && <span className="muted"> (לא פעיל)</span>}
+                  {r.active && isDue(r.next_count_due) && <span className="warn"> · צריך ספירה</span>}
                   {r.has_overdue && <span className="warn" title="משהו לא חזר בזמן"> ⏰</span>}
                 </td>
                 <td>{fmtQty(r.available)}</td>

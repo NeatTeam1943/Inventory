@@ -27,6 +27,7 @@ export interface Item {
   id: number; name: string; description: string | null; item_type_id: number; unit_weight_g: number | null;
   sku: string | null; unit_price: number | null; purchase_url: string | null; cad_url: string | null;
   notes: string | null; active: boolean; teams: string[]; can_edit: boolean; updated_at: string;
+  count_interval_days: number | null; last_counted_at: string | null; next_count_due: string | null;
 }
 export interface Rect { x: number; y: number; w: number; h: number }
 export interface ItemHome {
@@ -45,6 +46,7 @@ export interface ItemSummary {
   id: number; name: string; item_type_id: number; active: boolean; sku: string | null; teams: string[];
   total: number; available: number; in_use: number; away_competition: number; not_usable: number;
   has_overdue: boolean | null; home_codes: string[]; location_ids: number[]; state_ids: number[];
+  next_count_due: string | null;
 }
 export interface Movement {
   id: number; at: string; actor: string | null; item_id: number; action: string; quantity: number;

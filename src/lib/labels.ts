@@ -20,6 +20,13 @@ export const fmtQty = (n: number) => (Number.isInteger(Number(n)) ? String(Numbe
 // how much is in a place, in plain words (issue 40)
 export const fmtPieces = (n: number) => (Number(n) === 0 ? 'ריק' : Number(n) === 1 ? 'פריט אחד' : `${fmtQty(n)} פריטים`);
 export const fmtDate = (s: string | null) => (s ? new Date(s).toLocaleDateString('he-IL') : '');
+// a count whose time has come, and the countdown to it
+export const isDue = (due: string | null) => due != null && new Date(due).getTime() <= Date.now();
+export function countdown(due: string): string {
+  if (isDue(due)) return 'צריך ספירה';
+  const days = Math.ceil((new Date(due).getTime() - Date.now()) / 86_400_000);
+  return days === 1 ? 'ספירה תוך יום' : days === 2 ? 'ספירה בעוד יומיים' : `ספירה בעוד ${days} ימים`;
+}
 export const fmtDateTime = (s: string | null) =>
   s ? new Date(s).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' }) : '';
 export const statusLabel: Record<string, string> = { pending: 'ממתין/ה לאישור', active: 'פעיל/ה', rejected: 'נדחה', archived: 'בארכיון' };
