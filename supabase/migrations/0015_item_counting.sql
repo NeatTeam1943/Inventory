@@ -27,8 +27,9 @@ select i.*,
   inventory.item_count_due(i.last_counted_at, i.created_at, i.count_interval_days) as next_count_due
 from inventory.items i where inventory.is_active();
 
--- as in 0002, plus next_count_due
-create or replace view inventory_api.item_summary with (security_barrier = true) as
+-- as in 0002, plus next_count_due (dropped first: a re-run may find the longer view of 0017)
+drop view if exists inventory_api.item_summary;
+create view inventory_api.item_summary with (security_barrier = true) as
 select i.id, i.name, i.item_type_id, i.active, i.sku,
   array(select t.team_id from inventory.item_teams t where t.item_id = i.id order by t.team_id) as teams,
   coalesce(sum(s.quantity), 0) as total,
