@@ -55,9 +55,27 @@ export function PartsPage() {
     return { item: selected.id, stock, itemHomes };
   }, [selected?.id]);
   const shown = inst.data && inst.data.item === selected?.id ? inst.data : null;   // not the part picked before
+  // one step out: from an area to the photo with all the areas around it (issue 75)
+  const outer = view?.area ? view.place : pathTo(locations, cabinet).slice(-2, -1)[0];
+  // Choosing a place, in the list's filter or on the photo side, shows it on both: its photo, and only the parts in it (issue 76).
+  const choosePlace = (id: number | '') => {
+    setLoc(id);
+    setCabinet(id || null);
+    const inside = id ? withInner(locations, id) : null;
+    if (inside && selected && !selected.stock_location_ids.some((l) => inside.has(l))) {
+      setSelected(null);
+      openedFor.current = null;
+    }
+  };
+  // Going out widens the list too, but only when the list is limited to something in there.
+  const goOut = () => {
+    if (!outer) return;
+    if (loc && withInner(locations, outer.id).has(loc)) choosePlace(outer.id);
+    else setCabinet(outer.id);
+  };
   // A picked part opens the photo of a place that has it; only a part with no stock opens its home (issue 67).
   const openFirst = (d: { stock: Stock[]; itemHomes: ItemHome[] }) => {
-    const rank = (s: Stock) => (s.location_kind === 'storage' ? 0 : 2) + (s.counts_as_usable ? 0 : 1);
+    const rank = (s: Stock) => (!inLoc || inLoc.has(s.location_id) ? 0 : 4) + (s.location_kind === 'storage' ? 0 : 2) + (s.counts_as_usable ? 0 : 1);
     const first = [...d.stock].sort((x, y) => rank(x) - rank(y))[0];
     setCabinet(first?.location_id ?? d.itemHomes[0]?.location_id ?? null);
   };
@@ -90,16 +108,17 @@ export function PartsPage() {
             <option value="">כל הסוגים</option>
             {itemTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
-          <PlaceSelect label="מיקום" empty="כל המקומות" options={locations.filter((l) => l.active)} value={loc} onChange={setLoc} />
+          <PlaceSelect label="מיקום" empty="כל המקומות" options={locations.filter((l) => l.active)} value={loc} onChange={choosePlace} />
           <MultiSelect label="תחום אחריות" all="כל הצוותים" value={teamIds} onChange={setTeamIds}
             options={[...teams.map((t) => ({ id: t.id, name: t.name })), { id: '-', name: 'כללי' }]} />
           <label className="check"><input type="checkbox" checked={faulty} onChange={(e) => setFaulty(e.target.checked)} /> יש תקולים</label>
           {(dueCount > 0 || toCount) && <label className="check"><input type="checkbox" checked={toCount} onChange={(e) => setToCount(e.target.checked)} /> צריך ספירה ({dueCount})</label>}
           <label className="check hide-sm"><input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} /> גם לא פעילים</label>
         </div>
+        {loc && <div className="only-here">רק מה שנמצא ב: <strong>{placeName(loc)}</strong> <button className="link" onClick={() => setLoc('')}>הצגת כל החלקים</button></div>}
         </div>
         <ErrorBox error={error} />
-        {data && rows.length === 0 && <Empty>לא נמצאו חלקים.</Empty>}
+        {data && rows.length === 0 && <Empty>{loc ? 'לא נמצאו חלקים במקום הזה.' : 'לא נמצאו חלקים.'}</Empty>}
         <table className="parts">
           <thead>
             <tr><th>חלק</th><th>זמין</th><th>בשימוש</th><th className="hide-sm">תקול</th><th className="hide-sm">מקום</th></tr>
@@ -128,9 +147,10 @@ export function PartsPage() {
       </section>
       <section className="image-pane hide-sm">
         <div className="toolbar">
-          <PlaceSelect label="ארון" empty="בחירת ארון…" options={shelves} value={cabinet ?? ''} onChange={(v) => setCabinet(v || null)} />
+          <PlaceSelect label="ארון" empty="בחירת ארון…" options={shelves} value={cabinet ?? ''} onChange={choosePlace} />
           {cab && <Link className="nowrap" to={`/location/${cab.id}`}>לדף המקום</Link>}
         </div>
+        {outer && <button className="go-out" onClick={goOut}>→ חזרה לכל האזורים ב{outer.name}</button>}
         {selected && (
           <div className="card">
             <ItemPhoto key={selected.id} itemId={selected.id} name={selected.name} small />
@@ -158,12 +178,13 @@ export function PartsPage() {
           <LocationImage
             src={cabImage}
             alt={view?.place.name ?? cab.name}
+            onEmpty={outer && goOut}
             marks={[
               // the whole cabinet: all its areas, to open one; inside an area: only that one
               ...locations.filter((l) => l.image_rect && (view?.area ? l.id === view.area.id : l.active && l.parent_id === viewId)).map((l) => ({
                 key: 'loc-' + l.id, rect: l.image_rect!, label: l.name, place: true,
                 active: !!view?.area, dim: !view?.area && !!selected,
-                onClick: () => setCabinet(l.id),
+                onClick: () => choosePlace(l.id),
               })),
               ...(homes.data ?? []).filter((h) => h.image_rect && h.location_id === viewId).map((h) => {
               const name = data?.find((d) => d.id === h.item_id)?.name ?? '';

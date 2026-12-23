@@ -6,12 +6,12 @@ const side = (r: Rect) => (r.x + r.w / 2 < 0.5 ? ' on-left' : '');
 
 export interface Mark { key: string; rect: Rect; label: string; active?: boolean; dim?: boolean; place?: boolean; onClick?: () => void }
 
-// A location photo with highlighted squares on it.
-export function LocationImage({ src, marks, alt }: { src: string | null; marks: Mark[]; alt: string }) {
+// A location photo with highlighted squares on it. `onEmpty`: a click on the photo outside every square.
+export function LocationImage({ src, marks, alt, onEmpty }: { src: string | null; marks: Mark[]; alt: string; onEmpty?: () => void }) {
   if (!src) return <div className="noimg">אין תמונה למקום הזה</div>;
   return (
     <div className="locimg">
-      <img src={src} alt={alt} />
+      <img src={src} alt={alt} onClick={onEmpty} style={onEmpty && { cursor: 'pointer' }} />
       {marks.map((m) => (
         <button
           key={m.key}
