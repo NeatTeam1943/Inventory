@@ -16,10 +16,12 @@ export type StockDialog =
   | { kind: 'home'; stock: Stock; homes: ItemHome[] }
   | { kind: 'add'; itemId: number | null; homes: ItemHome[]; locationId?: number; homeId?: number | null; stateId?: number; unitWeight?: number | null }
   | { kind: 'bring'; locationId: number; locationName: string }
+  | { kind: 'countAll'; itemId: number; itemName: string; unitWeight: number | null; rows: Stock[] }
   | { kind: 'moveAll'; locationId: number; locationName: string };
 
 export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDialog; onClose: () => void; onDone: () => void }) {
   const { locations, states } = useSession();
+  const [counts, setCounts] = useState<Record<number, string>>({});   // 'countAll': by stock row
   const { busy, error, run } = useAction();
   const done = () => { onDone(); onClose(); };
   const active = locations.filter((l) => l.active);
@@ -158,6 +160,34 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
           </div>
         </Modal>
       );
+    // The whole part, everywhere it is. Fields start empty, so each number is a real count.
+    case 'countAll': {
+      const filled = dialog.rows.every((s) => { const v = counts[s.id] ?? ''; return v !== '' && Number.isFinite(Number(v)) && Number(v) >= 0; });
+      const put = (id: number, v: string) => setCounts((c) => ({ ...c, [id]: v }));
+      return (
+        <Modal title={`ספירה: ${dialog.itemName}`} onClose={onClose}>
+          <p className="muted">{dialog.rows.length ? 'כמה יש בכל מקום? 0 אם לא נשאר כלום.' : 'לפי המערכת אין מלאי של החלק הזה. אם מצאתם, סוגרים ומוסיפים אותו.'}</p>
+          {dialog.rows.map((s) => (
+            <div key={s.id}>
+              <Field label={`${placeName(s.location_id, s.location_name)} · ${s.state_name}`}>
+                <div className="inline qty-row">
+                  <input type="number" inputMode="decimal" min="0" step="any" value={counts[s.id] ?? ''} onChange={(e) => put(s.id, e.target.value)} />
+                  <button type="button" onClick={() => put(s.id, fmtQty(s.quantity))}>כמו שרשום ({fmtQty(s.quantity)})</button>
+                </div>
+              </Field>
+              <ByWeight unitWeight={dialog.unitWeight} onQty={(q) => put(s.id, String(q))} />
+            </div>
+          ))}
+          <ErrorBox error={error} />
+          <div className="actions">
+            <button className="primary" disabled={busy || !filled}
+              onClick={() => run(() => api.countItem(dialog.itemId, dialog.rows.map((s) => ({ stock: s.id, was: Number(s.quantity), quantity: Number(counts[s.id]) }))), done)}>
+              {dialog.rows.length ? 'שמירת הספירה' : 'נכון, אין מלאי'}
+            </button>
+          </div>
+        </Modal>
+      );
+    }
     case 'notes':
       return (
         <Modal title="הערה על היחידות" onClose={onClose}>

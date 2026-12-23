@@ -89,6 +89,7 @@ export const api = {
     p_purchase_url: i.purchase_url ?? null, p_cad_url: i.cad_url ?? null, p_notes: i.notes ?? null,
     p_teams: i.teams ?? [], p_active: i.active ?? true,
   }),
+  setItemCountInterval: (id: number, days: number | null) => r('set_item_count_interval', { p_id: id, p_days: days }),
   deleteItem: (id: number) => r('delete_item', { p_id: id }),
   itemPhoto: async (id: number) =>
     (await rows<{ image: string }>(inv().from('item_photos').select('image').eq('item_id', id)))[0]?.image ?? null,
@@ -119,6 +120,7 @@ export const api = {
     r<number>('add_stock', { p_item: item, p_location: location, p_quantity: qty, p_state: state, p_home: home, p_note: note }),
   removeStock: (stock: number, qty: number, note: string | null) => r('remove_stock', { p_stock: stock, p_quantity: qty, p_note: note }),
   setCount: (stock: number, qty: number) => r('set_count', { p_stock: stock, p_quantity: qty, p_note: null }),
+  countItem: (item: number, counts: { stock: number; was: number; quantity: number }[]) => r('count_item', { p_item: item, p_counts: counts }),
   moveStock: (stock: number, qty: number, to: number, note: string | null, expected: string | null, reason: string | null) =>
     r<number>('move_stock', { p_stock: stock, p_quantity: qty, p_to: to, p_note: note, p_expected_return: expected, p_reason: reason, p_packing_list: null }),
   returnHome: (stock: number) => r('return_home', { p_stock: stock, p_note: null }),

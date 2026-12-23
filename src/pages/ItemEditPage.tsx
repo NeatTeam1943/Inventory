@@ -19,8 +19,10 @@ export function ItemEditPage() {
   const save = useAction();
   const homes = useLoad<ItemHome[]>(() => (id ? api.homes({ item: id }) : Promise.resolve([])), [id]);
 
+  const [savedDays, setSavedDays] = useState<number | null>(null);
+
   useEffect(() => {
-    if (id) api.item(id).then((x) => x && setIt(x));
+    if (id) api.item(id).then((x) => { if (x) { setIt(x); setSavedDays(x.count_interval_days); } });
     else setIt({ ...blank, item_type_id: itemTypes[0]?.id, teams: !can('inventory.edit_all') && me?.team ? [me.team] : [] });
     // only when the part changes: a background refresh must not overwrite what is being typed
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -55,13 +57,21 @@ export function ItemEditPage() {
         <Field label="מחיר יחידה (₪)"><input type="number" step="0.01" value={it.unit_price ?? ''} onChange={(e) => set('unit_price', num(e.target.value))} /></Field>
         <Field label="קישור לקנייה"><input type="url" dir="ltr" value={it.purchase_url ?? ''} onChange={(e) => set('purchase_url', e.target.value)} /></Field>
         <Field label="קישור ל-CAD"><input type="url" dir="ltr" value={it.cad_url ?? ''} onChange={(e) => set('cad_url', e.target.value)} /></Field>
+        <Field label="ספירה כל (ימים)" hint="ריק = בלי תזכורת"><input type="number" min="1" max="730" step="1" value={it.count_interval_days ?? ''} onChange={(e) => set('count_interval_days', num(e.target.value))} /></Field>
       </div>
       <Field label="הערות"><textarea rows={2} value={it.notes ?? ''} onChange={(e) => set('notes', e.target.value)} /></Field>
       <label className="check"><input type="checkbox" checked={it.active ?? true} onChange={(e) => set('active', e.target.checked)} /> פעיל</label>
       <ErrorBox error={save.error} />
       <div className="actions">
         <button className="primary" disabled={save.busy || !it.name || !it.item_type_id}
-          onClick={() => save.run(async () => { const newId = await api.saveItem(it); nav(id ? `/item/${id}` : `/item/${newId}/edit`, { replace: true }); })}>
+          onClick={() => save.run(async () => {
+            const days = it.count_interval_days ?? null;
+            // checked before saving: a new part must not be created twice because of a second try
+            if (days !== null && !(Number.isInteger(days) && days >= 1 && days <= 730)) throw new Error('ספירה כל 1 עד 730 ימים, במספר שלם');
+            const newId = await api.saveItem(it);
+            if (days !== savedDays) { await api.setItemCountInterval(id ?? newId, days); setSavedDays(days); }
+            nav(id ? `/item/${id}` : `/item/${newId}/edit`, { replace: true });
+          })}>
           שמירה
         </button>
         {id && <button onClick={() => nav(`/item/${id}`)}>לדף החלק</button>}

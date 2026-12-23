@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
-import { actionLabel, fmtDate, fmtDateTime, fmtQty, kindLabel, placeName } from '../lib/labels';
+import { actionLabel, countdown, fmtDate, fmtDateTime, fmtQty, isDue, kindLabel, placeName } from '../lib/labels';
 import type { Stock } from '../lib/types';
 import { ItemPhoto } from '../components/ItemPhoto';
 import { LocationImage } from '../components/LocationImage';
@@ -22,7 +22,7 @@ export function ItemPage() {
   const act = useAction();
   const imgLocIdEarly = shownLoc ?? homes.data?.[0]?.location_id ?? null;
   const imgSrc = useLocationImage(imgLocIdEarly, locations.find((l) => l.id === imgLocIdEarly)?.has_image);
-  const reloadAll = () => { stock.reload(); log.reload(); };
+  const reloadAll = () => { item.reload(); stock.reload(); log.reload(); };
 
   const it = item.data;
   if (item.error) return <ErrorBox error={item.error} />;
@@ -49,10 +49,14 @@ export function ItemPage() {
             {type && <Badge>{type.name}{moveOnly ? ' · רק הזזה' : ''}</Badge>}
             {it.teams.length ? it.teams.map((t) => <Badge key={t}>{teams.find((x) => x.id === t)?.name ?? t}</Badge>) : <Badge>כללי</Badge>}
             <Badge>סה״כ {fmtQty(total)}</Badge>
+            {it.active && it.next_count_due && <Badge color={isDue(it.next_count_due) ? '#c62828' : undefined}>{countdown(it.next_count_due)}</Badge>}
           </div>
         </div>
         <div className="actions">
           {mayAdjust && <button className="primary" onClick={() => setDialog({ kind: 'add', itemId: id, homes: homes.data ?? [], unitWeight: it.unit_weight_g })}>+ הוספה</button>}
+          {can('inventory.adjust') && stock.data && (it.next_count_due || stock.data.length > 1) && (
+            <button onClick={() => setDialog({ kind: 'countAll', itemId: id, itemName: it.name, unitWeight: it.unit_weight_g, rows: stock.data! })}>ספירת החלק</button>
+          )}
           {it.can_edit && <Link className="button" to={`/item/${id}/edit`}>עריכה</Link>}
         </div>
       </div>
@@ -148,7 +152,9 @@ export function ItemPage() {
       </table>
       </div>
 
-      {dialog && <StockDialogView dialog={dialog} onClose={() => setDialog(null)} onDone={reloadAll} />}
+      {dialog && <StockDialogView dialog={dialog} onDone={reloadAll}
+        // a count refused because the stock changed: show the new quantities
+        onClose={() => { setDialog(null); if (dialog.kind === 'countAll') reloadAll(); }} />}
     </div>
   );
 }
