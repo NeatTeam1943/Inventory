@@ -223,6 +223,12 @@ table.plain input, table.plain select { width: auto; max-width: 11rem; }
 .checklist li { display: flex; justify-content: space-between; padding: .4rem 0; border-bottom: 1px solid var(--line); gap: .5rem; }
 .checklist li:last-child { border-bottom: 0; }
 .checklist li.done span { text-decoration: line-through; color: var(--muted); }
+.checklist li .check { flex: 1; min-width: 0; flex-wrap: wrap; }
+.checklist li button { flex: none; }
+.checklist li.with-team { padding-inline-start: 1.6rem; }
+.team-tag { font-size: .85rem; padding: .1rem .5rem; border-radius: 6px; background: var(--accent-soft); white-space: nowrap; }
+.team-tag.give-back { background: var(--warn-soft); color: var(--warn); }
+.leaving { background: var(--warn-soft); color: var(--warn); padding: .5rem .75rem; border-radius: var(--radius); }
 .cell { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 0 .4rem; font-size: .8rem; }
 
 /* ---------- forms, messages */
