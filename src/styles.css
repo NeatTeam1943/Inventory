@@ -571,3 +571,8 @@ td.qty { text-align: start; }
 @media (max-width: 400px) { .who { gap: .35rem; } .who .avatar { display: none; } }
 @media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } }
 @media print { .tour { display: none; } }
+/* dividing a photo into equal drawers (issue 83) */
+.area-split { margin: .5rem 0; padding: .6rem .7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); font-size: .9rem; }
+.area-split .inline { margin-top: .4rem; flex-wrap: wrap; }
+.area-split label { display: inline-flex; align-items: center; gap: .35rem; }
+.area-split input { width: 3.8rem; flex: none; }
