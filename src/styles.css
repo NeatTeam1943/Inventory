@@ -472,6 +472,15 @@ td.qty { text-align: start; }
 
 /* ---------- parts list: search and filters stay in view (issue 39); on a phone only the search */
 .list-head { position: sticky; top: 58px; z-index: 5; background: var(--bg); margin-top: -.6rem; padding-top: .6rem; }
+/* a filter with several values (issue 70) */
+.multi { position: relative; }
+.multi-toggle { font-size: .88rem; padding: .32rem .5rem; font-weight: 400; max-width: 12rem; display: inline-flex; align-items: center; gap: .5rem; }
+.multi-toggle > span { overflow: hidden; text-overflow: ellipsis; }
+.multi-toggle::after { content: ''; flex: none; width: .4rem; height: .4rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.multi-list { position: absolute; top: calc(100% + 4px); inset-inline-start: 0; z-index: 20; display: grid; gap: .1rem; min-width: 100%; padding: .4rem .7rem;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 6px 18px rgba(6,16,32,.25); }
+.multi-list .check { min-height: 38px; cursor: pointer; }
+.multi-list .link { min-height: 34px; text-align: start; }
 .list-head .filters { margin-bottom: 0; padding-bottom: .75rem; }
 @media (max-width: 900px) {
   .list-head { display: contents; }

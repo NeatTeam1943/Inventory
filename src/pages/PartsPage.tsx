@@ -7,6 +7,7 @@ import { photoOf, withInner } from '../lib/places';
 import type { ItemHome, ItemSummary, Stock } from '../lib/types';
 import { ItemPhoto } from '../components/ItemPhoto';
 import { LocationImage } from '../components/LocationImage';
+import { MultiSelect } from '../components/MultiSelect';
 import { useLocationImage } from '../lib/images';
 import { Badge, Empty, ErrorBox } from '../components/ui';
 
@@ -17,7 +18,7 @@ export function PartsPage() {
   const [q, setQ] = useState('');
   const [type, setType] = useState('');
   const [loc, setLoc] = useState('');
-  const [team, setTeam] = useState('');
+  const [teamIds, setTeamIds] = useState<string[]>([]);   // '-' = parts of no team
   const [faulty, setFaulty] = useState(false);
   const [toCount, setToCount] = useState(false);
   const [showInactive, setShowInactive] = useState(false);
@@ -31,9 +32,9 @@ export function PartsPage() {
     && (!q || r.name.toLowerCase().includes(q.toLowerCase()) || (r.sku ?? '').toLowerCase().includes(q.toLowerCase()))
     && (!type || r.item_type_id === Number(type))
     && (!inLoc || r.stock_location_ids.some((l) => inLoc.has(l)))
-    && (!team || (team === '-' ? r.teams.length === 0 : r.teams.includes(team)))
+    && (!teamIds.length || (r.teams.length ? r.teams.some((t) => teamIds.includes(t)) : teamIds.includes('-')))
     && (!toCount || isDue(r.next_count_due))
-    && (!faulty || r.state_ids.some((s) => badStates.has(s)))), [data, q, type, inLoc, team, faulty, toCount, showInactive, badStates]);
+    && (!faulty || r.state_ids.some((s) => badStates.has(s)))), [data, q, type, inLoc, teamIds, faulty, toCount, showInactive, badStates]);
   const dueCount = (data ?? []).filter((r) => r.active && isDue(r.next_count_due)).length;
 
   const storage = locations.filter((l) => l.kind === 'storage' && l.active);
@@ -88,11 +89,8 @@ export function PartsPage() {
             <option value="">כל המקומות</option>
             {locations.filter((l) => l.active).map((l) => <option key={l.id} value={l.id}>{placeName(l)}</option>)}
           </select>
-          <select value={team} onChange={(e) => setTeam(e.target.value)} aria-label="תחום אחריות">
-            <option value="">כל הצוותים</option>
-            {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            <option value="-">כללי</option>
-          </select>
+          <MultiSelect label="תחום אחריות" all="כל הצוותים" value={teamIds} onChange={setTeamIds}
+            options={[...teams.map((t) => ({ id: t.id, name: t.name })), { id: '-', name: 'כללי' }]} />
           <label className="check"><input type="checkbox" checked={faulty} onChange={(e) => setFaulty(e.target.checked)} /> יש תקולים</label>
           {(dueCount > 0 || toCount) && <label className="check"><input type="checkbox" checked={toCount} onChange={(e) => setToCount(e.target.checked)} /> צריך ספירה ({dueCount})</label>}
           <label className="check hide-sm"><input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} /> גם לא פעילים</label>
