@@ -61,26 +61,57 @@ function placePinned(root: Node) {
   }
 }
 
+// A live camera can't be copied: the screenshot library waits forever for the copy to
+// reach the same moment, so the feedback window never opened (issue 81). A plain box takes
+// its place while the picture is taken. What the camera sees is left out on purpose: the
+// pictures are public, and people may be in the frame.
+function coverVideos(): () => void {
+  const undo = Array.from(document.querySelectorAll('video')).map((v) => {
+    const box = document.createElement('canvas');
+    const { width, height } = v.getBoundingClientRect();
+    box.width = Math.max(1, Math.round(width)); box.height = Math.max(1, Math.round(height));
+    box.className = v.className;
+    const g = box.getContext('2d')!;
+    g.fillStyle = '#26303d'; g.fillRect(0, 0, box.width, box.height);
+    g.fillStyle = '#ffffff'; g.font = '500 16px Rubik, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
+    g.fillText('כאן המצלמה (לא מצולמת)', box.width / 2, box.height / 2);
+    const before = v.getAttribute('style');
+    Object.assign(v.style, { position: 'absolute', opacity: '0', pointerEvents: 'none' });   // not display:none, which can stop the camera
+    v.before(box);
+    return () => { box.remove(); if (before === null) v.removeAttribute('style'); else v.setAttribute('style', before); };
+  });
+  return () => undo.forEach((f) => f());
+}
+
+// Feedback without a picture is better than a button that never answers.
+const GIVE_UP_MS = 12_000;
+const orGiveUp = <T,>(p: Promise<T>) => {
+  let timer: number;
+  return Promise.race([p, new Promise<never>((_, no) => { timer = window.setTimeout(() => no(new Error('screenshot timed out')), GIVE_UP_MS); })])
+    .finally(() => window.clearTimeout(timer));
+};
+
 async function captureScreen(): Promise<HTMLCanvasElement> {
   const drawOpenList = takeOpenSelect();   // before anything moves
   const { domToCanvas } = await import('modern-screenshot');   // only loaded when used
   const scale = Math.min(window.devicePixelRatio || 1, 2);
   const bg = [document.body, document.documentElement].map((e) => getComputedStyle(e).backgroundColor)
     .find((c) => c && c !== 'transparent' && !c.startsWith('rgba(0, 0, 0, 0')) ?? '#ffffff';
+  const uncover = coverVideos();
   const unpin = pinFixed();
   let full: HTMLCanvasElement;
   try {
-    full = await domToCanvas(document.documentElement, {
+    full = await orGiveUp(domToCanvas(document.documentElement, {
       scale,
       // the page can be shorter than the window: capture at least a full window
       width: document.documentElement.clientWidth,
       height: Math.max(document.documentElement.scrollHeight, window.scrollY + window.innerHeight),
-      filter: (n) => !(n instanceof HTMLElement && n.dataset.noShot !== undefined),
+      filter: (n) => !(n instanceof HTMLElement && (n.dataset.noShot !== undefined || n instanceof HTMLVideoElement)),
       backgroundColor: bg,
       onCloneNode: placePinned,
       features: { restoreScrollPosition: true },   // a window scrolled down is pictured scrolled down (issue 48)
-    });
-  } finally { unpin(); }
+    }));
+  } finally { unpin(); uncover(); }
   // keep what the person sees (the viewport), not the whole long page
   const out = document.createElement('canvas');
   const k = Math.min(1, MAX_W / (window.innerWidth * scale));
