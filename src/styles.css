@@ -540,3 +540,22 @@ td.qty { text-align: start; }
 .only-here .link { margin-inline-start: .5rem; }
 .go-out { margin-bottom: .6rem; }
 .area-select { margin-bottom: .75rem; }
+
+/* resizing a marked area: handles on its corners and sides (issue 82) */
+.locimg.picker .mark[data-grip] { cursor: move; }
+.grips { position: absolute; inset: -2px; container-type: size; }
+.grip { position: absolute; width: 12px; height: 12px; margin: -6px; background: #fff; border: 2px solid var(--accent); border-radius: 3px; }
+.grip::before { content: ''; position: absolute; inset: -6px; }   /* easier to catch than it looks */
+@media (any-pointer: coarse) { .grip::before { inset: -11px; } }
+.grip.nw { left: 0; top: 0; cursor: nwse-resize; } .grip.n { left: 50%; top: 0; cursor: ns-resize; } .grip.ne { left: 100%; top: 0; cursor: nesw-resize; }
+.grip.w { left: 0; top: 50%; cursor: ew-resize; } .grip.e { left: 100%; top: 50%; cursor: ew-resize; }
+.grip.sw { left: 0; top: 100%; cursor: nesw-resize; } .grip.s { left: 50%; top: 100%; cursor: ns-resize; } .grip.se { left: 100%; top: 100%; cursor: nwse-resize; }
+/* a small area keeps only its corners, pushed outwards, so its middle can still be dragged */
+@container (max-width: 60px) or (max-height: 60px) {
+  .grip.n, .grip.s, .grip.e, .grip.w { display: none; }
+  .grip.nw { translate: -8px -8px; } .grip.ne { translate: 8px -8px; } .grip.sw { translate: -8px 8px; } .grip.se { translate: 8px 8px; }
+  .grip.nw::before { inset: -14px 0 0 -14px; } .grip.ne::before { inset: -14px -14px 0 0; }
+  .grip.sw::before { inset: 0 0 -14px -14px; } .grip.se::before { inset: 0 -14px -14px 0; }
+}
+/* the hint changes when an area is picked: same height, so the photo doesn't jump under the finger */
+.area-side > small { min-height: 3.9em; }

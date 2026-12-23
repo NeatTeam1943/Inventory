@@ -27,6 +27,29 @@ export function LocationImage({ src, marks, alt, onEmpty }: { src: string | null
   );
 }
 
+// ---- changing a square that is already drawn, like a picture in PowerPoint (issue 82):
+// dragging a corner or a side resizes it, dragging its middle moves it.
+type Point = { x: number; y: number };
+const GRIPS = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const;
+type Grip = (typeof GRIPS)[number] | 'move';
+interface Edit { grip: Grip; from: Point; was: Rect; rect: Rect }
+const MIN_SIDE = 0.015;
+
+const Grips = () => <i className="grips" aria-hidden="true">{GRIPS.map((g) => <i key={g} className={'grip ' + g} data-grip={g} />)}</i>;
+const gripAt = (e: PointerEvent) => ((e.target as HTMLElement).closest<HTMLElement>('[data-grip]')?.dataset.grip as Grip | undefined) ?? null;
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
+function changed({ grip, from, was }: Edit, to: Point): Rect {
+  const dx = to.x - from.x, dy = to.y - from.y;
+  if (grip === 'move') return { ...was, x: clamp(was.x + dx, 0, 1 - was.w), y: clamp(was.y + dy, 0, 1 - was.h) };
+  let l = was.x, t = was.y, r = was.x + was.w, b = was.y + was.h;
+  if (grip.includes('w')) l = clamp(l + dx, 0, r - MIN_SIDE);
+  if (grip.includes('e')) r = clamp(r + dx, l + MIN_SIDE, 1);
+  if (grip.includes('n')) t = clamp(t + dy, 0, b - MIN_SIDE);
+  if (grip.includes('s')) b = clamp(b + dy, t + MIN_SIDE, 1);
+  return { x: l, y: t, w: r - l, h: b - t };
+}
+
 // Draw one rectangle on the photo (desktop: drag; touch works too).
 export function RectPicker({ src, value, onChange, hint = 'גוררים על התמונה כדי לסמן איפה החלק נמצא.', others }: { src: string; value: Rect | null; onChange: (r: Rect | null) => void; hint?: string; others?: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
@@ -39,15 +62,26 @@ export function RectPicker({ src, value, onChange, hint = 'גוררים על ה�
   const rectOf = (a: { x: number; y: number }, b: { x: number; y: number }): Rect => ({
     x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y),
   });
-  const shown = draft ?? value;
+  const [edit, setEdit] = useState<Edit | null>(null);
+  const shown = draft ?? edit?.rect ?? value;
   return (
     <div>
       <div
         ref={box}
         className="locimg picker"
-        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); const p = pos(e); setStart(p); setDraft({ ...p, w: 0, h: 0 }); }}
-        onPointerMove={(e) => { if (start) setDraft(rectOf(start, pos(e))); }}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          const p = pos(e), grip = gripAt(e);
+          if (grip && value) { setEdit({ grip, from: p, was: value, rect: value }); return; }
+          setStart(p); setDraft({ ...p, w: 0, h: 0 });
+        }}
+        onPointerMove={(e) => {
+          if (edit) setEdit({ ...edit, rect: changed(edit, pos(e)) });
+          else if (start) setDraft(rectOf(start, pos(e)));
+        }}
+        onPointerCancel={() => { setStart(null); setDraft(null); setEdit(null); }}
         onPointerUp={(e) => {
+          if (edit) { setEdit(null); onChange(round(changed(edit, pos(e)))); return; }
           if (!start) return;
           const r = rectOf(start, pos(e));
           setStart(null); setDraft(null);
@@ -57,10 +91,12 @@ export function RectPicker({ src, value, onChange, hint = 'גוררים על ה�
         <img src={src} alt="" draggable={false} />
         {others}
         {shown && (
-          <div className="mark active" style={{ left: `${shown.x * 100}%`, top: `${shown.y * 100}%`, width: `${shown.w * 100}%`, height: `${shown.h * 100}%` }} />
+          <div className="mark active" data-grip={draft ? undefined : 'move'} style={{ left: `${shown.x * 100}%`, top: `${shown.y * 100}%`, width: `${shown.w * 100}%`, height: `${shown.h * 100}%` }}>
+            {!draft && <Grips />}
+          </div>
         )}
       </div>
-      <small>{hint} {value && <button type="button" className="link" onClick={() => onChange(null)}>ניקוי הסימון</button>}</small>
+      <small>{value ? 'גוררים פינה או צד כדי לשנות גודל, ואת האמצע כדי להזיז.' : hint} {value && <button type="button" className="link" onClick={() => onChange(null)}>ניקוי הסימון</button>}</small>
     </div>
   );
 }
@@ -90,7 +126,8 @@ export async function compressImage(file: File, maxSide = 1400, maxChars = 300_0
 
 // Several named areas on one photo (the places inside a place). Drag on the
 // photo to add an area; every area stays drawn and numbered. Tap an area or
-// its row to select it; drawing while one is selected redraws that one.
+// its row to select it: then it can be resized and moved on the photo. Tapping
+// an empty spot lets go of it.
 export interface Area { key: string; id?: number; code: string; name: string; rect: Rect | null; auto?: boolean }
 
 export function AreaEditor({ src, areas, onChange, newArea }: {
@@ -99,8 +136,9 @@ export function AreaEditor({ src, areas, onChange, newArea }: {
   const box = useRef<HTMLDivElement>(null);
   const [start, setStart] = useState<{ x: number; y: number } | null>(null);
   const [draft, setDraft] = useState<Rect | null>(null);
-  const [sel, setSel] = useState<string | null>(null);        // highlighted (no effect on drawing)
+  const [sel, setSel] = useState<string | null>(null);        // highlighted, can be resized and moved
   const [target, setTarget] = useState<string | null>(null);  // the next box goes to this area
+  const [edit, setEdit] = useState<(Edit & { key: string }) | null>(null);
   const pos = (e: PointerEvent) => {
     const b = box.current!.getBoundingClientRect();
     return { x: Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)), y: Math.min(1, Math.max(0, (e.clientY - b.top) / b.height)) };
@@ -109,10 +147,16 @@ export function AreaEditor({ src, areas, onChange, newArea }: {
     x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y),
   });
   const finish = (e: PointerEvent) => {
+    if (edit) {
+      const rect = round(changed(edit, pos(e)));
+      setEdit(null);
+      if (JSON.stringify(rect) !== JSON.stringify(round(edit.was))) set(edit.key, { rect });
+      return;
+    }
     if (!start) return;
     const r = rectOf(start, pos(e));
     setStart(null); setDraft(null);
-    if (r.w < 0.015 || r.h < 0.015) return;   // a tap, not a box
+    if (r.w < MIN_SIDE || r.h < MIN_SIDE) { setSel(null); return; }   // a tap, not a box
     const rect = round(r);
     if (target && areas.some((a) => a.key === target)) {
       onChange(areas.map((a) => (a.key === target ? { ...a, rect } : a)));
@@ -132,29 +176,43 @@ export function AreaEditor({ src, areas, onChange, newArea }: {
         ref={box}
         className="locimg picker"
         onPointerDown={(e) => {
-          if ((e.target as HTMLElement).closest('.mark')) return;
+          const grip = gripAt(e), picked = areas.find((a) => a.key === sel);
+          if (!grip && (e.target as HTMLElement).closest('.mark')) return;   // a tap selects it
           e.preventDefault();
           try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* fine */ }
-          const p = pos(e); setStart(p); setDraft({ ...p, w: 0, h: 0 });
+          const p = pos(e);
+          if (grip && picked?.rect) { setEdit({ key: picked.key, grip, from: p, was: picked.rect, rect: picked.rect }); return; }
+          setStart(p); setDraft({ ...p, w: 0, h: 0 });
         }}
-        onPointerMove={(e) => { if (start) setDraft(rectOf(start, pos(e))); }}
+        onPointerMove={(e) => {
+          if (edit) setEdit({ ...edit, rect: changed(edit, pos(e)) });
+          else if (start) setDraft(rectOf(start, pos(e)));
+        }}
         onPointerUp={finish}
-        onPointerCancel={() => { setStart(null); setDraft(null); }}
+        onPointerCancel={() => { setStart(null); setDraft(null); setEdit(null); }}
       >
         <img src={src} alt="" draggable={false} />
-        {areas.filter((a) => a.rect).map((a) => (
-          <button type="button" key={a.key} className={'mark area' + (sel === a.key || target === a.key ? ' active' : '') + side(a.rect!)}
-            style={{ left: `${a.rect!.x * 100}%`, top: `${a.rect!.y * 100}%`, width: `${a.rect!.w * 100}%`, height: `${a.rect!.h * 100}%` }}
-            onClick={() => setSel(sel === a.key ? null : a.key)}>
-            <span>{a.name || num(a.key)}</span>
-          </button>
-        ))}
+        {areas.filter((a) => a.rect).map((a) => {
+          const at = edit?.key === a.key ? edit.rect : a.rect!;
+          const free = sel === a.key && !target;   // can be resized and moved now
+          return (
+            // while an area is being marked again, the others don't get in the way of drawing
+            <button type="button" key={a.key} className={'mark area' + (sel === a.key || target === a.key ? ' active' : '') + (target ? ' still' : '') + side(at)}
+              style={{ left: `${at.x * 100}%`, top: `${at.y * 100}%`, width: `${at.w * 100}%`, height: `${at.h * 100}%` }}
+              data-grip={free ? 'move' : undefined} onClick={() => setSel(a.key)}>
+              <span>{a.name || num(a.key)}</span>
+              {free && <Grips />}
+            </button>
+          );
+        })}
         {draft && <div className="mark active" style={{ left: `${draft.x * 100}%`, top: `${draft.y * 100}%`, width: `${draft.w * 100}%`, height: `${draft.h * 100}%` }} />}
       </div>
       <div className="area-side">
       <small className="muted">
         {target
           ? `גוררים על התמונה ריבוע עבור ${num(target)}. ${areas.find((a) => a.key === target)?.name ?? ''}`
+          : areas.some((a) => a.key === sel && a.rect)
+          ? 'גוררים פינה או צד של האזור המסומן כדי לשנות גודל, ואת האמצע כדי להזיז. לחיצה על מקום ריק בתמונה מבטלת את הבחירה.'
           : 'גוררים על התמונה ריבוע סביב כל מדף / מגירה / אזור. כל ריבוע הוא אזור במקום הזה, ואפשר לשים בו חלקים.'}
       </small>
       {areas.length > 0 && (

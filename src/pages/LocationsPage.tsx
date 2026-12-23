@@ -177,11 +177,12 @@ export function LocationEditor({ value, onClose, onSaved, startMarking = false }
         </div>
       )}
       {parent && (
-        <Field label={`איפה זה בתוך ${placeName(parent)}`}>
+        <div className="field">   {/* not a <label>: it would pass a click on the photo to the "clear" button */}
+          <span>איפה זה בתוך {placeName(parent)}</span>
           {parentImage
             ? <RectPicker src={parentImage} value={rect} onChange={setRect} hint="גוררים על התמונה כדי לסמן איפה המקום הזה נמצא." />
             : <small className="muted">ל{parent.name} אין עדיין תמונה. אחרי שמוסיפים לו תמונה אפשר לסמן עליה איפה נמצא המקום הזה.</small>}
-        </Field>
+        </div>
       )}
       {l.kind === 'temporary' && (
         <label className="check"><input type="checkbox" checked={!!l.is_project} onChange={(e) => set('is_project', e.target.checked)} /> פרויקט (נשאר ברשימות גם כשהוא ריק)</label>
