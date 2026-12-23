@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../lib/api';
+import { takeOpenSelect, watchSelects } from '../lib/openSelect';
 import { Icon } from './Brand';
-import { ErrorBox, FEEDBACK_EVENT, Field, Modal, useAction } from './ui';
+import { ErrorBox, FEEDBACK_EVENT, Field, keepFocus, Modal, useAction } from './ui';
 
 // "Feedback" button: takes a screenshot of what is on screen, lets you draw on
 // it, and sends it with a title and text. A GitHub workflow turns it into an
@@ -61,6 +62,7 @@ function placePinned(root: Node) {
 }
 
 async function captureScreen(): Promise<HTMLCanvasElement> {
+  const drawOpenList = takeOpenSelect();   // before anything moves
   const { domToCanvas } = await import('modern-screenshot');   // only loaded when used
   const scale = Math.min(window.devicePixelRatio || 1, 2);
   const bg = [document.body, document.documentElement].map((e) => getComputedStyle(e).backgroundColor)
@@ -88,6 +90,11 @@ async function captureScreen(): Promise<HTMLCanvasElement> {
   g.fillStyle = bg; g.fillRect(0, 0, out.width, out.height);
   g.drawImage(full, window.scrollX * scale, window.scrollY * scale,
     window.innerWidth * scale, window.innerHeight * scale, 0, 0, out.width, out.height);
+  if (drawOpenList) {
+    g.scale(scale * k, scale * k);
+    drawOpenList(g);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+  }
   return out;
 }
 
@@ -108,9 +115,10 @@ export function FeedbackButton() {
     window.addEventListener(FEEDBACK_EVENT, on);
     return () => window.removeEventListener(FEEDBACK_EVENT, on);
   }, []);
+  useEffect(watchSelects, []);
   return (
     <>
-      <button className="icon-btn feedback-btn" data-no-shot onClick={start} disabled={busy} title="משוב / דיווח על בעיה" aria-label="משוב">
+      <button className="icon-btn feedback-btn" data-no-shot onMouseDown={keepFocus} onClick={start} disabled={busy} title="משוב / דיווח על בעיה" aria-label="משוב">
         <Icon name="feedback" size={19} /><span className="hide-sm">{busy ? 'מצלם…' : 'משוב'}</span>
       </button>
       {/* on <body>, so it opens above any window that is already open */}

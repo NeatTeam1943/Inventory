@@ -3,6 +3,7 @@ import { api } from '../lib/api';
 import { useSession } from '../lib/session';
 import { fmtQty, kindLabel, placeName } from '../lib/labels';
 import type { Location, Stock } from '../lib/types';
+import { PlaceSelect } from './PlaceSelect';
 import { ErrorBox, Field, Modal, useAction } from './ui';
 
 const LAST = 'teamlay-take-to';
@@ -11,12 +12,10 @@ const lentPlace = (l: Location) => l.name.startsWith('השאלה: ');   // fille
 /** Taking parts out of a place: to which project, and how many of each. */
 export function TakeDialog({ place, rows, onClose, onDone }: { place: Location; rows: Stock[]; onClose: () => void; onDone: () => void }) {
   const { locations } = useSession();
-  const targets = locations.filter((l) => l.active && l.kind !== 'storage' && l.id !== place.id && !lentPlace(l));
-  const groups = [
-    { label: 'פרויקטים', list: targets.filter((l) => l.is_project) },
-    { label: kindLabel.temporary, list: targets.filter((l) => l.kind === 'temporary' && !l.is_project) },
-    { label: kindLabel.competition, list: targets.filter((l) => l.kind === 'competition') },
-  ].filter((g) => g.list.length > 0);
+  const groupOf = (l: Location) => (l.is_project ? 'פרויקטים' : kindLabel[l.kind]);
+  const order = ['פרויקטים', kindLabel.temporary, kindLabel.competition];
+  const targets = locations.filter((l) => l.active && l.kind !== 'storage' && l.id !== place.id && !lentPlace(l))
+    .sort((x, y) => order.indexOf(groupOf(x)) - order.indexOf(groupOf(y)));
   const [to, setTo] = useState<number | ''>(() => {
     const last = Number(localStorage.getItem(LAST));
     return targets.some((l) => l.id === last) ? last : '';
@@ -44,14 +43,7 @@ export function TakeDialog({ place, rows, onClose, onDone }: { place: Location; 
   return (
     <Modal title={`לקחת מ${placeName(place)}`} onClose={onClose}>
       <Field label="לאיזה פרויקט">
-        <select value={to} onChange={(e) => setTo(e.target.value ? Number(e.target.value) : '')}>
-          <option value="">בחירה…</option>
-          {groups.map((g) => (
-            <optgroup key={g.label} label={g.label}>
-              {g.list.map((l) => <option key={l.id} value={l.id}>{placeName(l)}</option>)}
-            </optgroup>
-          ))}
-        </select>
+        <PlaceSelect label="לאיזה פרויקט" empty="בחירה…" options={targets} value={to} onChange={setTo} groupOf={groupOf} />
       </Field>
       <ul className="take-list">
         {parts.map((s) => (

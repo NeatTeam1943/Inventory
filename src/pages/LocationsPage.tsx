@@ -3,8 +3,10 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
 import { fmtDate, fmtPieces, fmtQty, kindLabel, placeName } from '../lib/labels';
+import { withInner } from '../lib/places';
 import type { Kind, Location, Rect, Stock } from '../lib/types';
 import { AreaEditor, compressImage, LocationImage, RectPicker, type Area } from '../components/LocationImage';
+import { PlaceSelect } from '../components/PlaceSelect';
 import { PhotoInput } from '../components/PhotoInput';
 import { rememberLocationImage, useLocationImage } from '../lib/images';
 import { StockDialogView, type StockDialog } from '../components/StockDialogs';
@@ -92,6 +94,7 @@ export function LocationEditor({ value, onClose, onSaved, startMarking = false }
   const changeParent = (id: number | null) => { set('parent_id', id); setRect(id === value.parent_id ? value.image_rect ?? null : null); };
   // permanent storage can only be inside permanent storage; anything can be inside it (issue 47)
   const fits = (p: Location | undefined, kind = l.kind) => !p || kind !== 'storage' || p.kind === 'storage';
+  const own = l.id ? withInner(locations, l.id) : new Set<number>();   // a place can't be inside itself or its own areas
   const changeKind = (kind: Kind) => { set('kind', kind); if (!fits(parent, kind)) changeParent(null); };
   const save = async () => {
     if (areas.some((ar) => !ar.name.trim())) throw new Error('לכל אזור צריך שם');
@@ -152,10 +155,8 @@ export function LocationEditor({ value, onClose, onSaved, startMarking = false }
           </select>
         </Field>
         <Field label="בתוך (לא חובה)" hint={l.kind === 'storage' ? 'אחסון קבוע יכול להיות רק בתוך אחסון קבוע אחר' : undefined}>
-          <select value={l.parent_id ?? ''} onChange={(e) => changeParent(e.target.value ? Number(e.target.value) : null)}>
-            <option value="">—</option>
-            {locations.filter((x) => x.id !== l.id && (x.id === l.parent_id || (x.active && fits(x)))).map((x) => <option key={x.id} value={x.id}>{placeName(x)}</option>)}
-          </select>
+          <PlaceSelect label="בתוך" empty="—" value={l.parent_id ?? ''} onChange={(v) => changeParent(v || null)}
+            options={locations.filter((x) => !own.has(x.id) && (x.id === l.parent_id || (x.active && fits(x))))} />
         </Field>
         <Field label="ספירה כל (ימים)"><input type="number" min="1" value={l.count_interval_days ?? ''} onChange={(e) => set('count_interval_days', e.target.value ? Number(e.target.value) : null)} /></Field>
       </div>

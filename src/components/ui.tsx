@@ -1,9 +1,12 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { Icon } from './Brand';
 
 // Every window has a small "feedback" button, so a problem inside a window can
 // be reported with the window in the screenshot (the header button is behind it).
 export const FEEDBACK_EVENT = 'teamlay:feedback';
+// Pressing a feedback button must not take the focus: an open list would close before
+// the screenshot is taken (issue 72).
+export const keepFocus = (e: MouseEvent) => e.preventDefault();
 
 export function Modal({ title, onClose, children, isFeedback, wide }: { title: string; onClose: () => void; children: ReactNode; isFeedback?: boolean; wide?: boolean }) {
   const downOnBg = useRef(false);
@@ -18,7 +21,7 @@ export function Modal({ title, onClose, children, isFeedback, wide }: { title: s
           <h2>{title}</h2>
           <div className="modal-tools">
             {!isFeedback && (
-              <button className="icon-btn" data-no-shot onClick={() => window.dispatchEvent(new Event(FEEDBACK_EVENT))}
+              <button className="icon-btn" data-no-shot onMouseDown={keepFocus} onClick={() => window.dispatchEvent(new Event(FEEDBACK_EVENT))}
                 title="משוב / דיווח על בעיה בחלון הזה" aria-label="משוב"><Icon name="feedback" size={17} /></button>
             )}
             <button className="icon" onClick={onClose} aria-label="סגירה">✕</button>

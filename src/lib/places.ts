@@ -9,20 +9,33 @@ export function withInner(all: Location[], id: number): Set<number> {
   return out;
 }
 
-// Can parts be put straight into this place? A permanent storage place that is divided
-// into areas is only a step on the way to one of them (issue 66). `direct` lists the
-// exceptions: places that are already a home of the part.
-export function canHold(all: Location[], id: number, direct: number[] = []): boolean {
-  const l = all.find((x) => x.id === id);
-  return !!l && l.active && (l.kind !== 'storage' || direct.includes(id) || activeInner(all, id).length === 0);
+export const byName = (a: Location, b: Location) => a.name.localeCompare(b.name, 'he', { numeric: true });
+
+// `options` as a tree: each one under the nearest place around it that is an option too.
+export function placeTree(all: Location[], options: Location[]) {
+  const ids = new Set(options.map((l) => l.id));
+  const path = (id: number) => pathTo(all, id).filter((l) => ids.has(l.id));
+  const outer = new Map(options.map((l) => [l.id, path(l.id).slice(-2, -1)[0]?.id]));
+  return {
+    main: options.filter((l) => outer.get(l.id) === undefined),
+    inside: (id: number) => options.filter((l) => outer.get(l.id) === id),
+    path,
+  };
 }
 
-// The places to choose from inside `parent` (null = the outer places): each one can
+// The places that are not inside another one.
+const mainPlaces = (all: Location[]) => all.filter((l) => l.active && !all.some((p) => p.id === l.parent_id && p.active));
+
+// Can parts be put straight into this place? A place that is divided into areas can be
+// picked as a whole too: the area is optional.
+export const canHold = (all: Location[], id: number, exclude: number[] = []) =>
+  !exclude.includes(id) && all.some((l) => l.id === id && l.active);
+
+// The places to choose from inside `parent` (null = the main places): each one can
 // hold parts or leads to one that can.
-export function choices(all: Location[], parent: number | null, exclude: number[], direct: number[]): Location[] {
-  const leads = (l: Location): boolean => (!exclude.includes(l.id) && canHold(all, l.id, direct)) || activeInner(all, l.id).some(leads);
-  const isOuter = (l: Location) => !all.some((p) => p.id === l.parent_id && p.active);
-  return all.filter((l) => l.active && (parent === null ? isOuter(l) : l.parent_id === parent) && leads(l));
+export function choices(all: Location[], parent: number | null, exclude: number[]): Location[] {
+  const leads = (l: Location): boolean => canHold(all, l.id, exclude) || activeInner(all, l.id).some(leads);
+  return (parent === null ? mainPlaces(all) : activeInner(all, parent).sort(byName)).filter(leads);
 }
 
 // from the outer place down to this one

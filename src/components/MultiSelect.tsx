@@ -10,7 +10,11 @@ export function MultiSelect({ label, all, options, value, onChange }: {
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
-    const outside = (e: Event) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const outside = (e: Event) => {
+      const at = e.target as Element;
+      // the feedback button takes a picture of the open list first (issue 72)
+      if (!box.current?.contains(at) && !at.closest?.('[data-no-shot]')) setOpen(false);
+    };
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); button.current?.focus(); } };
     document.addEventListener('pointerdown', outside);
     document.addEventListener('focusin', outside);
