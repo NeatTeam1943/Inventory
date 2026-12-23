@@ -1,7 +1,7 @@
 export type Kind = 'storage' | 'temporary' | 'competition';
 export type Position = 'member' | 'team_lead' | 'captain' | 'mentor';
 export type ProfileStatus = 'pending' | 'active' | 'rejected' | 'archived';
-export type PackingStatus = 'packing_out' | 'packed_out' | 'packing_home' | 'packed_home' | 'unpacked';
+export type PackingStatus = 'packing_out' | 'packed_out' | 'packing_home' | 'packed_home' | 'unpacking' | 'unpacked';
 
 export interface Me {
   id: string; full_name: string; team: string | null; position: Position | null;
@@ -54,6 +54,7 @@ export interface Movement {
 }
 export interface PackingList {
   id: number; name: string; event_date: string | null; return_date: string | null; is_template: boolean;
+  kind: 'event' | 'return';   // return = sending home what is in a temporary place
   status: PackingStatus; status_changed_at: string | null; item_count: number; checked_count: number;
 }
 export interface PackingItem {

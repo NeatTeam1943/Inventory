@@ -69,6 +69,7 @@ supabase/migrations/0004_bom.sql         BOM, ושלושה צוותים בלבד
 supabase/migrations/0005_demo.sql        נתוני דמו ו-inventory.clear_demo()
 supabase/migrations/0006_hardening.sql   תמונות מחוץ לרשימה (מהירות), אבטחה, שמירת היסטוריה
 supabase/migrations/0013_projects_and_loans.sql  סימון "פרויקט", העברת מקום עם האזורים שבו, השאלה מזיזה מלאי
+supabase/migrations/0014_unpack_checklists.sql  צ'קליסט פריקה בסדנה וצ'קליסט החזרה ממיקום זמני
 supabase/tests/                          בדיקות SQL
 src/lib/                                 api, session, types
 src/pages/                               חלקים, חלק, מקומות, מחוץ למקום, תחרויות, BOM, אנשים, ניהול, תוויות QR

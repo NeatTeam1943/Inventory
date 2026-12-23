@@ -13,7 +13,8 @@ export function PackingListsPage() {
   const lists = useLoad(() => api.packingLists(), [], 'packing-lists');
   const [creating, setCreating] = useState<null | { from?: PackingList; template: boolean }>(null);
   const templates = (lists.data ?? []).filter((l) => l.is_template);
-  const events = (lists.data ?? []).filter((l) => !l.is_template);
+  const events = (lists.data ?? []).filter((l) => !l.is_template && l.kind !== 'return');
+  const returns = (lists.data ?? []).filter((l) => l.kind === 'return' && l.status !== 'unpacked');
   return (
     <div className="page">
       <div className="page-head">
@@ -39,6 +40,18 @@ export function PackingListsPage() {
           </Link>
         ))}
       </div>
+      {returns.length > 0 && (
+        <>
+          <h2>החזרות פתוחות</h2>
+          <div className="cards">
+            {returns.map((l) => (
+              <Link key={l.id} to={`/packing/${l.id}`} className="loc-card">
+                <div><strong>{l.name}</strong><div className="muted">{l.checked_count}/{l.item_count} הוחזרו</div></div>
+              </Link>
+            ))}
+          </div>
+        </>
+      )}
       <h2>תבניות</h2>
       <p className="muted">מה שתמיד לוקחים, מוגדר מראש (גם לפני העונה). כל תחרות מתחילה מעותק.</p>
       <div className="cards">
@@ -87,7 +100,8 @@ const next: Partial<Record<PackingStatus, { to: PackingStatus; label: string; ba
   packing_out: { to: 'packed_out', label: 'הכל ארוז לקראת התחרות' },
   packed_out: { to: 'packing_home', label: 'איפוס הצ׳קליסט לאריזה הביתה', back: { to: 'packing_out', label: 'פתיחה מחדש' } },
   packing_home: { to: 'packed_home', label: 'הכל ארוז לקראת חזרה לסדנה' },
-  packed_home: { to: 'unpacked', label: 'הכל פרוק בסדנה (מחזיר הכל למקום)', back: { to: 'packing_home', label: 'פתיחה מחדש' } },
+  packed_home: { to: 'unpacking', label: 'פריקה בסדנה עם צ׳קליסט', back: { to: 'packing_home', label: 'פתיחה מחדש' } },
+  unpacking: { to: 'unpacked', label: 'הכל פרוק בסדנה' },
 };
 
 export function PackingPage() {
@@ -116,6 +130,10 @@ export function PackingPage() {
   if (list.error) return <ErrorBox error={list.error} />;
   if (!pl) return <div className="pad muted">טוען…</div>;
   const step = next[pl.status];
+  const unpacking = pl.status === 'unpacking';   // here a tick sends the part home
+  const isReturn = pl.kind === 'return';
+  const manage = can(isReturn ? 'inventory.move' : 'inventory.pack');
+  const editable = can('inventory.pack') && !locked && !unpacking;
   const sources = [...new Set((items.data ?? []).map((i) => i.source_location_id).filter(Boolean))] as number[];
 
   return (
@@ -125,62 +143,69 @@ export function PackingPage() {
           <h1>{pl.name} {pl.is_template && <Badge>תבנית</Badge>}</h1>
           {!pl.is_template && (
             <div className="chips">
-              <Badge color={locked ? '#2e7d32' : undefined}>{packingStatusLabel[pl.status]}</Badge>
+              <Badge color={locked ? '#2e7d32' : undefined}>{isReturn ? (locked ? 'ההחזרה הסתיימה' : 'מחזירים למקום') : packingStatusLabel[pl.status]}</Badge>
               {pl.status_changed_at && <span className="muted">{fmtDateTime(pl.status_changed_at)}</span>}
               <span className="muted">{pl.checked_count}/{pl.item_count} מסומנים</span>
             </div>
           )}
         </div>
         <div className="actions">
-          {can('inventory.pack') && !pl.is_template && step && (
+          {manage && !pl.is_template && step && (
             <>
-              <button className="primary" disabled={a.busy} onClick={() => window.confirm(step.label + '?') && a.run(() => api.setPackingStatus(id, step.to), reload)}>{step.label}</button>
+              <button className="primary" disabled={a.busy} onClick={() => window.confirm((isReturn ? 'לסיים את ההחזרה' : step.label) + '?') && a.run(() => api.setPackingStatus(id, step.to), reload)}>{isReturn ? 'סיום ההחזרה' : step.label}</button>
+              {pl.status === 'packed_home' && (
+                <button disabled={a.busy} onClick={() => window.confirm('להחזיר הכל למקום בבת אחת, בלי צ׳קליסט?') && a.run(() => api.setPackingStatus(id, 'unpacked'), reload)}>להחזיר הכל בבת אחת</button>
+              )}
               {step.back && <button disabled={a.busy} onClick={() => a.run(() => api.setPackingStatus(id, step.back!.to), reload)}>{step.back.label}</button>}
             </>
           )}
-          {can('inventory.pack') && !locked && <button onClick={() => setAdding('container')}>+ ארגז</button>}
-          {can('inventory.pack') && !locked && <button onClick={() => setAdding('item')}>+ פריט</button>}
-          {can('inventory.pack') && pl.item_count === 0 && (
+          {editable && <button onClick={() => setAdding('container')}>+ ארגז</button>}
+          {editable && <button onClick={() => setAdding('item')}>+ פריט</button>}
+          {isReturn && unpacking && manage && (
+            <button disabled={a.busy} onClick={() => window.confirm('לבטל את הצ׳קליסט? מה שכבר סומן נשאר במקומו.') && a.run(() => api.deletePackingList(id), () => nav('/packing'))}>ביטול הצ׳קליסט</button>
+          )}
+          {!isReturn && can('inventory.pack') && pl.item_count === 0 && (
             <button className="danger" onClick={() => window.confirm(`למחוק את "${pl.name}"?`) && a.run(() => api.deletePackingList(id), () => nav('/packing'))}>מחיקה</button>
           )}
         </div>
       </div>
       {pl.status === 'packing_out' && !pl.is_template && <p className="muted">סימון פריט מעביר אותו מהארון לארגז במערכת. ביטול הסימון מחזיר אותו.</p>}
-      {pl.status === 'packed_home' && <p className="muted">"הכל פרוק בסדנה" מחזיר כל מה שבארגזים לבית שלו.</p>}
+      {pl.status === 'packed_home' && <p className="muted">בצ׳קליסט מסמנים כל חלק כשמחזירים אותו למקום. אפשר גם להחזיר הכל בבת אחת.</p>}
+      {unpacking && <p className="muted">סימון פריט מחזיר אותו במערכת למקום הקבוע שלו. ביטול הסימון מבטל את ההחזרה.</p>}
       <ErrorBox error={a.error ?? items.error} />
       {sources.length > 1 && (
         <div className="filters">
-          <select value={source} onChange={(e) => setSource(e.target.value)} aria-label="מאיזה ארון">
-            <option value="">מכל הארונות</option>
-            {sources.map((s) => <option key={s} value={s}>מ-{placeName(s)}</option>)}
+          <select value={source} onChange={(e) => setSource(e.target.value)} aria-label={unpacking || isReturn ? 'לאיזה ארון' : 'מאיזה ארון'}>
+            <option value="">{unpacking || isReturn ? 'לכל הארונות' : 'מכל הארונות'}</option>
+            {sources.map((s) => <option key={s} value={s}>{unpacking || isReturn ? 'ל' : 'מ'}-{placeName(s)}</option>)}
           </select>
         </div>
       )}
-      {(containers.data ?? []).map((c) => (
+      {(containers.data ?? []).filter((c) => !isReturn || groups.has(c.location_id)).map((c) => (
         <section key={c.location_id} className="container">
           <h2>
             <label className="check">
-              {!pl.is_template && (
+              {!pl.is_template && !isReturn && (
                 <input type="checkbox" checked={c.checked} disabled={locked || a.busy || !can('inventory.move')}
                   onChange={(e) => a.run(() => api.setContainerCheck(id, c.location_id, e.target.checked), reload)} />
               )}
-              {c.name}
+              {isReturn ? placeName(c.location_id, c.name) : c.name}
             </label>
           </h2>
-          <ItemRows rows={groups.get(c.location_id) ?? []} template={pl.is_template} locked={locked} busy={a.busy}
+          <ItemRows rows={groups.get(c.location_id) ?? []} template={pl.is_template} locked={locked} busy={a.busy} editable={editable} home={unpacking || isReturn}
             onCheck={(i, v) => a.run(() => api.setPackingCheck(i.id, v), reload)} onEdit={(i) => setAdding(i)} />
         </section>
       ))}
       {(groups.get(null) ?? []).length > 0 && (
         <section className="container">
           <h2>בלי ארגז</h2>
-          <ItemRows rows={groups.get(null)!} template={pl.is_template} locked={locked} busy={a.busy}
+          <ItemRows rows={groups.get(null)!} template={pl.is_template} locked={locked} busy={a.busy} editable={editable} home={unpacking || isReturn}
             onCheck={(i, v) => a.run(() => api.setPackingCheck(i.id, v), reload)} onEdit={(i) => setAdding(i)} />
         </section>
       )}
       {items.data && items.data.length === 0 && <Empty>הרשימה ריקה. מוסיפים ארגז ואז פריטים.</Empty>}
 
-      {!pl.is_template && (
+      {!pl.is_template && !isReturn && (
         <>
           <h2>השאלות לקבוצות אחרות</h2>
           {can('inventory.pack') && <button onClick={() => setAdding('loan')}>+ השאלה</button>}
@@ -209,8 +234,8 @@ export function PackingPage() {
   );
 }
 
-function ItemRows({ rows, template, locked, busy, onCheck, onEdit }: {
-  rows: PackingItem[]; template: boolean; locked: boolean; busy: boolean;
+function ItemRows({ rows, template, locked, busy, editable, home, onCheck, onEdit }: {
+  rows: PackingItem[]; template: boolean; locked: boolean; busy: boolean; editable: boolean; home: boolean;
   onCheck: (i: PackingItem, v: boolean) => void; onEdit: (i: PackingItem) => void;
 }) {
   const { can } = useSession();
@@ -222,9 +247,9 @@ function ItemRows({ rows, template, locked, busy, onCheck, onEdit }: {
             {!template && <input type="checkbox" checked={i.checked} disabled={locked || busy || !can('inventory.move')} onChange={(e) => onCheck(i, e.target.checked)} />}
             {i.cell && <span className="cell">{i.cell}</span>}
             <span>{i.item_name}</span> <strong>× {fmtQty(i.quantity)}</strong>
-            {i.source_location_id && <span className="muted">מ-{placeName(i.source_location_id)}</span>}
+            {i.source_location_id && <span className="muted">{home ? 'ל' : 'מ'}-{placeName(i.source_location_id)}</span>}
           </label>
-          {can('inventory.pack') && !locked && !i.checked && <button className="link" onClick={() => onEdit(i)}>עריכה</button>}
+          {editable && !i.checked && <button className="link" onClick={() => onEdit(i)}>עריכה</button>}
         </li>
       ))}
     </ul>
