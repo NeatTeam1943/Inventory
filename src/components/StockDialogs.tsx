@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
 import { fmtQty, kindLabel, placeName } from '../lib/labels';
-import type { Item, ItemHome, Stock } from '../lib/types';
+import type { Item, ItemHome, ItemSummary, Stock } from '../lib/types';
 import { ItemPicker } from './ItemPicker';
 import { ErrorBox, Field, Modal, useAction } from './ui';
 
@@ -15,6 +15,7 @@ export type StockDialog =
   | { kind: 'notes'; stock: Stock }
   | { kind: 'home'; stock: Stock; homes: ItemHome[] }
   | { kind: 'add'; itemId: number | null; homes: ItemHome[]; locationId?: number; homeId?: number | null; stateId?: number; unitWeight?: number | null }
+  | { kind: 'bring'; locationId: number; locationName: string }
   | { kind: 'moveAll'; locationId: number; locationName: string };
 
 export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDialog; onClose: () => void; onDone: () => void }) {
@@ -34,6 +35,10 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
   const [home, setHome] = useState<number | ''>(dialog.kind === 'home' ? (dialog.stock.home_location_id ?? '') : dialog.kind === 'add' ? (dialog.homeId ?? '') : '');
   const [pickedItem, setPickedItem] = useState<number | ''>(dialog.kind === 'add' ? (dialog.itemId ?? '') : '');
   const allItems = useLoad(() => (dialog.kind === 'add' && dialog.itemId == null ? api.items() : Promise.resolve([] as Item[])), []);
+  // 'bring': where the picked part is now, outside this place
+  const partList = useLoad(() => (dialog.kind === 'bring' ? api.summary() : Promise.resolve([] as ItemSummary[])), []);
+  const sources = useLoad(() => (dialog.kind === 'bring' && pickedItem !== '' ? api.stock({ item: pickedItem }) : Promise.resolve([] as Stock[])), [pickedItem]);
+  const [source, setSource] = useState<number | null>(null);
   const unitWeight = 'stock' in dialog ? dialog.stock.unit_weight_g
     : dialog.kind === 'add' ? (dialog.unitWeight ?? allItems.data?.find((i) => i.id === pickedItem)?.unit_weight_g ?? null) : null;
   const n = Number(qty);
@@ -216,11 +221,48 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
         </Modal>
       );
     }
+    // Into a robot or project: units that already exist move here, nothing is created.
+    case 'bring': {
+      const rows = pickedItem === '' ? [] : (sources.data ?? []).filter((s) => s.item_id === pickedItem && s.location_id !== dialog.locationId)
+        .sort((x, y) => Number(y.counts_as_usable) - Number(x.counts_as_usable) || Number(y.location_kind === 'storage') - Number(x.location_kind === 'storage'));
+      const s = rows.find((x) => x.id === source) ?? rows[0];
+      const here = s ? Number(s.quantity) : 0;
+      const loaded = pickedItem !== '' && sources.data !== undefined && (sources.data.length === 0 || sources.data[0].item_id === pickedItem);
+      return (
+        <Modal title={`העברת חלק ל${dialog.locationName}`} onClose={onClose}>
+          <ItemPicker label="איזה חלק" items={partList.data} error={partList.error ?? sources.error} value={pickedItem}
+            onChange={(v) => { setPickedItem(v); setSource(null); setQty('1'); }} />
+          {loaded && rows.length === 0 && <p className="muted">אין מלאי של החלק הזה במקום אחר.</p>}
+          {s && (
+            <>
+              <Field label="מאיפה">
+                <select value={s.id} onChange={(e) => { setSource(Number(e.target.value)); setQty('1'); }}>
+                  {rows.map((x) => <option key={x.id} value={x.id}>{placeName(x.location_id, x.location_name)} · {x.state_name} ({fmtQty(x.quantity)})</option>)}
+                </select>
+              </Field>
+              <Field label="כמות" hint={`יש שם ${fmtQty(here)}`}>
+                <div className="inline qty-row">
+                  <input type="number" inputMode="decimal" min="0" max={here} step="any" value={qty}
+                    onChange={(e) => setQty(Number(e.target.value) > here ? fmtQty(here) : e.target.value)} />
+                  <button type="button" onClick={() => setQty(fmtQty(here))}>מקסימום ({fmtQty(here)})</button>
+                </div>
+              </Field>
+              <ByWeight key={s.id} unitWeight={s.unit_weight_g} onQty={(q) => setQty(fmtQty(Math.min(q, here)))} />
+            </>
+          )}
+          <ErrorBox error={error} />
+          <div className="actions">
+            <button className="primary" disabled={busy || !s || !qtyOk || n > here}
+              onClick={() => run(() => api.moveStock(s.id, n, dialog.locationId, null, null, null), done)}>העברה לכאן</button>
+          </div>
+        </Modal>
+      );
+    }
     case 'moveAll': {
       const toLoc = active.find((l) => l.id === to);
       return (
         <Modal title={`להעביר את כל מה שב${dialog.locationName}`} onClose={onClose}>
-          <p className="muted">כל החלקים עוברים, וכל אחד זוכר מאיפה הוא בא. אחר כך "החזרה למקום" מחזירה הכל.</p>
+          <p className="muted">כל החלקים עוברים, גם מהאזורים שבפנים, וכל אחד זוכר מאיפה הוא בא. אחר כך "החזרה למקום" מחזירה הכל.</p>
           <Field label="לאן">
             <select value={to} onChange={(e) => setTo(e.target.value ? Number(e.target.value) : '')}>
               <option value="">בחירה…</option>

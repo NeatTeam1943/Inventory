@@ -234,7 +234,6 @@ function ItemRows({ rows, template, locked, busy, onCheck, onEdit }: {
 function ContainerDialog({ listId, onClose, onDone }: { listId: number; onClose: () => void; onDone: () => void }) {
   const { locations, reloadLookups } = useSession();
   const [existing, setExisting] = useState<number | ''>('');
-  const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const a = useAction();
   const comp = locations.filter((l) => l.kind === 'competition');
@@ -249,15 +248,12 @@ function ContainerDialog({ listId, onClose, onDone }: { listId: number; onClose:
         </Field>
       )}
       {existing === '' && (
-        <div className="grid2">
-          <Field label="קוד"><input dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} placeholder="TOTE1" /></Field>
-          <Field label="שם"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="טוט כלים" /></Field>
-        </div>
+        <Field label="שם"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="טוט 1, טוט כלים…" /></Field>
       )}
       <ErrorBox error={a.error} />
       <div className="actions">
-        <button className="primary" disabled={a.busy || (existing === '' && !code)}
-          onClick={() => a.run(async () => { await api.addContainer(listId, existing === '' ? null : existing, code || null, name || null); await reloadLookups(); }, () => { onDone(); onClose(); })}>הוספה</button>
+        <button className="primary" disabled={a.busy || (existing === '' && !name.trim())}
+          onClick={() => a.run(async () => { await api.addContainer(listId, existing === '' ? null : existing, name.trim() || null); await reloadLookups(); }, () => { onDone(); onClose(); })}>הוספה</button>
       </div>
     </Modal>
   );
@@ -306,6 +302,7 @@ function PackingItemDialog({ listId, value, containers, onClose, onDone }: {
 }
 
 function LoanDialog({ listId, onClose, onDone }: { listId: number; onClose: () => void; onDone: () => void }) {
+  const { reloadLookups } = useSession();
   const items = useLoad(() => api.summary(), [], 'summary');
   const [item, setItem] = useState<number | ''>('');
   const [qty, setQty] = useState('1');
@@ -314,6 +311,7 @@ function LoanDialog({ listId, onClose, onDone }: { listId: number; onClose: () =
   const a = useAction();
   return (
     <Modal title="השאלה לקבוצה אחרת" onClose={onClose}>
+      <p className="muted">היחידות יוצאות מהארגז (או מהארון) ומופיעות כמושאלות עד שלוחצים "הוחזר".</p>
       <ItemPicker label="חלק" items={items.data} error={items.error} value={item} onChange={setItem} />
       <div className="grid2">
         <Field label="כמה"><input type="number" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)} /></Field>
@@ -322,8 +320,8 @@ function LoanDialog({ listId, onClose, onDone }: { listId: number; onClose: () =
       <Field label="הערה"><input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
       <ErrorBox error={a.error} />
       <div className="actions">
-        <button className="primary" disabled={a.busy || !item || !who || !(Number(qty) > 0)}
-          onClick={() => a.run(() => api.lend(listId, Number(item), Number(qty), who, note || null), () => { onDone(); onClose(); })}>שמירה</button>
+        <button className="primary" disabled={a.busy || !item || !who.trim() || !(Number(qty) > 0)}
+          onClick={() => a.run(async () => { await api.lend(listId, Number(item), Number(qty), who, note || null); await reloadLookups(); }, () => { onDone(); onClose(); })}>שמירה</button>
       </div>
     </Modal>
   );

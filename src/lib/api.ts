@@ -75,6 +75,7 @@ export const api = {
   }),
   setLocationImage: (id: number, image: string | null, thumb: string | null) => r('set_location_image', { p_id: id, p_image: image, p_thumb: thumb }),
   setLocationRect: (id: number, rect: Rect | null) => r('set_location_rect', { p_id: id, p_rect: rect }),
+  setLocationProject: (id: number, on: boolean) => r('set_location_project', { p_id: id, p_on: on }),
   deleteLocation: (id: number) => r('delete_location', { p_id: id }),
   markCounted: (id: number) => r('mark_counted', { p_location: id }),
 
@@ -146,8 +147,8 @@ export const api = {
   copyPackingList: (from: number, name: string, event: string | null, ret: string | null) =>
     r<number>('copy_packing_list', { p_from: from, p_name: name, p_event_date: event, p_return_date: ret }),
   deletePackingList: (id: number) => r('delete_packing_list', { p_id: id }),
-  addContainer: (list: number, location: number | null, code: string | null, name: string | null) =>
-    r<number>('add_packing_container', { p_list: list, p_location: location, p_code: code, p_name: name }),
+  addContainer: (list: number, location: number | null, name: string | null) =>
+    r<number>('add_packing_container', { p_list: list, p_location: location, p_code: null, p_name: name }),
   savePackingItem: (p: Partial<PackingItem> & { list_id: number }) => r<number>('save_packing_item', {
     p_id: p.id ?? null, p_list: p.list_id, p_item: p.item_id, p_quantity: p.quantity,
     p_source: p.source_location_id ?? null, p_container: p.container_location_id ?? null, p_cell: p.cell ?? null,

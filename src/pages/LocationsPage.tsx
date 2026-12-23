@@ -110,6 +110,8 @@ export function LocationEditor({ value, onClose, onSaved, startMarking = false }
       }
       if (JSON.stringify(ar.rect ?? null) !== JSON.stringify(was?.image_rect ?? null)) await api.setLocationRect(cid!, ar.rect);
     }
+    const project = l.kind === 'temporary' && !!l.is_project;
+    if (project !== !!value.is_project) await api.setLocationProject(id, project);
     const before = l.parent_id === value.parent_id ? value.image_rect ?? null : null;
     if (JSON.stringify(rect) !== JSON.stringify(before) && (rect === null || l.parent_id)) await api.setLocationRect(id, rect);
     await reloadLookups();
@@ -181,6 +183,9 @@ export function LocationEditor({ value, onClose, onSaved, startMarking = false }
             : <small className="muted">ל{parent.name} אין עדיין תמונה. אחרי שמוסיפים לו תמונה אפשר לסמן עליה איפה נמצא המקום הזה.</small>}
         </Field>
       )}
+      {l.kind === 'temporary' && (
+        <label className="check"><input type="checkbox" checked={!!l.is_project} onChange={(e) => set('is_project', e.target.checked)} /> פרויקט (נשאר ברשימות גם כשהוא ריק)</label>
+      )}
       <label className="check"><input type="checkbox" checked={l.active ?? true} onChange={(e) => set('active', e.target.checked)} /> פעיל (מופיע ברשימות)</label>
       <ErrorBox error={a.error} />
       <div className="actions">
@@ -221,6 +226,7 @@ export function LocationPage() {
   const awayIn = [...new Set((here.data ?? []).filter((s) => s.is_away).map((s) => s.location_id))];
   const names = new Map((here.data ?? []).concat(belongs.data ?? []).map((s) => [s.item_id, s.item_name]));
 
+  const addNew = () => setDialog({ kind: 'add', itemId: null, homes: [], locationId: area ?? id });
   const uploadImage = async (f: File) => {
     await a.run(async () => {
       const [data, thumb] = await Promise.all([compressImage(f), compressImage(f, 160, 50_000)]);
@@ -239,7 +245,7 @@ export function LocationPage() {
           {parentLoc && <div className="crumb"><Link to={`/location/${parentLoc.id}`}>{placeName(parentLoc)}</Link> ›</div>}
           <h1>{loc.name} {!loc.active && <span className="muted">(לא פעיל)</span>}</h1>
           <div className="chips">
-            <Badge>{kindLabel[loc.kind]}</Badge>
+            <Badge>{loc.is_project ? 'פרויקט' : kindLabel[loc.kind]}</Badge>
             {loc.next_count_due && <Badge color={new Date(loc.next_count_due) < new Date() ? '#c62828' : undefined}>ספירה הבאה {fmtDate(loc.next_count_due)}</Badge>}
             {loc.last_counted_at && <Badge>נספר {fmtDate(loc.last_counted_at)}</Badge>}
           </div>
@@ -251,8 +257,12 @@ export function LocationPage() {
               להחזיר הכל למקום ({awayHere})
             </button>
           )}
-          {can('inventory.adjust') && <button onClick={() => setDialog({ kind: 'add', itemId: null, homes: [], locationId: area ?? id })}>+ הכנסת חלק לכאן</button>}
+          {loc.kind !== 'storage' && can('inventory.move') && (
+            <button onClick={() => setDialog({ kind: 'bring', locationId: area ?? id, locationName: placeName(area ?? id) })}>+ העברת חלק לכאן</button>
+          )}
+          {loc.kind === 'storage' && can('inventory.adjust') && <button onClick={addNew}>+ הכנסת חלק לכאן</button>}
           <MoreActions>
+            {loc.kind !== 'storage' && can('inventory.adjust') && <button onClick={addNew}>הוספת מלאי חדש לכאן</button>}
             {can('inventory.move') && (here.data ?? []).length > 0 && <button onClick={() => setDialog({ kind: 'moveAll', locationId: id, locationName: loc.name })}>להעביר הכל ל…</button>}
             {can('inventory.adjust') && <button disabled={a.busy} onClick={() => a.run(() => api.markCounted(id), reload)}>סיימנו לספור</button>}
             <Link className="button" to={`/labels?ids=${id}`}>תווית QR</Link>
