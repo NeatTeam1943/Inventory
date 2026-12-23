@@ -537,4 +537,6 @@ td.qty { text-align: start; }
 
 /* parts page: the list shows one place only, and the way back from an area (issues 75, 76) */
 .only-here { padding-bottom: .75rem; font-size: .9rem; }
+.only-here .link { margin-inline-start: .5rem; }
 .go-out { margin-bottom: .6rem; }
+.area-select { margin-bottom: .75rem; }

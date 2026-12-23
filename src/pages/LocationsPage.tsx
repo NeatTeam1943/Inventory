@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
 import { fmtAreas, fmtDate, fmtPieces, fmtQty, kindLabel, placeName } from '../lib/labels';
-import { withInner } from '../lib/places';
+import { byName, withInner } from '../lib/places';
 import type { Kind, Location, Rect, Stock } from '../lib/types';
 import { AreaEditor, compressImage, LocationImage, RectPicker, type Area } from '../components/LocationImage';
 import { PlaceSelect } from '../components/PlaceSelect';
@@ -53,7 +53,7 @@ export function LocationsPage() {
                   <div className="muted">
                     {fmtPieces(Number(l.total_quantity) + descendants(locations, l.id).reduce((t, c) => t + Number(locations.find((x) => x.id === c)?.total_quantity ?? 0), 0))}
                     {l.team_id && <> · {teams.find((t) => t.id === l.team_id)?.name}</>}
-                    {insideOf(l.id).length > 0 && <> · {fmtAreas(insideOf(l.id).length)}</>}
+                    {insideOf(l.id).length > 0 && <> · <span className="nowrap">{fmtAreas(insideOf(l.id).length)}</span></>}
                     {l.next_count_due && new Date(l.next_count_due) < new Date() && <span className="warn"> · צריך ספירה</span>}
                   </div>
                 </div>
@@ -286,7 +286,14 @@ export function LocationPage() {
       <div className="split">
         <section className="list-pane">
           <h2>מה יש כאן{areaLoc && <> · {areaLoc.name}</>} {(picked || area) && <button className="link" onClick={() => { setPicked(null); setArea(null); }}>(הכל)</button>}</h2>
-          {inner.length > 0 && (
+          {/* many areas (a wall of drawers) are a short list instead of a wall of buttons (issue 78) */}
+          {inner.length > 12 && (
+            <select className="area-select" value={area ?? ''} onChange={(e) => setArea(e.target.value ? Number(e.target.value) : null)} aria-label={`אזור בתוך ${loc.name}`}>
+              <option value="">כל האזורים ({inner.length})</option>
+              {[...inner].sort(byName).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          )}
+          {inner.length > 0 && inner.length <= 12 && (
             <div className="chips">
               {inner.map((c) => (
                 <button key={c.id} className={'chip' + (area === c.id ? ' on' : '')} onClick={() => setArea(area === c.id ? null : c.id)}>{c.name}</button>
