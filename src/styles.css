@@ -560,6 +560,17 @@ td.qty { text-align: start; }
 /* the hint changes when an area is picked: same height, so the photo doesn't jump under the finger */
 .area-side > small { min-height: 3.9em; }
 
+/* ---------- the tour for new people (issue 84) */
+.tour { position: fixed; inset: 0; z-index: 55; }
+.tour.plain { background: rgba(6, 16, 32, .55); }
+.tour-spot { position: fixed; border-radius: 10px; border: 2px solid var(--accent); box-shadow: 0 0 0 200vmax rgba(6, 16, 32, .55); transition: all .2s; }
+.tour-card { position: fixed; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.1rem; box-shadow: var(--shadow-lg); }
+.tour-card h2 { margin: 0 0 .3rem; }
+.tour-card p { margin: 0; line-height: 1.5; }
+.tour-count { margin-inline-start: auto; }
+@media (max-width: 400px) { .who { gap: .35rem; } .who .avatar { display: none; } }
+@media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } }
+@media print { .tour { display: none; } }
 /* dividing a photo into equal drawers (issue 83) */
 .area-split { margin: .5rem 0; padding: .6rem .7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); font-size: .9rem; }
 .area-split .inline { margin-top: .4rem; flex-wrap: wrap; }

@@ -14,6 +14,7 @@ import { JoinForm, PeoplePage } from './pages/PeoplePage';
 import { Icon, Logo, ThemeToggle, Wordmark } from './components/Brand';
 import { ErrorBoundary, PageBoundary } from './components/ErrorBoundary';
 import { FeedbackButton } from './components/Feedback';
+import { TourButton } from './components/Tour';
 import { UpdateBar } from './components/UpdateBar';
 
 // QR code generation and reading only load when someone opens those pages
@@ -81,6 +82,7 @@ function Gate() {
         <div className="who">
           <NavLink to="/scan" className="icon-btn scan-link" title="סריקת תווית QR" aria-label="סריקת תווית QR"><Icon name="scan" size={20} /></NavLink>
           <FeedbackButton />
+          <TourButton />
           <ThemeToggle />
           <span className="avatar" title={me.full_name}>{initials(me.full_name)}</span>
           <span className="who-name hide-sm">{me.full_name}</span>
