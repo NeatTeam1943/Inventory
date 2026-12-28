@@ -10,7 +10,7 @@ export interface Me {
 export interface Team { id: string; name: string; kind: 'team' | 'subteam'; sort: number; active: boolean }
 export interface Person {
   id: string; full_name: string; team: string | null; position: Position | null; is_admin: boolean;
-  status: ProfileStatus; invited: boolean; requested_team: string | null; join_note: string | null;
+  status: ProfileStatus; invited: boolean; requested_team: string | null;
   email: string | null; decided_at: string | null; created_at: string;
 }
 export interface Permission { key: string; label: string; grp: string; sort: number; roles: string[] }
@@ -78,6 +78,6 @@ export interface Borrowed {
 }
 export interface Person {
   id: string; full_name: string; team: string | null; position: Position | null; is_admin: boolean;
-  status: ProfileStatus; requested_team: string | null; join_note: string | null; email: string | null; created_at: string;
+  status: ProfileStatus; requested_team: string | null; email: string | null; created_at: string;
 }
 export interface Permission { key: string; label: string; grp: string; module: string; sort: number }

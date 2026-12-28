@@ -14,7 +14,6 @@ export function JoinForm({ rejected }: { rejected: boolean }) {
   const a = useAction();
   const [name, setName] = useState<string>((session?.user.user_metadata?.full_name as string) ?? '');
   const [team, setTeam] = useState('');
-  const [note, setNote] = useState('');
   const teamList = teams.filter((t) => t.active);
   return (
     <div className="center" style={{ textAlign: 'start' }}>
@@ -31,10 +30,9 @@ export function JoinForm({ rejected }: { rejected: boolean }) {
           </select>
         </Field>
       )}
-      <Field label="הערה (לא חובה)"><input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
       <div className="actions">
         <button className="primary" disabled={a.busy || name.trim().length < 2}
-          onClick={() => a.run(() => api.requestJoin(name.trim(), team || null, note.trim() || null), reloadMe)}>שליחת בקשה</button>
+          onClick={() => a.run(() => api.requestJoin(name.trim(), team || null), reloadMe)}>שליחת בקשה</button>
         <button className="link" onClick={signOut}>יציאה</button>
       </div>
     </div>
@@ -97,7 +95,6 @@ function Request({ p, invited, onDone, run, busy, canMentor }: { p: Person; invi
   return (
     <div className="card">
       <strong>{p.full_name}</strong> <span className="muted">{p.email}</span>
-      {p.join_note && <div className="note">{p.join_note}</div>}
       <div className="inline" style={{ marginTop: '.5rem', flexWrap: 'wrap' }}>
         {invited.length > 0 && (
           <select value={link} onChange={(e) => setLink(e.target.value)} title="אם האדם כבר נוסף מראש">
