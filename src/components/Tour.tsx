@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from './Brand';
+import { InstallButton } from './Install';
 
 // A short tour of the real pages for someone new (issue 84). It opens by itself once per
 // browser, only on the parts page, so a scanned label is never interrupted; the "?" button
@@ -82,6 +83,7 @@ function Tour({ onClose }: { onClose: () => void }) {
         <div className="actions">
           <button ref={next} className="primary" onClick={() => (last ? close() : setI(i + 1))}>{last ? 'סיום' : i === 0 ? 'מתחילים' : 'הבא'}</button>
           {i > 0 && <button onClick={() => setI(i - 1)}>הקודם</button>}
+          {last && <InstallButton />}
           {!last && <button className="link" onClick={close}>דילוג</button>}
           <small className="muted tour-count" dir="ltr">{i + 1} / {STEPS.length}</small>
         </div>
