@@ -4,7 +4,7 @@ import type { Rect } from '../lib/types';
 // An area on the left half of the photo opens its full name to the right, so the name stays on the photo.
 const side = (r: Rect) => (r.x + r.w / 2 < 0.5 ? ' on-left' : '');
 
-export interface Mark { key: string; rect: Rect; label: string; active?: boolean; dim?: boolean; place?: boolean; onClick?: () => void }
+export interface Mark { key: string; rect: Rect; label: string; title?: string; content?: boolean; active?: boolean; dim?: boolean; place?: boolean; onClick?: () => void }
 
 // A location photo with highlighted squares on it. `onEmpty`: a click on the photo outside every square.
 export function LocationImage({ src, marks, alt, onEmpty }: { src: string | null; marks: Mark[]; alt: string; onEmpty?: () => void }) {
@@ -15,12 +15,13 @@ export function LocationImage({ src, marks, alt, onEmpty }: { src: string | null
       {marks.map((m) => (
         <button
           key={m.key}
-          className={'mark' + (m.active ? ' active' : '') + (m.dim ? ' dim' : '') + (m.place ? ' place' : '') + side(m.rect)}
+          className={'mark' + (m.active ? ' active' : '') + (m.dim ? ' dim' : '') + (m.place ? ' place' : '') + (m.content ? ' content' : '') + side(m.rect)}
           style={{ left: `${m.rect.x * 100}%`, top: `${m.rect.y * 100}%`, width: `${m.rect.w * 100}%`, height: `${m.rect.h * 100}%` }}
-          title={m.label}
+          title={m.title ?? m.label}
+          aria-label={m.title ?? m.label}
           onClick={m.onClick}
         >
-          <span>{m.label}</span>
+          {m.label && <span dir={m.content ? 'auto' : undefined}>{m.label}</span>}
         </button>
       ))}
     </div>

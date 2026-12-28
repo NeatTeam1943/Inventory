@@ -2,7 +2,7 @@ import { clearCache } from './cache';
 import { checkVersion } from './version';
 import { inv, supabase } from './supabase';
 import type {
-  Borrowed,
+  AreaLabel, Borrowed,
   Item, ItemHome, ItemSummary, ItemType, Loan, Location, Me, Movement, PackingContainer, PackingItem,
   PackingList, PackingStatus, Permission, Person, Position, Rect, State, Stock, Team,
 } from './types';
@@ -76,6 +76,11 @@ export const api = {
   setLocationImage: (id: number, image: string | null, thumb: string | null) => r('set_location_image', { p_id: id, p_image: image, p_thumb: thumb }),
   setLocationRect: (id: number, rect: Rect | null) => r('set_location_rect', { p_id: id, p_rect: rect }),
   setLocationProject: (id: number, on: boolean) => r('set_location_project', { p_id: id, p_on: on }),
+  setLocationAreaLabel: (id: number, label: AreaLabel | null) => r('set_location_area_label', { p_id: id, p_label: label }),
+  // the general choice, for all permanent storage
+  areaLabel: async (): Promise<AreaLabel> =>
+    (await rows<{ value: AreaLabel }>(inv().from('settings').select('value').eq('key', 'area_label')))[0]?.value ?? 'name',
+  setDefaultAreaLabel: (label: AreaLabel) => r('set_default_area_label', { p_label: label }),
   deleteLocation: (id: number) => r('delete_location', { p_id: id }),
   markCounted: (id: number) => r('mark_counted', { p_location: id }),
 

@@ -71,6 +71,7 @@ supabase/migrations/0013_projects_and_loans.sql  סימון "פרויקט", הע
 supabase/migrations/0014_unpack_checklists.sql  צ'קליסט פריקה בסדנה וצ'קליסט החזרה ממיקום זמני
 supabase/migrations/0015_item_counting.sql  ספירה לפי חלק: כל כמה ימים, וסימון עד שסופרים
 supabase/migrations/0016_checklist_loans.sql  השאלות בתוך שורות הצ'קליסט, וציוד שלקחנו מקבוצות אחרות
+supabase/migrations/0019_area_labels.sql  מה כתוב על אזור בתמונה: השם שלו או מה שיש בו (כללי, ולמקום מסוים)
 supabase/tests/                          בדיקות SQL
 src/lib/                                 api, session, types
 src/pages/                               חלקים, חלק, מקומות, מחוץ למקום, צ׳קליסטים, אנשים, ניהול, תוויות QR, סריקה
