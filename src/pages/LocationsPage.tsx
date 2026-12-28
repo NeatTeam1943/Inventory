@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
@@ -30,7 +30,32 @@ export function LocationsPage() {
   // places inside another place are shown on their parent's card, not as cards of their own
   const shownIds = new Set(list.map((l) => l.id));
   const top = list.filter((l) => !l.parent_id || !shownIds.has(l.parent_id));
-  const insideOf = (id: number) => list.filter((c) => c.parent_id === id);
+  const insideOf = (id: number) => list.filter((c) => c.parent_id === id).sort(byName);
+  // the cards whose areas are open (issue 92)
+  const [open, setOpen] = useState<number[]>([]);
+  const toggle = (id: number) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
+  const pieces = (l: Location) => fmtPieces([l.id, ...descendants(locations, l.id)].reduce((t, id) => t + Number(locations.find((x) => x.id === id)?.total_quantity ?? 0), 0));
+  const areasButton = (l: Location) => insideOf(l.id).length > 0 && (
+    <button type="button" className="areas-toggle" aria-expanded={open.includes(l.id)} aria-label={`${fmtAreas(insideOf(l.id).length)} בתוך ${l.name}`} onClick={() => toggle(l.id)}>
+      {fmtAreas(insideOf(l.id).length)}
+    </button>
+  );
+  const areasPanel = (l: Location) => open.includes(l.id) && insideOf(l.id).length > 0 && (
+    <div className="areas-panel" role="group" aria-label={`אזורים בתוך ${l.name}`}>
+      <div className="muted">בתוך {l.name}</div>
+      <div className="areas-list">
+        {insideOf(l.id).map((c) => (
+          <Fragment key={c.id}>
+            <div className={'area-row' + (c.active ? '' : ' inactive')}>
+              <Link to={`/location/${c.id}`}><strong>{c.name}</strong> <span className="muted">{pieces(c)}</span></Link>
+              {areasButton(c)}
+            </div>
+            {areasPanel(c)}
+          </Fragment>
+        ))}
+      </div>
+    </div>
+  );
   return (
     <div className="page">
       <div className="page-head">
@@ -46,18 +71,21 @@ export function LocationsPage() {
           <h2>{kindLabel[k]}</h2>
           <div className="cards">
             {top.filter((l) => l.kind === k).map((l) => (
-              <Link key={l.id} to={`/location/${l.id}`} className={'loc-card' + (l.active ? '' : ' inactive')}>
-                {l.thumb ? <img src={l.thumb} alt="" loading="lazy" /> : <div className="noimg small">{l.name.slice(0, 2)}</div>}
-                <div>
-                  <strong>{l.name}</strong>
-                  <div className="muted">
-                    {fmtPieces(Number(l.total_quantity) + descendants(locations, l.id).reduce((t, c) => t + Number(locations.find((x) => x.id === c)?.total_quantity ?? 0), 0))}
-                    {l.team_id && <> · {teams.find((t) => t.id === l.team_id)?.name}</>}
-                    {insideOf(l.id).length > 0 && <> · <span className="nowrap">{fmtAreas(insideOf(l.id).length)}</span></>}
-                    {l.next_count_due && new Date(l.next_count_due) < new Date() && <span className="warn"> · צריך ספירה</span>}
+              <Fragment key={l.id}>
+                <div className={'loc-card' + (l.active ? '' : ' inactive')}>
+                  {l.thumb ? <img src={l.thumb} alt="" loading="lazy" /> : <div className="noimg small">{l.name.slice(0, 2)}</div>}
+                  <div>
+                    <Link className="card-link" to={`/location/${l.id}`}><strong>{l.name}</strong></Link>
+                    <div className="muted">
+                      {pieces(l)}
+                      {l.team_id && <> · {teams.find((t) => t.id === l.team_id)?.name}</>}
+                      {l.next_count_due && new Date(l.next_count_due) < new Date() && <span className="warn"> · צריך ספירה</span>}
+                    </div>
+                    {areasButton(l)}
                   </div>
                 </div>
-              </Link>
+                {areasPanel(l)}
+              </Fragment>
             ))}
             {top.filter((l) => l.kind === k).length === 0 && <Empty>אין.</Empty>}
           </div>
@@ -299,7 +327,7 @@ export function LocationPage() {
             {loc.can_edit && <button onClick={() => setEditing(true)}>עריכה</button>}
             {loc.can_edit && <PhotoInput pickLabel="בחירת תמונה" disabled={a.busy} onPhoto={uploadImage} />}
             {can('inventory.manage') && (
-              <button className="danger" onClick={() => window.confirm('למחוק את המקום?') && a.run(async () => { await api.deleteLocation(id); await reloadLookups(); nav('/locations'); })}>מחיקה</button>
+              <button className="danger" onClick={() => window.confirm(ids.length > 1 ? `למחוק את ${loc.name} ואת ${ids.length === 2 ? 'האזור' : `${ids.length - 1} האזורים`} שבתוכו?` : 'למחוק את המקום?') && a.run(async () => { await api.deleteLocation(id); await reloadLookups(); nav('/locations'); })}>מחיקה</button>
             )}
           </MoreActions>
         </div>
