@@ -35,8 +35,8 @@ export const api = {
   me: async (): Promise<Me | null> => (await rows<Me>(inv().from('me').select('*')))[0] ?? null,
 
   claimMyProfile: () => r<boolean>('claim_my_profile'),
-  requestJoin: (name: string, team: string | null, note: string | null) =>
-    r<string>('request_join', { p_full_name: name, p_team: team, p_note: note }),
+  requestJoin: (name: string, team: string | null) =>
+    r<string>('request_join', { p_full_name: name, p_team: team }),
 
   // ---- people (users.approve / users.edit_membership / users.grant_permissions)
   people: () => rows<Person>(inv().from('people').select('*').order('full_name')),
