@@ -5,7 +5,7 @@ import { useLoad, useSession } from '../lib/session';
 import { fmtQty, isDue, placeName } from '../lib/labels';
 import { areaMark } from '../lib/areaLabels';
 import { pathTo, photoOf, withInner } from '../lib/places';
-import type { ItemHome, ItemSummary, Stock } from '../lib/types';
+import type { ItemHome, ItemSummary, Me, Stock, Team } from '../lib/types';
 import { ItemPhoto } from '../components/ItemPhoto';
 import { LocationImage } from '../components/LocationImage';
 import { MultiSelect } from '../components/MultiSelect';
@@ -15,14 +15,24 @@ import { Badge, Empty, ErrorBox } from '../components/ui';
 
 const inUse = (r: ItemSummary) => Number(r.in_use) + Number(r.away_competition);
 
+// The list opens on the parts of my team and the general ones, which are for everyone (issue 99).
+// Captains, mentors and admins work with all the teams, so for them nothing is filtered.
+function myTeamFilter(me: Me | null, teams: Team[]): string[] {
+  if (!me?.team || me.is_admin || me.position === 'captain' || me.position === 'mentor') return [];
+  return teams.some((t) => t.id === me.team) ? [me.team, '-'] : [];
+}
+// What was picked instead is kept until the site is opened again, also when coming back from a part's page.
+let pickedTeams: { who: string; ids: string[] } | null = null;
+
 export function PartsPage() {
-  const { teams, itemTypes, locations, areaLabel, states, can } = useSession();
+  const { me, teams, itemTypes, locations, areaLabel, states, can } = useSession();
   const nav = useNavigate();
   const { data, error } = useLoad(() => api.summary(), [], 'summary');
   const [q, setQ] = useState('');
   const [type, setType] = useState('');
   const [loc, setLoc] = useState<number | ''>('');
-  const [teamIds, setTeamIds] = useState<string[]>([]);   // '-' = parts of no team
+  const [teamIds, setTeamIds] = useState<string[]>(() => (pickedTeams && pickedTeams.who === me?.id ? pickedTeams.ids : myTeamFilter(me, teams)));   // '-' = parts of no team
+  const pickTeams = (ids: string[]) => { if (me) pickedTeams = { who: me.id, ids }; setTeamIds(ids); };
   const [faulty, setFaulty] = useState(false);
   const [toCount, setToCount] = useState(false);
   const [showInactive, setShowInactive] = useState(false);
@@ -110,7 +120,7 @@ export function PartsPage() {
             {itemTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
           <PlaceSelect label="מיקום" empty="כל המקומות" options={locations.filter((l) => l.active)} value={loc} onChange={choosePlace} />
-          <MultiSelect label="תחום אחריות" all="כל הצוותים" value={teamIds} onChange={setTeamIds}
+          <MultiSelect label="תחום אחריות" all="כל הצוותים" value={teamIds} onChange={pickTeams}
             options={[...teams.map((t) => ({ id: t.id, name: t.name })), { id: '-', name: 'כללי' }]} />
           <label className="check"><input type="checkbox" checked={faulty} onChange={(e) => setFaulty(e.target.checked)} /> יש תקולים</label>
           {(dueCount > 0 || toCount) && <label className="check"><input type="checkbox" checked={toCount} onChange={(e) => setToCount(e.target.checked)} /> צריך ספירה ({dueCount})</label>}
@@ -119,7 +129,12 @@ export function PartsPage() {
         {loc && <div className="only-here">רק מה שנמצא ב: <strong>{placeName(loc)}</strong> <button className="link" onClick={() => setLoc('')}>הצגת כל החלקים</button></div>}
         </div>
         <ErrorBox error={error} />
-        {data && rows.length === 0 && <Empty>{loc ? 'לא נמצאו חלקים במקום הזה.' : 'לא נמצאו חלקים.'}</Empty>}
+        {data && rows.length === 0 && (
+          <Empty>
+            {loc ? 'לא נמצאו חלקים במקום הזה.' : 'לא נמצאו חלקים.'}
+            {teamIds.length > 0 && <> <button className="link" onClick={() => pickTeams([])}>חיפוש בכל הצוותים</button></>}
+          </Empty>
+        )}
         <table className="parts">
           <thead>
             <tr><th>חלק</th><th>זמין</th><th>בשימוש</th><th className="hide-sm">תקול</th><th className="hide-sm">מקום</th></tr>
