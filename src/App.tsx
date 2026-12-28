@@ -1,8 +1,9 @@
-import { Suspense } from 'react';
+import { Suspense, useRef, type ReactNode } from 'react';
 import { HashRouter, NavLink, Route, Routes } from 'react-router-dom';
 import { lazyPage } from './lib/lazyPage';
 import { configured } from './lib/supabase';
 import { SessionProvider, takeReturnTo, useSession } from './lib/session';
+import { useSwipeTabs } from './lib/swipeTabs';
 import { PartsPage } from './pages/PartsPage';
 import { ItemPage } from './pages/ItemPage';
 import { ItemEditPage } from './pages/ItemEditPage';
@@ -24,6 +25,13 @@ const LabelsPage = lazyPage(() => import('./pages/LabelsPage').then((m) => ({ de
 const ScanPage = lazyPage(() => import('./pages/ScanPage').then((m) => ({ default: m.ScanPage })));
 
 const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('');
+
+// The page itself; on a phone, swiping it sideways moves between the tabs.
+function Main({ tabs, children }: { tabs: string[]; children: ReactNode }) {
+  const page = useRef<HTMLElement>(null);
+  useSwipeTabs(page, tabs);
+  return <main ref={page}>{children}</main>;
+}
 
 function Gate() {
   const { session, me, loading, loadError, signIn, signOut, can, reloadMe } = useSession();
@@ -68,6 +76,10 @@ function Gate() {
   }
   const back = takeReturnTo();
   if (back && window.location.hash !== back) window.location.hash = back;
+  const people = can('users.approve') || can('users.edit_membership');
+  const admin = can('inventory.manage') || can('users.grant_permissions');
+  // the same tabs, in the same order, as the links below
+  const tabs = ['/', '/locations', '/away', '/packing', ...(people ? ['/people'] : []), ...(admin ? ['/admin'] : [])];
   return (
     <HashRouter>
       <header className="top">
@@ -77,8 +89,8 @@ function Gate() {
           <NavLink to="/locations"><Icon name="places" /><span>מקומות</span></NavLink>
           <NavLink to="/away"><Icon name="away" /><span className="lg">מחוץ למקום</span><span className="sm">בחוץ</span></NavLink>
           <NavLink to="/packing"><Icon name="comp" /><span>צ׳קליסטים</span></NavLink>
-          {(can('users.approve') || can('users.edit_membership')) && <NavLink to="/people"><Icon name="people" /><span>אנשים</span></NavLink>}
-          {(can('inventory.manage') || can('users.grant_permissions')) && <NavLink to="/admin"><Icon name="admin" /><span>ניהול</span></NavLink>}
+          {people && <NavLink to="/people"><Icon name="people" /><span>אנשים</span></NavLink>}
+          {admin && <NavLink to="/admin"><Icon name="admin" /><span>ניהול</span></NavLink>}
         </nav>
         <div className="who">
           <NavLink to="/scan" className="icon-btn scan-link" title="סריקת תווית QR" aria-label="סריקת תווית QR"><Icon name="scan" size={20} /></NavLink>
@@ -91,7 +103,7 @@ function Gate() {
           <button className="icon-btn" onClick={signOut} title="יציאה" aria-label="יציאה"><Icon name="out" size={18} /></button>
         </div>
       </header>
-      <main>
+      <Main tabs={tabs}>
         <InstallBar />
         <PageBoundary>
         <Routes>
@@ -111,7 +123,7 @@ function Gate() {
           <Route path="*" element={<div className="pad">הדף לא נמצא.</div>} />
         </Routes>
         </PageBoundary>
-      </main>
+      </Main>
     </HashRouter>
   );
 }
