@@ -1,0 +1,21 @@
+{
+  "name": "TeaMlay · טימלאי",
+  "short_name": "TeaMlay",
+  "description": "המלאי של Neat Team 1943: מה יש, איפה זה, ומה יוצא איתנו.",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#102a4c",
+  "theme_color": "#102a4c",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "סריקת תווית", "url": "./#/scan", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "מחוץ למקום", "url": "./#/away", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}

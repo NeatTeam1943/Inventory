@@ -13,7 +13,9 @@ import '@fontsource/rubik/hebrew-700.css';
 import '@fontsource/rubik/latin-700.css';
 import './styles.css';
 import { applyTheme, initialTheme } from './components/Brand';
+import { setupInstall } from './lib/install';
 
 applyTheme(initialTheme());
+setupInstall();
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
