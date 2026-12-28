@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { useSession } from '../lib/session';
+import { useAreaMark } from '../lib/areaLabels';
 import { useLocationImage } from '../lib/images';
 import { kindLabel } from '../lib/labels';
 import { canHold, choices, pathTo } from '../lib/places';
@@ -21,8 +22,10 @@ export function PlacePicker({ label, value, onChange, kinds = ['temporary', 'sto
     .filter((s) => s.inner.length > 0);
   const last = steps[steps.length - 1];
   const image = useLocationImage(last?.place.id, last?.place.has_image);
-  const marks = (last?.inner ?? []).filter((c) => c.image_rect).map((c) => ({
-    key: String(c.id), rect: c.image_rect!, label: c.name, place: true, active: last.next?.id === c.id, onClick: () => onChange(c.id),
+  const drawn = (last?.inner ?? []).filter((c) => c.image_rect);
+  const mark = useAreaMark(drawn);
+  const marks = drawn.map((c) => ({
+    key: String(c.id), rect: c.image_rect!, ...mark(c), place: true, active: last.next?.id === c.id, onClick: () => onChange(c.id),
   }));
   const home = (l: { id: number }) => (homes.includes(l.id) ? ' (הבית)' : '');
 

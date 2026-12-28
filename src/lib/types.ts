@@ -1,4 +1,6 @@
 export type Kind = 'storage' | 'temporary' | 'competition';
+/** What is written on an area on a photo: its name, or the parts in it. */
+export type AreaLabel = 'name' | 'content';
 export type Position = 'member' | 'team_lead' | 'captain' | 'mentor';
 export type ProfileStatus = 'pending' | 'active' | 'rejected' | 'archived';
 export type PackingStatus = 'packing_out' | 'packed_out' | 'packing_home' | 'packed_home' | 'unpacking' | 'unpacked';
@@ -22,6 +24,7 @@ export interface Location {
   last_counted_at: string | null; created_at: string; total_quantity: number; next_count_due: string | null; can_edit: boolean;
   image_rect: Rect | null;   // where it is on the parent's photo
   is_project: boolean;       // temporary, but stays when it empties
+  area_label: AreaLabel | null;   // for it and the areas inside it; null = like the place around it
 }
 export interface Item {
   id: number; name: string; description: string | null; item_type_id: number; unit_weight_g: number | null;

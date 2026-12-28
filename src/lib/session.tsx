@@ -4,7 +4,7 @@ import type { Session } from '@supabase/supabase-js';
 import { cached, clearCache, keepFor, onReturnToTab } from './cache';
 import { supabase } from './supabase';
 import { api } from './api';
-import type { ItemType, Location, Me, State, Team } from './types';
+import type { AreaLabel, ItemType, Location, Me, State, Team } from './types';
 
 export interface Ctx {
   session: Session | null;
@@ -16,6 +16,8 @@ export interface Ctx {
   states: State[];
   itemTypes: ItemType[];
   locations: Location[];
+  /** what areas in permanent storage show on photos, unless a place has its own choice */
+  areaLabel: AreaLabel;
   can: (perm: string) => boolean;
   reloadLookups: () => Promise<void>;
   reloadMe: () => void;
@@ -23,8 +25,8 @@ export interface Ctx {
   signOut: () => Promise<void>;
 }
 
-type Lookups = [Team[], State[], ItemType[], Location[]];
-const fetchLookups = (): Promise<Lookups> => Promise.all([api.teams(), api.states(), api.itemTypes(), api.locations()]);
+type Lookups = [Team[], State[], ItemType[], Location[], AreaLabel];
+const fetchLookups = (): Promise<Lookups> => Promise.all([api.teams(), api.states(), api.itemTypes(), api.locations(), api.areaLabel()]);
 
 const SessionCtx = createContext<Ctx | null>(null);
 const RETURN_TO = 'teamlay-return-to';
@@ -45,6 +47,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [states, setStates] = useState<State[]>([]);
   const [itemTypes, setItemTypes] = useState<ItemType[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [areaLabel, setAreaLabel] = useState<AreaLabel>('name');
   const [meTick, setMeTick] = useState(0);
   const reloadMe = useCallback(() => setMeTick((t) => t + 1), []);
 
@@ -53,8 +56,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const loadedFor = useRef<string>();   // whose profile is on screen
   const loadedAt = useRef(0);
 
-  const showLookups = useCallback(([t, s, it, l]: Lookups) => {
-    setTeams(t); setStates(s); setItemTypes(it); setPlaces(l); setLocations(l);
+  const showLookups = useCallback(([t, s, it, l, al]: Lookups) => {
+    setTeams(t); setStates(s); setItemTypes(it); setPlaces(l); setLocations(l); setAreaLabel(al);
   }, []);
   const reloadLookups = useCallback(async () => showLookups(await fetchLookups()), [showLookups]);
 
@@ -114,7 +117,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signOut = async () => { await supabase.auth.signOut(); };
 
   return (
-    <SessionCtx.Provider value={{ session, me, loading, loadError, teams, states, itemTypes, locations, can, reloadLookups, reloadMe, signIn, signOut }}>
+    <SessionCtx.Provider value={{ session, me, loading, loadError, teams, states, itemTypes, locations, areaLabel, can, reloadLookups, reloadMe, signIn, signOut }}>
       {children}
     </SessionCtx.Provider>
   );

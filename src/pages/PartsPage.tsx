@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
 import { fmtQty, isDue, placeName } from '../lib/labels';
+import { areaMark } from '../lib/areaLabels';
 import { pathTo, photoOf, withInner } from '../lib/places';
 import type { ItemHome, ItemSummary, Stock } from '../lib/types';
 import { ItemPhoto } from '../components/ItemPhoto';
@@ -15,7 +16,7 @@ import { Badge, Empty, ErrorBox } from '../components/ui';
 const inUse = (r: ItemSummary) => Number(r.in_use) + Number(r.away_competition);
 
 export function PartsPage() {
-  const { teams, itemTypes, locations, states, can } = useSession();
+  const { teams, itemTypes, locations, areaLabel, states, can } = useSession();
   const nav = useNavigate();
   const { data, error } = useLoad(() => api.summary(), [], 'summary');
   const [q, setQ] = useState('');
@@ -182,7 +183,7 @@ export function PartsPage() {
             marks={[
               // the whole cabinet: all its areas, to open one; inside an area: only that one
               ...locations.filter((l) => l.image_rect && (view?.area ? l.id === view.area.id : l.active && l.parent_id === viewId)).map((l) => ({
-                key: 'loc-' + l.id, rect: l.image_rect!, label: l.name, place: true,
+                key: 'loc-' + l.id, rect: l.image_rect!, ...areaMark(locations, areaLabel, l, data), place: true,
                 active: !!view?.area, dim: !view?.area && !!selected,
                 onClick: () => choosePlace(l.id),
               })),

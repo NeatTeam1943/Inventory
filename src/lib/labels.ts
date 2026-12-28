@@ -1,6 +1,7 @@
-import type { Kind, Location, PackingStatus, Position } from './types';
+import type { AreaLabel, Kind, Location, PackingStatus, Position } from './types';
 
 export const kindLabel: Record<Kind, string> = { storage: 'אחסון קבוע', temporary: 'מיקום זמני', competition: 'ארגז ליציאה' };
+export const areaLabelName: Record<AreaLabel, string> = { name: 'שם האזור', content: 'מה יש בו' };
 export const positionLabel: Record<Position, string> = {
   member: 'חבר/ת צוות', team_lead: 'רש"צ', captain: 'קפטן/ית', mentor: 'מנטור/ית',
 };

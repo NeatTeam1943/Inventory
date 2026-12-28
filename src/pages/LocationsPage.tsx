@@ -2,9 +2,10 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
-import { fmtAreas, fmtDate, fmtPieces, fmtQty, kindLabel, placeName } from '../lib/labels';
-import { byName, photoOf, withInner } from '../lib/places';
-import type { Kind, Location, Rect, Stock } from '../lib/types';
+import { fmtAreas, fmtDate, fmtPieces, fmtQty, areaLabelName, kindLabel, placeName } from '../lib/labels';
+import { areaMark, useAreaMark } from '../lib/areaLabels';
+import { byName, pathTo, photoOf, withInner } from '../lib/places';
+import type { AreaLabel, Kind, Location, Rect, Stock } from '../lib/types';
 import { AreaEditor, compressImage, LocationImage, RectPicker, type Area } from '../components/LocationImage';
 import { PlaceSelect } from '../components/PlaceSelect';
 import { PhotoInput } from '../components/PhotoInput';
@@ -22,7 +23,8 @@ export function descendants(all: Location[], id: number): number[] {
 }
 
 export function LocationsPage() {
-  const { locations, can, teams } = useSession();
+  const { locations, can, teams, areaLabel, reloadLookups } = useSession();
+  const a = useAction();
   const [showInactive, setShowInactive] = useState(false);
   const [editing, setEditing] = useState<Partial<Location> | null>(null);
   const mayCreate = can('inventory.edit_team') || can('inventory.edit_all');
@@ -69,6 +71,17 @@ export function LocationsPage() {
       {(['storage', 'temporary', 'competition'] as Kind[]).map((k) => (
         <section key={k}>
           <h2>{kindLabel[k]}</h2>
+          {k === 'storage' && can('inventory.manage') && (
+            <div className="area-label-choice">
+              <label>מה כתוב על האזורים בתמונות
+                <select value={areaLabel} disabled={a.busy} onChange={(e) => { const v = e.target.value as AreaLabel; a.run(async () => { await api.setDefaultAreaLabel(v); await reloadLookups(); }); }}>
+                  {(Object.keys(areaLabelName) as AreaLabel[]).map((v) => <option key={v} value={v}>{areaLabelName[v]}</option>)}
+                </select>
+              </label>
+              <small className="muted">לכולם, בכל האחסון הקבוע. אפשר לשנות למקום או לאזור אחד בעריכה שלו.</small>
+              <ErrorBox error={a.error} />
+            </div>
+          )}
           <div className="cards">
             {top.filter((l) => l.kind === k).map((l) => (
               <Fragment key={l.id}>
@@ -99,7 +112,7 @@ export function LocationsPage() {
 // Marking areas gets a wide window of its own, so the photo is big (issue 54).
 // startMarking opens it directly; otherwise it is a step inside the form.
 export function LocationEditor({ value, onClose, onSaved, startMarking = false }: { value: Partial<Location>; onClose: () => void; onSaved?: (id: number) => void; startMarking?: boolean }) {
-  const { teams, locations, me, can, reloadLookups } = useSession();
+  const { teams, locations, areaLabel, me, can, reloadLookups } = useSession();
   const [l, setL] = useState<Partial<Location>>({ ...value, team_id: value.id ? value.team_id : (can('inventory.edit_all') ? null : me?.team ?? null) });
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -112,6 +125,8 @@ export function LocationEditor({ value, onClose, onSaved, startMarking = false }
   const current = useLocationImage(l.id, l.has_image);
   const parent = locations.find((x) => x.id === l.parent_id);
   // a drawer usually has no photo of its own: it is shown on the photo of its cabinet
+  // what its areas show when it has no choice of its own
+  const inherited = pathTo(locations, parent?.id ?? null).reverse().find((x) => x.area_label)?.area_label ?? (l.kind === 'storage' ? areaLabel : 'name');
   const onPhoto = photoOf(locations, parent?.id ?? null);
   const parentImage = useLocationImage(onPhoto?.place.id, onPhoto?.place.has_image);
   useEffect(() => {
@@ -125,6 +140,7 @@ export function LocationEditor({ value, onClose, onSaved, startMarking = false }
   const own = l.id ? withInner(locations, l.id) : new Set<number>();   // a place can't be inside itself or its own areas
   // the drawers marked on that photo: tapping one puts this place in it, no marking needed (issue 83)
   const drawers = locations.filter((c) => c.parent_id === onPhoto?.place.id && c.active && c.image_rect && !own.has(c.id) && fits(c));
+  const drawerMark = useAreaMark(drawers);
   const changeKind = (kind: Kind) => { set('kind', kind); if (!fits(parent, kind)) changeParent(null); };
   // what an earlier try already created: a second try after a lost connection must not create it twice
   const made = useRef(new Map<string, number>());
@@ -150,6 +166,7 @@ export function LocationEditor({ value, onClose, onSaved, startMarking = false }
     }
     const project = l.kind === 'temporary' && !!l.is_project;
     if (project !== !!value.is_project) await api.setLocationProject(id, project);
+    if ((l.area_label ?? null) !== (value.area_label ?? null)) await api.setLocationAreaLabel(id, l.area_label ?? null);
     const before = l.parent_id === value.parent_id ? value.image_rect ?? null : null;
     if (JSON.stringify(rect) !== JSON.stringify(before) && (rect === null || l.parent_id)) await api.setLocationRect(id, rect);
     await reloadLookups();
@@ -219,19 +236,27 @@ export function LocationEditor({ value, onClose, onSaved, startMarking = false }
             onPhoto.place.id === parent.id
               ? <RectPicker src={parentImage} value={rect} onChange={setRect}
                   hint={drawers.length ? 'לוחצים על מגירה כדי לבחור אותה, או גוררים על מקום ריק כדי לסמן. לא חובה.' : 'לא חובה: גוררים על התמונה כדי לסמן איפה המקום הזה נמצא.'}
-                  others={drawers.map((c) => (
-                    <button type="button" key={c.id} className={'mark place' + (rect ? ' still' : '')} title={c.name} onClick={() => changeParent(c.id)}
+                  others={drawers.map((c) => ({ c, m: drawerMark(c) })).map(({ c, m }) => (
+                    <button type="button" key={c.id} className={'mark place' + (m.content ? ' content' : '') + (rect ? ' still' : '')} title={m.title} aria-label={m.title} onClick={() => changeParent(c.id)}
                       style={{ left: `${c.image_rect!.x * 100}%`, top: `${c.image_rect!.y * 100}%`, width: `${c.image_rect!.w * 100}%`, height: `${c.image_rect!.h * 100}%` }}>
-                      <span>{c.name}</span>
+                      {m.label && <span dir={m.content ? 'auto' : undefined}>{m.label}</span>}
                     </button>
                   ))} />
               : <>
                   <LocationImage src={parentImage} alt={onPhoto.place.name} onEmpty={() => changeParent(onPhoto.place.id)}
-                    marks={drawers.map((c) => ({ key: String(c.id), rect: c.image_rect!, label: c.name, place: true, active: c.id === onPhoto.area?.id, onClick: () => changeParent(c.id) }))} />
+                    marks={drawers.map((c) => ({ key: String(c.id), rect: c.image_rect!, ...drawerMark(c), place: true, active: c.id === onPhoto.area?.id, onClick: () => changeParent(c.id) }))} />
                   <small>לוחצים על מגירה אחרת כדי להחליף, או על מקום ריק בתמונה כדי לבטל.</small>
                 </>
           ) : <small className="muted">ל{parent.name} אין עדיין תמונה. אחרי שמוסיפים לו תמונה אפשר לסמן עליה איפה נמצא המקום הזה.</small>}
         </div>
+      )}
+      {(parent || children.length > 0) && (
+        <Field label={parent ? 'מה כתוב על האזור בתמונה' : 'מה כתוב על האזורים בתמונה'} hint={parent && children.length > 0 ? 'גם על האזורים שבתוכו' : undefined}>
+          <select value={l.area_label ?? ''} onChange={(e) => set('area_label', (e.target.value || null) as AreaLabel | null)}>
+            <option value="">{parent ? `כמו ${parent.name}` : 'ברירת המחדל'} ({areaLabelName[inherited]})</option>
+            {(Object.keys(areaLabelName) as AreaLabel[]).map((v) => <option key={v} value={v}>{areaLabelName[v]}</option>)}
+          </select>
+        </Field>
       )}
       {l.kind === 'temporary' && (
         <label className="check"><input type="checkbox" checked={!!l.is_project} onChange={(e) => set('is_project', e.target.checked)} /> פרויקט (נשאר ברשימות גם כשהוא ריק)</label>
@@ -248,7 +273,7 @@ export function LocationEditor({ value, onClose, onSaved, startMarking = false }
 export function LocationPage() {
   const id = Number(useParams().id);
   const nav = useNavigate();
-  const { locations, can, reloadLookups } = useSession();
+  const { locations, areaLabel, can, reloadLookups } = useSession();
   const loc = locations.find((l) => l.id === id);
   // a place and everything inside it (its areas) are one page (issue 25)
   const ids = [id, ...descendants(locations, id)];
@@ -278,6 +303,7 @@ export function LocationPage() {
   const setTaking = (on: boolean) => setParams(on ? { take: '1' } : {}, { replace: true });
   const awayHere = (here.data ?? []).filter((s) => s.is_away).length;
   const awayIn = [...new Set((here.data ?? []).filter((s) => s.is_away).map((s) => s.location_id))];
+  const partsHere = here.data?.map((s) => ({ name: s.item_name, stock_location_ids: [s.location_id] }));
   const names = new Map((here.data ?? []).concat(belongs.data ?? []).map((s) => [s.item_id, s.item_name]));
 
   const addNew = () => setDialog({ kind: 'add', itemId: null, homes: [], locationId: area ?? id });
@@ -400,7 +426,7 @@ export function LocationPage() {
             onEmpty={area != null || picked != null ? () => { setPicked(null); setArea(null); } : undefined}
             marks={[
               ...inner.filter((c) => c.image_rect).map((c) => ({
-                key: 'loc-' + c.id, rect: c.image_rect!, label: c.name, place: true,
+                key: 'loc-' + c.id, rect: c.image_rect!, ...areaMark(locations, areaLabel, c, partsHere), place: true,
                 active: area === c.id, dim: (area != null && area !== c.id) || picked != null,
                 onClick: () => setArea(area === c.id ? null : c.id),
               })),

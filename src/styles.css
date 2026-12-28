@@ -396,6 +396,14 @@ button, .button, .mainnav a span, .check, .badge { white-space: nowrap; }
 .mark.area:hover, .mark.place:hover { z-index: 3; }
 .mark.area:hover span, .mark.area.active span, .mark.place:hover span, .mark.place.active span { opacity: 1; min-width: 100%; max-width: none; max-height: none; white-space: nowrap; }
 .mark.area.on-left:hover span, .mark.area.on-left.active span, .mark.place.on-left:hover span, .mark.place.on-left.active span { inset-inline: auto 0; }
+/* the parts in an area instead of its name (issue 95): one line, cut with "…"; pointing at it shows them all */
+/* dir="auto" cuts an English name at its end, so the sides here are left/right and not start/end */
+.mark.place.content span { white-space: nowrap; text-overflow: ellipsis; inset-inline: auto; right: 0; left: auto; }
+.mark.place.content.on-left:hover span, .mark.place.content.on-left.active span { right: auto; left: 0; }
+.mark.place.content:hover span, .mark.place.content.active span { width: max-content; max-width: max(100%, 14rem); white-space: normal; }
+.area-label-choice { margin-bottom: .8rem; }
+.area-label-choice label { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
+.area-label-choice select { width: auto; }
 .area-editor small { display: block; margin: .3rem 0; }
 table.areas td { padding: .2rem .3rem; vertical-align: middle; }
 table.areas input { padding: .3rem .45rem; }
