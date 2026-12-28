@@ -23,8 +23,7 @@ export function descendants(all: Location[], id: number): number[] {
 }
 
 export function LocationsPage() {
-  const { locations, can, teams, areaLabel, reloadLookups } = useSession();
-  const a = useAction();
+  const { locations, can, teams } = useSession();
   const [showInactive, setShowInactive] = useState(false);
   const [editing, setEditing] = useState<Partial<Location> | null>(null);
   const mayCreate = can('inventory.edit_team') || can('inventory.edit_all');
@@ -71,17 +70,6 @@ export function LocationsPage() {
       {(['storage', 'temporary', 'competition'] as Kind[]).map((k) => (
         <section key={k}>
           <h2>{kindLabel[k]}</h2>
-          {k === 'storage' && can('inventory.manage') && (
-            <div className="area-label-choice">
-              <label>מה כתוב על האזורים בתמונות
-                <select value={areaLabel} disabled={a.busy} onChange={(e) => { const v = e.target.value as AreaLabel; a.run(async () => { await api.setDefaultAreaLabel(v); await reloadLookups(); }); }}>
-                  {(Object.keys(areaLabelName) as AreaLabel[]).map((v) => <option key={v} value={v}>{areaLabelName[v]}</option>)}
-                </select>
-              </label>
-              <small className="muted">לכולם, בכל האחסון הקבוע. אפשר לשנות למקום או לאזור אחד בעריכה שלו.</small>
-              <ErrorBox error={a.error} />
-            </div>
-          )}
           <div className="cards">
             {top.filter((l) => l.kind === k).map((l) => (
               <Fragment key={l.id}>

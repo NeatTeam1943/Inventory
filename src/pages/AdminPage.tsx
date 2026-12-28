@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { api } from '../lib/api';
 import { useSession } from '../lib/session';
 import { useLoad } from '../lib/session';
-import { roleLabel } from '../lib/labels';
-import type { ItemType, State, Team } from '../lib/types';
+import { areaLabelName, roleLabel } from '../lib/labels';
+import type { AreaLabel, ItemType, State, Team } from '../lib/types';
 import { ErrorBox, useAction } from '../components/ui';
 
 const ROLES = ['member', 'team_lead', 'captain', 'mentor', 'admin'];
@@ -15,10 +15,31 @@ export function AdminPage() {
   return (
     <div className="page narrow">
       <h1>ניהול</h1>
+      {can('inventory.manage') && <AreaLabelChoice />}
       {can('users.grant_permissions') && <PermissionMatrix />}
       {can('users.edit_membership') && <Teams />}
       {can('inventory.manage') && <Lookups />}
     </div>
+  );
+}
+
+// What areas show on photos, for all permanent storage (issues 95, 97). One place can differ, in its own form.
+function AreaLabelChoice() {
+  const { areaLabel, reloadLookups } = useSession();
+  const a = useAction();
+  return (
+    <>
+      <h2>אזורים בתמונות</h2>
+      <div className="area-label-choice">
+        <label>מה כתוב על האזורים בתמונות
+          <select value={areaLabel} disabled={a.busy} onChange={(e) => { const v = e.target.value as AreaLabel; a.run(() => api.setDefaultAreaLabel(v), reloadLookups); }}>
+            {(Object.keys(areaLabelName) as AreaLabel[]).map((v) => <option key={v} value={v}>{areaLabelName[v]}</option>)}
+          </select>
+        </label>
+        <small className="muted">לכולם, בכל האחסון הקבוע. אפשר לשנות למקום או לאזור אחד בעריכה שלו.</small>
+        <ErrorBox error={a.error} />
+      </div>
+    </>
   );
 }
 
