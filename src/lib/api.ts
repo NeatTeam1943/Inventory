@@ -4,7 +4,7 @@ import { inv, supabase } from './supabase';
 import type {
   AreaLabel, Borrowed,
   Item, ItemHome, ItemSummary, ItemType, Loan, Location, Me, Movement, PackingContainer, PackingItem,
-  PackingList, PackingStatus, Permission, Person, Position, Rect, State, Stock, Team,
+  PackingList, PackingStatus, Permission, Person, Position, Rect, Settings, State, Stock, Team,
 } from './types';
 
 // Errors from the database come back in Hebrew already (raise exception '...').
@@ -78,8 +78,11 @@ export const api = {
   setLocationProject: (id: number, on: boolean) => r('set_location_project', { p_id: id, p_on: on }),
   setLocationAreaLabel: (id: number, label: AreaLabel | null) => r('set_location_area_label', { p_id: id, p_label: label }),
   // the general choice, for all permanent storage
-  areaLabel: async (): Promise<AreaLabel> =>
-    (await rows<{ value: AreaLabel }>(inv().from('settings').select('value').eq('key', 'area_label')))[0]?.value ?? 'name',
+  settings: async (): Promise<Settings> => {
+    const all = new Map((await rows<{ key: string; value: string }>(inv().from('settings').select('key,value'))).map((s) => [s.key, s.value]));
+    return { areaLabel: all.get('area_label') === 'content' ? 'content' : 'name', swipeTabs: all.get('swipe_tabs') !== 'off' };
+  },
+  setSwipeTabs: (on: boolean) => r('set_swipe_tabs', { p_on: on }),
   setDefaultAreaLabel: (label: AreaLabel) => r('set_default_area_label', { p_label: label }),
   deleteLocation: (id: number) => r('delete_location', { p_id: id }),
   markCounted: (id: number) => r('mark_counted', { p_location: id }),

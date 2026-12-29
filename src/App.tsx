@@ -34,7 +34,7 @@ function Main({ tabs, children }: { tabs: string[]; children: ReactNode }) {
 }
 
 function Gate() {
-  const { session, me, loading, loadError, signIn, signOut, can, reloadMe } = useSession();
+  const { session, me, loading, loadError, signIn, signOut, can, reloadMe, swipeTabs } = useSession();
   if (!configured) return <div className="center"><h1>TeaMlay</h1><p>חסרות הגדרות Supabase (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY).</p></div>;
   if (loading) return <div className="center muted">טוען…</div>;
   if (!session) {
@@ -103,7 +103,7 @@ function Gate() {
           <button className="icon-btn" onClick={signOut} title="יציאה" aria-label="יציאה"><Icon name="out" size={18} /></button>
         </div>
       </header>
-      <Main tabs={tabs}>
+      <Main tabs={swipeTabs ? tabs : []}>
         <InstallBar />
         <PageBoundary>
         <Routes>
