@@ -118,7 +118,7 @@ function Lookups() {
   return (
     <>
       <ErrorBox error={a.error} />
-      <h2>מצבים</h2>
+      <h2 data-tour="states">מצבים</h2>
       <table className="parts plain stack">
         <thead><tr><th>שם</th><th>נחשב תקין</th><th>ברירת מחדל</th><th>צבע</th><th>פעיל</th><th>סדר</th><th></th></tr></thead>
         <tbody>

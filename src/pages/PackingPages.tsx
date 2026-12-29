@@ -23,7 +23,7 @@ export function PackingListsPage() {
         <h1>צ׳קליסטים</h1>
         {can('inventory.pack') && (
           <div className="actions">
-            <button className="primary" onClick={() => setCreating({ template: false })}>+ צ׳קליסט</button>
+            <button className="primary" data-tour="new-list" onClick={() => setCreating({ template: false })}>+ צ׳קליסט</button>
             <button onClick={() => setCreating({ template: true })}>+ תבנית</button>
           </div>
         )}
@@ -176,7 +176,7 @@ export function PackingPage() {
         <div className="actions">
           {manage && !pl.is_template && step && (
             <>
-              <button className="primary" disabled={a.busy} onClick={() => window.confirm((leaving ? leaving + '\n' : '') + (isReturn ? 'לסיים את ההחזרה' : step.label) + '?') && a.run(() => api.setPackingStatus(id, step.to), reload)}>{isReturn ? 'סיום ההחזרה' : step.label}</button>
+              <button className="primary" data-tour="next-step" disabled={a.busy} onClick={() => window.confirm((leaving ? leaving + '\n' : '') + (isReturn ? 'לסיים את ההחזרה' : step.label) + '?') && a.run(() => api.setPackingStatus(id, step.to), reload)}>{isReturn ? 'סיום ההחזרה' : step.label}</button>
               {pl.status === 'packed_home' && (
                 <button disabled={a.busy} onClick={() => window.confirm('להחזיר הכל למקום בבת אחת, בלי צ׳קליסט?') && a.run(() => api.setPackingStatus(id, 'unpacked'), reload)}>להחזיר הכל בבת אחת</button>
               )}
@@ -232,7 +232,7 @@ export function PackingPage() {
 
       {isEvent && (
         <>
-          <h2>השאלות לקבוצות אחרות</h2>
+          <h2 data-tour="loans">השאלות לקבוצות אחרות</h2>
           {canLend && <button onClick={() => setAdding('loan')}>+ השאלה</button>}
           <div className="table-scroll">
           <table className="parts">

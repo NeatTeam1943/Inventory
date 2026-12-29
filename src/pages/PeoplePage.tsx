@@ -58,7 +58,7 @@ export function PeoplePage() {
 
       {can('users.approve') && (
         <>
-          <h2>בקשות הצטרפות</h2>
+          <h2 data-tour="requests">בקשות הצטרפות</h2>
           {pending.length === 0 ? <Empty>אין בקשות.</Empty> : pending.map((p) =>
             <Request key={p.id} p={p} invited={invited} onDone={reload} run={a.run} busy={a.busy} canMentor={can('users.grant_permissions')} />)}
         </>
@@ -127,7 +127,7 @@ function Invite({ onDone, run, busy, canMentor }: { onDone: () => void; run: Run
   const [email, setEmail] = useState('');
   const [team, setTeam] = useState('');
   const [pos, setPos] = useState<Position>('member');
-  if (!open) return <div className="actions"><button onClick={() => setOpen(true)}>+ הוספת אדם מראש</button></div>;
+  if (!open) return <div className="actions"><button data-tour="invite" onClick={() => setOpen(true)}>+ הוספת אדם מראש</button></div>;
   return (
     <div className="card">
       <p className="muted">כשהאדם ייכנס עם חשבון Google במייל הזה, הוא נכנס ישר עם הצוות והתפקיד.</p>

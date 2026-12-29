@@ -64,7 +64,7 @@ export function LocationsPage() {
         <div className="actions">
           <label className="check"><input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} /> גם לא פעילים</label>
           <Link className="button" to="/labels">תוויות QR</Link>
-          {mayCreate && <button className="primary" onClick={() => setEditing({ kind: 'storage', active: true })}>+ מקום חדש</button>}
+          {mayCreate && <button className="primary" data-tour="new-place" onClick={() => setEditing({ kind: 'storage', active: true })}>+ מקום חדש</button>}
         </div>
       </div>
       {(['storage', 'temporary', 'competition'] as Kind[]).map((k) => (
@@ -320,9 +320,9 @@ export function LocationPage() {
           {loc.description && <p>{loc.description}</p>}
         </div>
         <div className="actions">
-          {loc.kind === 'storage' && mayTake && <button className="primary" onClick={() => setTaking(true)}>לקחת מכאן</button>}
+          {loc.kind === 'storage' && mayTake && <button className="primary" data-tour="take" onClick={() => setTaking(true)}>לקחת מכאן</button>}
           {can('inventory.move') && awayHere > 0 && (
-            <button className={loc.kind === 'storage' ? '' : 'primary'} disabled={a.busy} onClick={() => window.confirm('להחזיר כל מה שכאן לבית שלו?') && a.run(async () => { for (const l of awayIn) await api.returnLocationHome(l); }, reload)}>
+            <button className={loc.kind === 'storage' ? '' : 'primary'} data-tour="return-all" disabled={a.busy} onClick={() => window.confirm('להחזיר כל מה שכאן לבית שלו?') && a.run(async () => { for (const l of awayIn) await api.returnLocationHome(l); }, reload)}>
               להחזיר הכל למקום ({awayHere})
             </button>
           )}
@@ -426,7 +426,7 @@ export function LocationPage() {
             ]} />
           {loc.can_edit && (
             <div className="actions">
-              {image && <button onClick={() => setMarking(true)}>סימון אזורים על התמונה</button>}
+              {image && <button data-tour="mark-areas" onClick={() => setMarking(true)}>סימון אזורים על התמונה</button>}
               <button onClick={() => setAddingInner(true)}>+ אזור בתוך {loc.name}</button>
             </div>
           )}
@@ -473,7 +473,7 @@ export function AwayPage() {
               <td data-label="שייך ל">{placeName(s.home_location_id, s.home_name ?? '')}</td>
               <td className="hide-sm">{fmtDate(s.away_since)}</td>
               <td data-label="חוזר עד">{fmtDate(s.expected_return_at)}</td>
-              <td className="row-actions">{can('inventory.move') && <button disabled={a.busy} onClick={() => giveBack(s)}>החזרה</button>}</td>
+              <td className="row-actions">{can('inventory.move') && <button data-tour="return" disabled={a.busy} onClick={() => giveBack(s)}>החזרה</button>}</td>
             </tr>
           ))}
         </tbody>

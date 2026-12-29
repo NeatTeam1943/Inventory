@@ -35,7 +35,7 @@ function IosHelp({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** One line on phones, until it is closed. The button also stays at the end of the tour. */
+/** One line on phones, until it is closed. The button also stays in the guide. */
 export function InstallBar() {
   const way = useInstallWay();
   const [hidden, setHidden] = useState(() => localStorage.getItem(HIDDEN) === '1');
