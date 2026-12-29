@@ -614,3 +614,11 @@ td.qty { text-align: start; }
 /* the page reaches the screen edges (viewport-fit=cover), so keep clear of a phone's notch */
 body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 .update-bar { top: calc(.5rem + env(safe-area-inset-top)); }
+
+/* a place's photo is shown whole: on a computer it is never taller than the screen, so its bottom
+   (where a title may be) doesn't need zooming out (issue 100). The box hugs the photo, because the
+   marked areas are placed by its size. */
+@media (min-width: 901px) {
+  .image-pane > .locimg { display: block; width: fit-content; max-width: 100%; margin-inline: auto; }
+  .image-pane > .locimg img { width: auto; max-width: 100%; max-height: max(320px, calc(100vh - 210px)); }
+}
