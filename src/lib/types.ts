@@ -1,8 +1,6 @@
 export type Kind = 'storage' | 'temporary' | 'competition';
 /** What is written on an area on a photo: its name, or the parts in it. */
 export type AreaLabel = 'name' | 'content';
-/** The general choices, for everyone (management page). */
-export interface Settings { areaLabel: AreaLabel; swipeTabs: boolean }
 export type Position = 'member' | 'team_lead' | 'captain' | 'mentor';
 export type ProfileStatus = 'pending' | 'active' | 'rejected' | 'archived';
 export type PackingStatus = 'packing_out' | 'packed_out' | 'packing_home' | 'packed_home' | 'unpacking' | 'unpacked';

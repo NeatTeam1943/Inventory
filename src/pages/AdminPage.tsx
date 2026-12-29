@@ -16,7 +16,6 @@ export function AdminPage() {
     <div className="page narrow">
       <h1>ניהול</h1>
       {can('inventory.manage') && <AreaLabelChoice />}
-      {can('inventory.manage') && <SwipeChoice />}
       {can('users.grant_permissions') && <PermissionMatrix />}
       {can('users.edit_membership') && <Teams />}
       {can('inventory.manage') && <Lookups />}
@@ -38,25 +37,6 @@ function AreaLabelChoice() {
           </select>
         </label>
         <small className="muted">לכולם, בכל האחסון הקבוע. אפשר לשנות למקום או לאזור אחד בעריכה שלו.</small>
-        <ErrorBox error={a.error} />
-      </div>
-    </>
-  );
-}
-
-// Swiping between the tabs on a phone, for everyone (issue 102).
-function SwipeChoice() {
-  const { swipeTabs, reloadLookups } = useSession();
-  const a = useAction();
-  return (
-    <>
-      <h2>מעבר בין דפים בטלפון</h2>
-      <div className="area-label-choice">
-        <label className="check">
-          <input type="checkbox" checked={swipeTabs} disabled={a.busy} onChange={(e) => { const on = e.target.checked; a.run(async () => { await api.setSwipeTabs(on); await reloadLookups(); }); }} />
-          החלקה לצדדים עוברת בין הדפים
-        </label>
-        <small className="muted">לכולם. גם כשזה כבוי עוברים בין הדפים בסרגל שלמטה.</small>
         <ErrorBox error={a.error} />
       </div>
     </>

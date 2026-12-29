@@ -116,6 +116,9 @@ input.tiny { width: 4.5rem; }
   width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: .8rem;
   background: var(--accent-soft); color: var(--brand); border: 1px solid var(--line);
 }
+button.avatar { padding: 0; min-height: 0; flex: none; }
+@media (max-width: 900px) { button.avatar { width: 38px; height: 38px; } }
+@media (max-width: 340px) { button.avatar { width: 30px; height: 30px; } .top .who { gap: .2rem; } }
 .who-name { color: var(--muted); max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .icon-btn { border: 0; background: none; color: var(--muted); padding: .35rem; border-radius: 8px; }
 .icon-btn:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
@@ -576,7 +579,7 @@ td.qty { text-align: start; }
 .tour-card h2 { margin: 0 0 .3rem; }
 .tour-card p { margin: 0; line-height: 1.5; }
 .tour-count { margin-inline-start: auto; }
-@media (max-width: 400px) { .who { gap: .35rem; } .who .avatar { display: none; } }
+@media (max-width: 400px) { .who { gap: .35rem; } }
 @media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } }
 @media print { .tour { display: none; } }
 /* dividing a photo into equal drawers (issue 83) */

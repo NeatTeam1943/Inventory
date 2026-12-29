@@ -3,7 +3,7 @@ import { HashRouter, NavLink, Route, Routes } from 'react-router-dom';
 import { lazyPage } from './lib/lazyPage';
 import { configured } from './lib/supabase';
 import { SessionProvider, takeReturnTo, useSession } from './lib/session';
-import { useSwipeTabs } from './lib/swipeTabs';
+import { useSwipeOn, useSwipeTabs } from './lib/swipeTabs';
 import { PartsPage } from './pages/PartsPage';
 import { ItemPage } from './pages/ItemPage';
 import { ItemEditPage } from './pages/ItemEditPage';
@@ -16,6 +16,7 @@ import { Icon, Logo, ThemeToggle, Wordmark } from './components/Brand';
 import { ErrorBoundary, PageBoundary } from './components/ErrorBoundary';
 import { FeedbackButton } from './components/Feedback';
 import { InstallBar, InstallButton } from './components/Install';
+import { MySettingsButton } from './components/MySettings';
 import { TourButton } from './components/Tour';
 import { UpdateBar } from './components/UpdateBar';
 
@@ -24,17 +25,15 @@ const LabelsPage = lazyPage(() => import('./pages/LabelsPage').then((m) => ({ de
 
 const ScanPage = lazyPage(() => import('./pages/ScanPage').then((m) => ({ default: m.ScanPage })));
 
-const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('');
-
 // The page itself; on a phone, swiping it sideways moves between the tabs.
 function Main({ tabs, children }: { tabs: string[]; children: ReactNode }) {
   const page = useRef<HTMLElement>(null);
-  useSwipeTabs(page, tabs);
+  useSwipeTabs(page, useSwipeOn() ? tabs : []);
   return <main ref={page}>{children}</main>;
 }
 
 function Gate() {
-  const { session, me, loading, loadError, signIn, signOut, can, reloadMe, swipeTabs } = useSession();
+  const { session, me, loading, loadError, signIn, signOut, can, reloadMe } = useSession();
   if (!configured) return <div className="center"><h1>TeaMlay</h1><p>חסרות הגדרות Supabase (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY).</p></div>;
   if (loading) return <div className="center muted">טוען…</div>;
   if (!session) {
@@ -98,12 +97,12 @@ function Gate() {
           <TourButton />
           <InstallButton icon className="icon-btn hide-sm" />
           <ThemeToggle />
-          <span className="avatar" title={me.full_name}>{initials(me.full_name)}</span>
+          <MySettingsButton />
           <span className="who-name hide-sm">{me.full_name}</span>
-          <button className="icon-btn" onClick={signOut} title="יציאה" aria-label="יציאה"><Icon name="out" size={18} /></button>
+          <button className="icon-btn hide-sm" onClick={signOut} title="יציאה" aria-label="יציאה"><Icon name="out" size={18} /></button>
         </div>
       </header>
-      <Main tabs={swipeTabs ? tabs : []}>
+      <Main tabs={tabs}>
         <InstallBar />
         <PageBoundary>
         <Routes>
