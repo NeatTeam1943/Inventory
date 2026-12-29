@@ -68,6 +68,7 @@ export interface PackingItem {
   container_location_id: number | null; cell: string | null; checked: boolean; checked_at: string | null;
   item_name: string; source_code: string | null; container_code: string | null; container_name: string | null;
   lent: number;   // how many of these are lent out now
+  missing: number;   // how many did not go out: ran out, or we decided not to take them
 }
 export interface PackingContainer { list_id: number; location_id: number; checked: boolean; code: string; name: string }
 export interface Loan {

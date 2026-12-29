@@ -8,7 +8,9 @@ import type {
 } from './types';
 
 // Errors from the database come back in Hebrew already (raise exception '...').
-export class ApiError extends Error {}
+export class ApiError extends Error {
+  constructor(message: string, readonly detail?: string) { super(message); }
+}
 
 async function rows<T>(q: PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T[]> {
   const { data, error } = await q;
@@ -25,7 +27,7 @@ async function rpc<T = unknown>(schema: 'inventory_api', fn: string, args: Recor
     checkVersion();
     throw new ApiError('השמירה נכשלה. ייתכן שהאתר פתוח בגרסה ישנה: כדאי לרענן את הדף ולנסות שוב.');
   }
-  if (error) throw new ApiError(error.message);
+  if (error) throw new ApiError(error.message, error.details);
   return data as T;
 }
 const r = <T = unknown>(fn: string, args: Record<string, unknown> = {}) => rpc<T>('inventory_api', fn, args);
@@ -162,10 +164,11 @@ export const api = {
     p_source: p.source_location_id ?? null, p_container: p.container_location_id ?? null, p_cell: p.cell ?? null,
   }),
   deletePackingItem: (id: number) => r('delete_packing_item', { p_id: id }),
-  setPackingCheck: (id: number, checked: boolean) => r('set_packing_check', { p_id: id, p_checked: checked }),
-  setContainerCheck: (list: number, location: number, checked: boolean) =>
-    r('set_container_check', { p_list: list, p_location: location, p_checked: checked }),
-  setPackingStatus: (list: number, status: PackingStatus) => r('set_packing_status', { p_list: list, p_status: status }),
+  // force = go on although something is missing, after the person saw the warning
+  setPackingCheck: (id: number, checked: boolean, force = false) => r('set_packing_check', { p_id: id, p_checked: checked, p_force: force }),
+  setContainerCheck: (list: number, location: number, checked: boolean, force = false) =>
+    r('set_container_check', { p_list: list, p_location: location, p_checked: checked, p_force: force }),
+  setPackingStatus: (list: number, status: PackingStatus, force = false) => r('set_packing_status', { p_list: list, p_status: status, p_force: force }),
   loans: (list?: number) => {
     let q = inv().from('loans').select('*');
     if (list) q = q.eq('list_id', list);
