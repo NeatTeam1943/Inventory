@@ -14,21 +14,30 @@ export function setSwipeOn(on: boolean) {
   listeners.forEach((l) => l());
 }
 
-// Things that use a sideways drag themselves: windows, fields, photos that areas are
-// marked on, and anything that scrolls sideways, like a wide table. Also the bars.
+// Things that use a sideways drag themselves: windows, fields, a photo while
+// areas are marked on it, and anything that scrolls sideways, like a wide table. Also the bars.
 function takesSwipe(el: Element): boolean {
-  if (el.closest('.top, .tour, .modal-bg, [role="dialog"], input, select, textarea, .locimg, .shot')) return true;
+  if (el.closest('.top, .tour, .modal-bg, [role="dialog"], input, select, textarea, .locimg.picker, .shot')) return true;
   for (let x: Element | null = el; x && x !== document.body; x = x.parentElement) {
     if (x.scrollWidth > x.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(x).overflowX)) return true;
   }
   return false;
 }
 
-/** On a phone, a sideways swipe on a tab's page moves to the tab beside it (issue 102). */
+// Pages inside a tab count as that tab (issue 106). Not the part's form: a swipe there would
+// lose what was typed. Not scanning either, which is in no tab.
+function tabOf(path: string): string {
+  if (/^\/item\/\d+$/.test(path)) return '/';
+  if (path.startsWith('/location/') || path === '/labels') return '/locations';
+  if (path.startsWith('/packing/')) return '/packing';
+  return path;
+}
+
+/** On a phone, a sideways swipe moves to the tab beside the one that is open (issue 102). */
 export function useSwipeTabs(page: RefObject<HTMLElement>, tabs: string[]) {
   const nav = useNavigate();
   const { pathname } = useLocation();
-  const at = tabs.indexOf(pathname);   // -1: a page inside a tab, like one part
+  const at = tabs.indexOf(tabOf(pathname));   // -1: a page that isn't in a tab
   const before = tabs[at - 1], after = at < 0 ? undefined : tabs[at + 1];
   useEffect(() => {
     if (at < 0) return;
