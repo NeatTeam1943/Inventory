@@ -89,8 +89,8 @@ export function chapters(d: GuideData): Chapter[] {
       id: 'keep', name: 'שומרים על מלאי נכון', about: 'חלק חדש, חלק שבור וספירה',
       steps: can('inventory.adjust') && ex.item ? [
         ex.mayAdd && { page: `/item/${ex.item.id}`, at: mark('add'), title: 'הגיעו עוד יחידות', text: 'בדף של החלק לוחצים ״הוספה״, וכותבים כמה ואיפה שמתם אותן.' },
-        { page: `/item/${ex.item.id}`, at: mark('state'), title: 'משהו נשבר', text: 'לוחצים ״מצב״ וכותבים כמה יחידות ומה קרה. כך אף אחד לא יסמוך על חלק תקול.' },
-        { page: `/item/${ex.item.id}`, at: mark('count'), title: 'המספר לא נכון', text: 'סופרים מה באמת יש, לוחצים ״ספירה״ וכותבים את המספר.' },
+        { page: `/item/${ex.item.id}`, at: mark('update'), title: 'משהו נשבר', text: 'לוחצים ״עדכון״ ואז ״משהו נשבר או תוקן״, וכותבים כמה יחידות ומה קרה. כך אף אחד לא יסמוך על חלק תקול.' },
+        { page: `/item/${ex.item.id}`, at: mark('update'), title: 'המספר לא נכון', text: 'סופרים מה באמת יש. באותו כפתור בוחרים ״המספר לא נכון״ וכותבים כמה ספרתם.' },
         { page: `/item/${ex.item.id}`, at: 'table.log thead', title: 'מי לקח את זה?', text: 'ביומן רואים כל שינוי: מי, מתי, כמה, מאיפה ולאן.' },
       ] : [],
     },

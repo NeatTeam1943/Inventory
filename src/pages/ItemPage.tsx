@@ -9,7 +9,9 @@ import { ItemPhoto } from '../components/ItemPhoto';
 import { LocationImage } from '../components/LocationImage';
 import { useLocationImage } from '../lib/images';
 import { StockDialogView, type StockDialog } from '../components/StockDialogs';
-import { Badge, Empty, ErrorBox, useAction } from '../components/ui';
+import { Badge, Empty, ErrorBox, Modal, useAction } from '../components/ui';
+
+interface Update { name: string; about: string; dialog: StockDialog }
 
 export function ItemPage() {
   const id = Number(useParams().id);
@@ -19,6 +21,7 @@ export function ItemPage() {
   const homes = useLoad(() => api.homes({ item: id }), [id], `item-homes:${id}`);
   const log = useLoad(() => api.movements({ item: id }), [id], `item-log:${id}`);
   const [dialog, setDialog] = useState<StockDialog | null>(null);
+  const [updating, setUpdating] = useState<Stock | null>(null);
   const [shownLoc, setShownLoc] = useState<number | null>(null);
   const act = useAction();
   const imgLocIdEarly = shownLoc ?? (homes.data?.find((h) => stock.data?.some((s) => s.location_id === h.location_id)) ?? homes.data?.[0])?.location_id ?? null;
@@ -40,6 +43,17 @@ export function ItemPage() {
     setShownLoc(s.location_id);
     document.getElementById('item-image')?.scrollIntoView({ behavior: 'smooth' });
   };
+
+  // What else can be done with the units of one row, in the words of what happened (issue 114).
+  const allUpdates = (s: Stock): (Update | false)[] => [
+    can('inventory.adjust') && { name: 'משהו נשבר או תוקן', about: 'משנים את המצב של היחידות, למשל לתקול', dialog: { kind: 'state', stock: s } },
+    can('inventory.adjust') && { name: 'המספר לא נכון', about: 'סופרים וכותבים כמה באמת יש כאן', dialog: { kind: 'count', stock: s } },
+    mayAdjust && { name: 'הגיעו עוד יחידות', about: 'מוסיפים לכמות שיש כאן', dialog: { kind: 'add', itemId: id, homes: homes.data ?? [], unitWeight: it.unit_weight_g, locationId: s.location_id, homeId: s.home_location_id, stateId: s.state_id } },
+    mayAdjust && { name: 'נגמר, אבד או נזרק', about: 'מורידים יחידות מהמלאי', dialog: { kind: 'remove', stock: s } },
+    can('inventory.adjust') && { name: s.notes ? 'עריכת ההערה' : 'הוספת הערה', about: 'משהו שכדאי לדעת על היחידות האלה', dialog: { kind: 'notes', stock: s } },
+    can('inventory.move') && (homes.data?.length ?? 0) > 0 && { name: 'שינוי המקום הקבוע', about: 'לאן היחידות האלה חוזרות. לא מזיז אותן עכשיו', dialog: { kind: 'home', stock: s, homes: homes.data ?? [] } },
+  ];
+  const updatesOf = (s: Stock) => allUpdates(s).filter((u): u is Update => !!u);
 
   return (
     <div className="page">
@@ -91,7 +105,7 @@ export function ItemPage() {
                   <div className="muted">
                     שייך ל{placeName(s.home_location_id)} · לא בבית מאז {fmtDate(s.away_since)}
                     {s.expected_return_at && <> · חוזר עד {fmtDate(s.expected_return_at)}</>}
-                    {s.away_reason && <> · {s.away_reason}</>}
+                    {s.away_reason && <> · סיבה: <bdi>{s.away_reason}</bdi></>}
                     {s.is_overdue && <strong className="bad"> · באיחור</strong>}
                   </div>
                 )}
@@ -100,14 +114,9 @@ export function ItemPage() {
               </div>
             </div>
             <div className="row-actions">
-              {can('inventory.move') && <button onClick={() => setDialog({ kind: 'move', stock: s })}>הזזה</button>}
               {can('inventory.move') && s.is_away && <button onClick={() => (Number(s.quantity) > 1 ? setDialog({ kind: 'return', stock: s }) : act.run(() => api.returnHome(s.id), reloadAll))} disabled={act.busy}>החזרה ל{placeName(s.home_location_id)}</button>}
-              {can('inventory.adjust') && <button data-tour="state" onClick={() => setDialog({ kind: 'state', stock: s })}>מצב</button>}
-              {can('inventory.adjust') && <button data-tour="count" onClick={() => setDialog({ kind: 'count', stock: s })}>ספירה</button>}
-              {mayAdjust && <button title="הוספה כאן" onClick={() => setDialog({ kind: 'add', itemId: id, homes: homes.data ?? [], unitWeight: it.unit_weight_g, locationId: s.location_id, homeId: s.home_location_id, stateId: s.state_id })}>+</button>}
-              {mayAdjust && <button title="הורדה" onClick={() => setDialog({ kind: 'remove', stock: s })}>−</button>}
-              {can('inventory.adjust') && <button onClick={() => setDialog({ kind: 'notes', stock: s })}>הערה</button>}
-              {can('inventory.move') && (homes.data?.length ?? 0) > 0 && <button onClick={() => setDialog({ kind: 'home', stock: s, homes: homes.data ?? [] })}>בית</button>}
+              {can('inventory.move') && <button onClick={() => setDialog({ kind: 'move', stock: s })}>{s.is_away ? 'הזזה למקום אחר' : 'הזזה'}</button>}
+              {updatesOf(s).length > 0 && <button data-tour="update" aria-haspopup="dialog" onClick={() => setUpdating(s)}>עדכון…</button>}
             </div>
           </div>
         ))}
@@ -154,6 +163,20 @@ export function ItemPage() {
       </table>
       </div>
 
+      {updating && (
+        <Modal title="מה לעדכן?" onClose={() => setUpdating(null)}>
+          <p className="muted">{it.name} · {placeName(updating.location_id, updating.location_name)} · {updating.state_name} ({fmtQty(updating.quantity)})</p>
+          <ul className="guide-list">
+            {updatesOf(updating).map((u) => (
+              <li key={u.dialog.kind}>
+                <button type="button" className="guide-row" onClick={() => { setUpdating(null); setDialog(u.dialog); }}>
+                  <span className="guide-text"><strong>{u.name}</strong><span className="muted">{u.about}</span></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Modal>
+      )}
       {dialog && <StockDialogView dialog={dialog} onDone={reloadAll}
         // a count refused because the stock changed: show the new quantities
         onClose={() => { setDialog(null); if (dialog.kind === 'countAll') reloadAll(); }} />}

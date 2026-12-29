@@ -399,7 +399,7 @@ export function LocationPage() {
                       <td><Link to={`/item/${s.item_id}`}>{s.item_name}</Link></td>
                       <td className="qty">{fmtQty(s.quantity)}</td>
                       <td data-label="איפה"><Link to={`/location/${s.location_id}`}>{placeName(s.location_id, s.location_name)}</Link></td>
-                      <td data-label="חוזר עד">{fmtDate(s.expected_return_at)}</td>
+                      <td data-label={s.expected_return_at ? 'חוזר עד' : ''}>{fmtDate(s.expected_return_at)}</td>
                       <td className="row-actions">{can('inventory.move') && <button onClick={() => a.run(() => api.returnHome(s.id), reload)}>החזרה</button>}</td>
                     </tr>
                   ))}
@@ -458,7 +458,7 @@ export function AwayPage() {
   return (
     <div className="page">
       <h1>מחוץ למקום</h1>
-      <p className="muted">כל מה שלא נמצא בבית שלו: על רובוט, בארגז שיצא איתנו או בכל מקום זמני. באיחור למעלה.</p>
+      <p className="muted">כל מה שלא נמצא בבית שלו: על רובוט, בארגז שיצא איתנו או בכל מקום זמני. מה שמאחר מופיע למעלה.</p>
       <ErrorBox error={away.error ?? a.error} />
       {away.data && rows.length === 0 && <Empty>הכל במקום.</Empty>}
       <div className="table-scroll">
@@ -467,12 +467,12 @@ export function AwayPage() {
         <tbody>
           {rows.map((s) => (
             <tr key={s.id} className={s.is_overdue ? 'overdue' : ''}>
-              <td><Link to={`/item/${s.item_id}`}>{s.item_name}</Link>{s.away_reason && <div className="muted">{s.away_reason}</div>}</td>
+              <td><Link to={`/item/${s.item_id}`}>{s.item_name}</Link>{s.away_reason && <div className="muted">סיבה: <bdi>{s.away_reason}</bdi></div>}</td>
               <td className="qty">{fmtQty(s.quantity)}</td>
               <td data-label="איפה"><Link to={`/location/${s.location_id}`}>{placeName(s.location_id, s.location_name)}</Link></td>
               <td data-label="שייך ל">{placeName(s.home_location_id, s.home_name ?? '')}</td>
               <td className="hide-sm">{fmtDate(s.away_since)}</td>
-              <td data-label="חוזר עד">{fmtDate(s.expected_return_at)}</td>
+              <td data-label={s.expected_return_at ? 'חוזר עד' : ''}>{fmtDate(s.expected_return_at)}</td>
               <td className="row-actions">{can('inventory.move') && <button data-tour="return" disabled={a.busy} onClick={() => giveBack(s)}>החזרה</button>}</td>
             </tr>
           ))}
