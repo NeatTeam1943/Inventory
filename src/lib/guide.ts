@@ -15,7 +15,7 @@ export interface GuideData {
 }
 export interface Step {
   page: string;
-  /** what to light up, the first one that is there; when none is, the step is shown without it */
+  /** what to light up, the first one that is there; when none is (a cabinet was changed, say), the step is shown without it */
   at: string | string[];
   title: string;
   text: string;
@@ -25,6 +25,8 @@ export interface Chapter { id: string; name: string; about: string; steps: Step[
 const tab = (page: string) => `.mainnav a[href="#${page}"]`;
 const mark = (name: string) => `[data-tour="${name}"]`;
 
+// Chosen again each time the guide opens, from what there is then: no part or place is fixed here.
+// Without a fitting example its steps are left out.
 function examples({ can, items, itemTypes, locations, lists }: GuideData) {
   const place = (id: number) => locations.find((l) => l.id === id);
   const stored = (r: ItemSummary) => r.stock_location_ids.map(place).find((l) => l?.active && l.kind === 'storage');
@@ -49,6 +51,20 @@ export function chapters(d: GuideData): Chapter[] {
   const ex = examples(d);
   const pack = can('inventory.pack');
   const all: (Omit<Chapter, 'steps'> & { steps: (Step | false | null | undefined)[] })[] = [
+    // the whole site in a minute, before the chapters that go into detail (issue 109)
+    {
+      id: 'welcome', name: 'מכירים את TeaMlay', about: 'סיור קצר: מה יש פה ואיפה',
+      steps: [
+        { page: '/', at: [], title: 'ברוכים הבאים!', text: 'TeaMlay הוא המלאי של הסדנה: מה יש, כמה יש ואיפה זה. לכל חלק יש מקום קבוע, והאתר זוכר איפה הוא נמצא עכשיו.' },
+        { page: '/', at: tab('/'), title: 'חלקים', text: 'רשימת כל החלקים והכלים. מכאן מחפשים, ורואים כמה זמין ואיפה.' },
+        { page: '/locations', at: tab('/locations'), title: 'מקומות', text: 'הארונות והמגירות, וגם הרובוטים, הפרויקטים והארגזים. נכנסים למקום ורואים מה יש בו.' },
+        { page: '/away', at: tab('/away'), title: 'מחוץ למקום', text: 'מה שלקחו ועוד לא חזר למקום הקבוע שלו.' + (can('inventory.move') ? ' מכאן גם מחזירים.' : '') },
+        { page: '/packing', at: tab('/packing'), title: 'צ׳קליסטים', text: 'רשימות אריזה לתחרויות וליציאות, כדי ששום דבר לא יישכח.' },
+        (can('users.approve') || can('users.edit_membership')) && { page: '/people', at: tab('/people'), title: 'אנשים', text: 'מי בקבוצה, באיזה צוות ובאיזה תפקיד. כאן גם מאשרים מצטרפים חדשים.' },
+        (can('inventory.manage') || can('users.grant_permissions')) && { page: '/admin', at: tab('/admin'), title: 'ניהול', text: 'ההגדרות של כל האתר, למשל הרשאות וסוגי חלקים.' },
+        { page: '/', at: '.top .who', title: 'הכפתורים למעלה', text: 'סריקת תווית, משוב, ההדרכה הזאת, מצב כהה וההגדרות שלכם. זהו, אפשר להתחיל, או להמשיך לשלב הבא.' },
+      ],
+    },
     {
       id: 'find', name: 'מוצאים חלק', about: 'חיפוש, כמה יש ואיפה זה',
       steps: [
