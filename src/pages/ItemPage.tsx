@@ -54,7 +54,7 @@ export function ItemPage() {
           </div>
         </div>
         <div className="actions">
-          {mayAdjust && <button className="primary" onClick={() => setDialog({ kind: 'add', itemId: id, homes: homes.data ?? [], unitWeight: it.unit_weight_g })}>+ הוספה</button>}
+          {mayAdjust && <button className="primary" data-tour="add" onClick={() => setDialog({ kind: 'add', itemId: id, homes: homes.data ?? [], unitWeight: it.unit_weight_g })}>+ הוספה</button>}
           {can('inventory.adjust') && stock.data && (it.next_count_due || stock.data.length > 1) && (
             <button onClick={() => setDialog({ kind: 'countAll', itemId: id, itemName: it.name, unitWeight: it.unit_weight_g, rows: stock.data! })}>ספירת החלק</button>
           )}
@@ -102,8 +102,8 @@ export function ItemPage() {
             <div className="row-actions">
               {can('inventory.move') && <button onClick={() => setDialog({ kind: 'move', stock: s })}>הזזה</button>}
               {can('inventory.move') && s.is_away && <button onClick={() => (Number(s.quantity) > 1 ? setDialog({ kind: 'return', stock: s }) : act.run(() => api.returnHome(s.id), reloadAll))} disabled={act.busy}>החזרה ל{placeName(s.home_location_id)}</button>}
-              {can('inventory.adjust') && <button onClick={() => setDialog({ kind: 'state', stock: s })}>מצב</button>}
-              {can('inventory.adjust') && <button onClick={() => setDialog({ kind: 'count', stock: s })}>ספירה</button>}
+              {can('inventory.adjust') && <button data-tour="state" onClick={() => setDialog({ kind: 'state', stock: s })}>מצב</button>}
+              {can('inventory.adjust') && <button data-tour="count" onClick={() => setDialog({ kind: 'count', stock: s })}>ספירה</button>}
               {mayAdjust && <button title="הוספה כאן" onClick={() => setDialog({ kind: 'add', itemId: id, homes: homes.data ?? [], unitWeight: it.unit_weight_g, locationId: s.location_id, homeId: s.home_location_id, stateId: s.state_id })}>+</button>}
               {mayAdjust && <button title="הורדה" onClick={() => setDialog({ kind: 'remove', stock: s })}>−</button>}
               {can('inventory.adjust') && <button onClick={() => setDialog({ kind: 'notes', stock: s })}>הערה</button>}

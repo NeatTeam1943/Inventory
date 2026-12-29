@@ -112,7 +112,7 @@ export function PartsPage() {
         <div className="list-head">
         <div className="toolbar">
           <input className="search" placeholder="חיפוש חלק או מק״ט…" value={q} onChange={(e) => setQ(e.target.value)} />
-          {(can('inventory.edit_team') || can('inventory.edit_all')) && <Link className="button primary" to="/item/new">+ חלק חדש</Link>}
+          {(can('inventory.edit_team') || can('inventory.edit_all')) && <Link className="button primary" data-tour="new-item" to="/item/new">+ חלק חדש</Link>}
         </div>
         <div className="filters">
           <select value={type} onChange={(e) => setType(e.target.value)} aria-label="סוג חלק">

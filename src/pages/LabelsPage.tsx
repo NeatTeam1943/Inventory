@@ -65,7 +65,7 @@ export function LabelsPage() {
             <button className={what === 'locations' ? 'chip on' : 'chip'} onClick={() => setParams({ what: 'locations' })}>מקומות</button>
             <button className={what === 'items' ? 'chip on' : 'chip'} onClick={() => setParams({ what: 'items' })}>חלקים וכלים</button>
           </div>
-          <button className="primary" disabled={!labels.length} onClick={() => window.print()}>הדפסה ({labels.length})</button>
+          <button className="primary" data-tour="print" disabled={!labels.length} onClick={() => window.print()}>הדפסה ({labels.length})</button>
         </div>
       </div>
       <ErrorBox error={items.error} />
