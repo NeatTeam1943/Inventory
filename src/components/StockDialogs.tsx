@@ -33,6 +33,8 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
   const [to, setTo] = useState<number | ''>(dialog.kind === 'add' ? (dialog.locationId ?? dialog.homes[0]?.location_id ?? '') : '');
   const [note, setNote] = useState(dialog.kind === 'notes' ? dialog.stock.notes ?? '' : '');
   const [expected, setExpected] = useState('');
+  const today = new Date().toLocaleDateString('sv');   // yyyy-mm-dd, here and not in UTC
+  const pastReturn = expected !== '' && expected < today;   // would be late the moment it is saved (issue 113)
   const [reason, setReason] = useState('');
   const [state, setState] = useState<number | ''>(
     dialog.kind === 'add' ? (dialog.stateId ?? states.find((s) => s.is_default)?.id ?? '') : '');
@@ -73,20 +75,20 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
       const toLoc = active.find((l) => l.id === to && canHold(locations, l.id, [s.location_id]));
       const leavingHome = toLoc && s.home_location_id !== toLoc.id;
       return (
-        <Modal title="הזזה" onClose={onClose}>
+        <Modal title="הזזה למקום אחר" onClose={onClose}>
           <p className="muted">{head}</p>
           {qtyField()}
           <PlacePicker label="לאן" value={to} onChange={setTo} exclude={[s.location_id]} homes={s.home_location_id ? [s.home_location_id] : []} />
           {leavingHome && s.home_location_id && (
             <>
-              <Field label="חוזר עד (לא חובה)"><input type="date" value={expected} onChange={(e) => setExpected(e.target.value)} /></Field>
+              <Field label="חוזר עד (לא חובה)" hint={pastReturn ? 'התאריך כבר עבר' : undefined}><input type="date" min={today} value={expected} onChange={(e) => setExpected(e.target.value)} /></Field>
               <Field label="למה (לא חובה)"><input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="רובוט 2026, תחרות…" /></Field>
             </>
           )}
           <Field label="הערה ליומן (לא חובה)"><input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
           <ErrorBox error={error} />
           <div className="actions">
-            <button className="primary" disabled={busy || !qtyOk || n > max || !toLoc}
+            <button className="primary" disabled={busy || !qtyOk || n > max || !toLoc || pastReturn}
               onClick={() => run(() => api.moveStock(s.id, n, Number(to), note || null, expected || null, reason || null), done)}>הזזה</button>
           </div>
         </Modal>
@@ -286,13 +288,13 @@ export function StockDialogView({ dialog, onClose, onDone }: { dialog: StockDial
           <PlacePicker label="לאן" value={to} onChange={setTo} kinds={['competition', 'temporary', 'storage']} exclude={[dialog.locationId]} />
           {toLoc && (
             <>
-              <Field label="חוזר עד (לא חובה)"><input type="date" value={expected} onChange={(e) => setExpected(e.target.value)} /></Field>
+              <Field label="חוזר עד (לא חובה)" hint={pastReturn ? 'התאריך כבר עבר' : undefined}><input type="date" min={today} value={expected} onChange={(e) => setExpected(e.target.value)} /></Field>
               <Field label="למה (לא חובה)"><input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="תחרות…" /></Field>
             </>
           )}
           <ErrorBox error={error} />
           <div className="actions">
-            <button className="primary" disabled={busy || !toLoc}
+            <button className="primary" disabled={busy || !toLoc || pastReturn}
               onClick={() => run(() => api.moveLocation(dialog.locationId, Number(to), expected || null, reason || null), done)}>להעביר הכל</button>
           </div>
         </Modal>
