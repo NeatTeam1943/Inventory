@@ -174,10 +174,10 @@ export const api = {
     if (list) q = q.eq('list_id', list);
     return rows<Loan>(q.order('lent_at', { ascending: false }));
   },
-  lend: (list: number | null, item: number, qty: number, borrower: string, note: string | null) =>
-    r<number>('lend', { p_list: list, p_item: item, p_quantity: qty, p_borrower: borrower, p_note: note }),
-  lendLine: (line: number, qty: number, borrower: string, note: string | null) =>
-    r<number>('lend_line', { p_line: line, p_quantity: qty, p_borrower: borrower, p_note: note }),
+  lend: (list: number | null, item: number, qty: number, borrower: string, note: string | null, force = false) =>
+    r<number>('lend', { p_list: list, p_item: item, p_quantity: qty, p_borrower: borrower, p_note: note, p_force: force }),
+  lendLine: (line: number, qty: number, borrower: string, note: string | null, force = false) =>
+    r<number>('lend_line', { p_line: line, p_quantity: qty, p_borrower: borrower, p_note: note, p_force: force }),
   returnLoan: (id: number) => r('return_loan', { p_id: id }),
   borrowed: (list: number) => rows<Borrowed>(inv().from('borrowed').select('*').eq('list_id', list).order('borrowed_at', { ascending: false })),
   borrow: (list: number, name: string, qty: number, lender: string, note: string | null) =>
