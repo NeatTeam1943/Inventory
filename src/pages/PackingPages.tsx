@@ -1,10 +1,10 @@
 import { Fragment, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api } from '../lib/api';
+import { api, ApiError } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
 import { fmtDate, fmtDateTime, fmtQty, packingStatusLabel, placeName } from '../lib/labels';
 import { pathTo, withInner } from '../lib/places';
-import type { Borrowed, Loan, PackingItem, PackingList, PackingStatus } from '../lib/types';
+import type { Borrowed, Loan, PackingContainer, PackingItem, PackingList, PackingStatus } from '../lib/types';
 import { ItemPicker } from '../components/ItemPicker';
 import { PlaceSelect } from '../components/PlaceSelect';
 import { Badge, Empty, ErrorBox, Field, Modal, useAction } from '../components/ui';
@@ -105,6 +105,13 @@ const next: Partial<Record<PackingStatus, { to: PackingStatus; label: string; ba
   unpacking: { to: 'unpacked', label: 'הכל פרוק בסדנה' },
 };
 
+/** What a line still waits for: not lent, and not left behind. */
+const toPack = (i: PackingItem) => i.quantity - i.lent - i.missing;
+const isOpen = (i: PackingItem) => !i.checked && toPack(i) > 0;
+
+/** Something is not ticked: the person sees what, and may go on anyway. */
+type Warning = { title: string; items: PackingItem[]; boxes?: PackingContainer[]; notes: string[]; ok: string; go: () => Promise<unknown> };
+
 /** Teams are usually written as just their number. */
 const teamName = (t: string) => (/^\d+$/.test(t.trim()) ? `קבוצה ${t.trim()}` : t);
 const toTeam = (t: string) => (teamName(t).startsWith('קבוצ') ? `ל${teamName(t)}` : `ל-${t}`);
@@ -121,6 +128,7 @@ export function PackingPage() {
   const [source, setSource] = useState<number | ''>('');
   const [adding, setAdding] = useState<'container' | 'item' | 'loan' | 'borrow' | PackingItem | null>(null);
   const [lending, setLending] = useState<PackingItem | null>(null);
+  const [warning, setWarning] = useState<Warning | null>(null);
   const a = useAction();
   const reload = () => { list.reload(); items.reload(); containers.reload(); loans.reload(); borrowed.reload(); };
 
@@ -156,6 +164,51 @@ export function PackingPage() {
     toGiveBack.length > 0 && `דברים להחזיר לקבוצות אחרות: ${toGiveBack.length}`,
   ].filter(Boolean).join(' · ');
   const leaving = isEvent && (pl.status === 'packing_home' || pl.status === 'packed_home') && pending;
+  // What happens to the parts that are not ticked, in the round we are in.
+  const fate = pl.status === 'packing_out' ? 'הפריטים יסומנו "לא לוקחים", ובמערכת יישארו במקום שלהם.'
+    : pl.status === 'packing_home' ? 'במערכת הפריטים יישארו רשומים בארגז.'
+    : isReturn ? 'במערכת הפריטים יישארו רשומים איפה שהם עכשיו.'
+    : 'במערכת הפריטים יירשמו כאילו חזרו למקום הקבוע שלהם.';
+  const usedUp = 'אם משהו נגמר או אבד, מעדכנים את הכמות בדף החלק.';
+  const checkItem = (i: PackingItem, v: boolean) => a.run(async () => {
+    try { await api.setPackingCheck(i.id, v); }
+    catch (e) {
+      const short = e instanceof ApiError && /^short:([\d.]+)$/.exec(e.detail ?? '');
+      if (!short) throw e;
+      const missing = Number(short[1]);
+      const have = i.quantity - i.lent - missing;
+      setWarning({
+        title: 'אין מספיק במקום המקור', items: [],
+        notes: [have > 0 ? `${i.item_name}: יש רק ${fmtQty(have)} מתוך ${fmtQty(have + missing)}.` : `${i.item_name}: לא נשאר מה לקחת.`],
+        ok: have > 0 ? 'לארוז את מה שיש' : 'להמשיך בלי הפריט', go: () => api.setPackingCheck(i.id, true, true),
+      });
+    }
+  }, reload);
+  const checkBox = (c: PackingContainer, v: boolean) => {
+    const open = (items.data ?? []).filter((i) => i.container_location_id === c.location_id && isOpen(i));
+    if (!v || open.length === 0) { void a.run(() => api.setContainerCheck(id, c.location_id, v), reload); return; }
+    setWarning({
+      title: `לסמן את "${c.name}" בכל זאת?`, items: open,
+      // in the later rounds only the box is ticked; its parts can still be ticked after it
+      notes: pl.status === 'packing_out' ? [fate, usedUp] : ['הארגז יסומן, והפריטים האלה יישארו לא מסומנים.'],
+      ok: 'לסמן בכל זאת', go: () => api.setContainerCheck(id, c.location_id, true, true),
+    });
+  };
+  const finish = () => {
+    if (!step) return;
+    const closes = pl.status === 'packing_out' || pl.status === 'packing_home' || unpacking;
+    const open = closes ? (items.data ?? []).filter(isOpen) : [];
+    const boxes = closes && !isReturn ? (containers.data ?? []).filter((c) => !c.checked) : [];
+    if (open.length === 0 && boxes.length === 0) {
+      if (window.confirm((leaving ? leaving + '\n' : '') + (isReturn ? 'לסיים את ההחזרה' : step.label) + '?')) void a.run(() => api.setPackingStatus(id, step.to), reload);
+      return;
+    }
+    setWarning({
+      title: 'עוד לא הכל מסומן', items: open, boxes,
+      notes: [...(open.length > 0 ? [fate, usedUp] : []), ...(leaving ? [leaving] : [])],
+      ok: 'להמשיך בכל זאת', go: () => api.setPackingStatus(id, step.to, true),
+    });
+  };
   const used = new Set((items.data ?? []).map((i) => i.source_location_id).filter((s) => s != null));
   const around = new Set([...used].flatMap((s) => pathTo(locations, s).map((l) => l.id)));
   const sources = locations.filter((l) => around.has(l.id));
@@ -176,7 +229,7 @@ export function PackingPage() {
         <div className="actions">
           {manage && !pl.is_template && step && (
             <>
-              <button className="primary" data-tour="next-step" disabled={a.busy} onClick={() => window.confirm((leaving ? leaving + '\n' : '') + (isReturn ? 'לסיים את ההחזרה' : step.label) + '?') && a.run(() => api.setPackingStatus(id, step.to), reload)}>{isReturn ? 'סיום ההחזרה' : step.label}</button>
+              <button className="primary" data-tour="next-step" disabled={a.busy || !items.data || !containers.data} onClick={finish}>{isReturn ? 'סיום ההחזרה' : step.label}</button>
               {pl.status === 'packed_home' && (
                 <button disabled={a.busy} onClick={() => window.confirm('להחזיר הכל למקום בבת אחת, בלי צ׳קליסט?') && a.run(() => api.setPackingStatus(id, 'unpacked'), reload)}>להחזיר הכל בבת אחת</button>
               )}
@@ -210,14 +263,14 @@ export function PackingPage() {
             <label className="check">
               {!pl.is_template && !isReturn && (
                 <input type="checkbox" checked={c.checked} disabled={locked || a.busy || !can('inventory.move')}
-                  onChange={(e) => a.run(() => api.setContainerCheck(id, c.location_id, e.target.checked), reload)} />
+                  onChange={(e) => checkBox(c, e.target.checked)} />
               )}
               {isReturn ? placeName(c.location_id, c.name) : c.name}
             </label>
           </h2>
           <ItemRows rows={groups.get(c.location_id) ?? []} template={pl.is_template} locked={locked} busy={a.busy} editable={editable} home={unpacking || isReturn}
             loans={openLoans} borrowed={toGiveBack} firstLine={firstLine} onLend={canLend ? (i) => setLending(i) : undefined} onReturnLoan={returnLoan} onGiveBack={giveBack}
-            onCheck={(i, v) => a.run(() => api.setPackingCheck(i.id, v), reload)} onEdit={(i) => setAdding(i)} />
+            packing={pl.status === 'packing_out'} onCheck={checkItem} onEdit={(i) => setAdding(i)} />
         </section>
       ))}
       {(groups.get(null) ?? []).length > 0 && (
@@ -225,7 +278,7 @@ export function PackingPage() {
           <h2>בלי ארגז</h2>
           <ItemRows rows={groups.get(null)!} template={pl.is_template} locked={locked} busy={a.busy} editable={editable} home={unpacking || isReturn}
             loans={openLoans} borrowed={toGiveBack} firstLine={firstLine} onLend={canLend ? (i) => setLending(i) : undefined} onReturnLoan={returnLoan} onGiveBack={giveBack}
-            onCheck={(i, v) => a.run(() => api.setPackingCheck(i.id, v), reload)} onEdit={(i) => setAdding(i)} />
+            packing={pl.status === 'packing_out'} onCheck={checkItem} onEdit={(i) => setAdding(i)} />
         </section>
       )}
       {items.data && items.data.length === 0 && <Empty>הרשימה ריקה. מוסיפים ארגז ואז פריטים.</Empty>}
@@ -266,6 +319,7 @@ export function PackingPage() {
         </>
       )}
 
+      {warning && <WarningDialog {...warning} onClose={() => setWarning(null)} onDone={reload} />}
       {adding === 'container' && <ContainerDialog listId={id} onClose={() => setAdding(null)} onDone={reload} />}
       {(adding === 'item' || (adding && typeof adding === 'object')) && (
         <PackingItemDialog listId={id} value={typeof adding === 'object' ? adding : null} containers={containers.data ?? []} onClose={() => setAdding(null)} onDone={reload} />
@@ -277,8 +331,29 @@ export function PackingPage() {
   );
 }
 
-function ItemRows({ rows, template, locked, busy, editable, home, loans, borrowed, firstLine, onCheck, onEdit, onLend, onReturnLoan, onGiveBack }: {
-  rows: PackingItem[]; template: boolean; locked: boolean; busy: boolean; editable: boolean; home: boolean;
+function WarningDialog({ title, items, boxes = [], notes, ok, go, onClose, onDone }: Warning & { onClose: () => void; onDone: () => void }) {
+  const a = useAction();
+  return (
+    <Modal title={title} onClose={onClose}>
+      {items.length > 0 && (
+        <>
+          <p>לא מסומנים ({items.length}):</p>
+          <ul className="not-ticked">{items.map((i) => <li key={i.id}><bdi>{i.item_name}</bdi> <strong>× {fmtQty(toPack(i))}</strong></li>)}</ul>
+        </>
+      )}
+      {boxes.length > 0 && <p>ארגזים שלא סומנו: {boxes.map((c) => c.name).join(', ')}</p>}
+      {notes.map((n) => <p key={n}>{n}</p>)}
+      <ErrorBox error={a.error} />
+      <div className="actions">
+        <button className="primary" disabled={a.busy} onClick={() => a.run(go, () => { onDone(); onClose(); })}>{ok}</button>
+        <button disabled={a.busy} onClick={onClose}>ביטול</button>
+      </div>
+    </Modal>
+  );
+}
+
+function ItemRows({ rows, template, packing, locked, busy, editable, home, loans, borrowed, firstLine, onCheck, onEdit, onLend, onReturnLoan, onGiveBack }: {
+  rows: PackingItem[]; template: boolean; packing: boolean; locked: boolean; busy: boolean; editable: boolean; home: boolean;
   loans: Loan[]; borrowed: Borrowed[]; firstLine: Map<number, number>;
   onCheck: (i: PackingItem, v: boolean) => void; onEdit: (i: PackingItem) => void; onLend?: (i: PackingItem) => void;
   onReturnLoan?: (l: Loan) => void; onGiveBack?: (b: Borrowed) => void;
@@ -288,7 +363,7 @@ function ItemRows({ rows, template, locked, busy, editable, home, loans, borrowe
     <ul className="checklist">
       {rows.map((i) => {
         // A line splits: what we have here, then a row per team that holds some of it.
-        const left = i.quantity - i.lent;
+        const left = toPack(i);
         const lentTo = loans.filter((l) => l.packing_item_id === i.id && l.item_id === i.item_id);
         const taken = firstLine.get(i.item_id) === i.id ? borrowed.filter((b) => b.item_id === i.item_id) : [];
         return (
@@ -300,9 +375,21 @@ function ItemRows({ rows, template, locked, busy, editable, home, loans, borrowe
                   {i.cell && <span className="cell">{i.cell}</span>}
                   <span>{i.item_name}</span> <strong>× {fmtQty(left)}</strong>
                   {i.source_location_id && <span className="muted">{home ? 'ל' : 'מ'}-{placeName(i.source_location_id)}</span>}
+                  {i.missing > 0 && <span className="team-tag give-back">{fmtQty(i.missing)} לא נלקחו</span>}
                 </label>
                 {onLend && <button className="link" onClick={() => onLend(i)}>השאלה</button>}
                 {editable && !i.checked && <button className="link" onClick={() => onEdit(i)}>עריכה</button>}
+              </li>
+            )}
+            {left <= 0 && i.missing > 0 && (
+              <li className="skipped">
+                <label className="check">
+                  {packing && <input type="checkbox" checked={false} disabled={busy || !can('inventory.move')} onChange={() => onCheck(i, true)} />}
+                  {i.cell && <span className="cell">{i.cell}</span>}
+                  <span>{i.item_name}</span> <strong>× {fmtQty(i.missing)}</strong>
+                  <span className="team-tag give-back">{packing ? 'לא לוקחים' : 'לא נלקח'}</span>
+                </label>
+                {editable && packing && <button className="link" onClick={() => onEdit(i)}>עריכה</button>}
               </li>
             )}
             {lentTo.map((l) => (

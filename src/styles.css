@@ -231,6 +231,9 @@ table.plain input, table.plain select { width: auto; max-width: 11rem; }
 .checklist li.with-team { padding-inline-start: 1.6rem; }
 .team-tag { font-size: .85rem; padding: .1rem .5rem; border-radius: 6px; background: var(--accent-soft); white-space: nowrap; }
 .team-tag.give-back { background: var(--warn-soft); color: var(--warn); }
+.checklist li.done .team-tag { text-decoration: none; color: var(--warn); }
+.checklist li.skipped .check > :not(.team-tag) { color: var(--muted); }
+.not-ticked { max-height: 40vh; overflow-y: auto; margin: 0 0 .75rem; padding-inline-start: 1.2rem; }
 .leaving { background: var(--warn-soft); color: var(--warn); padding: .5rem .75rem; border-radius: var(--radius); }
 .cell { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 0 .4rem; font-size: .8rem; }
 
