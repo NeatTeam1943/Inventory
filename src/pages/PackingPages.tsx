@@ -485,21 +485,33 @@ function LoanDialog({ listId, line, onClose, onDone }: { listId: number; line?: 
   const [qty, setQty] = useState('1');
   const [who, setWho] = useState('');
   const [note, setNote] = useState('');
+  const [short, setShort] = useState<string | null>(null);   // the system has too few: a warning, not an error
   const a = useAction();
+  const save = (force: boolean) => a.run(async () => {
+    try {
+      await (line ? api.lendLine(line.id, Number(qty), who, note || null, force) : api.lend(listId, Number(item), Number(qty), who, note || null, force));
+    } catch (e) {
+      if (!(e instanceof ApiError) || e.detail !== 'lend_short') throw e;
+      setShort(e.message);
+      return;
+    }
+    await reloadLookups();
+    onDone(); onClose();
+  });
   return (
     <Modal title="השאלה לקבוצה אחרת" onClose={onClose}>
       <p className="muted">היחידות יוצאות מהארגז (או מהארון) ומופיעות כמושאלות עד שלוחצים "הוחזר".</p>
-      {line ? <p><strong>{line.item_name}</strong> <span className="muted">יש בשורה {fmtQty(line.quantity - line.lent)}</span></p>
-        : <ItemPicker label="חלק" items={items.data} error={items.error} value={item} onChange={setItem} />}
+      {line ? <p><strong>{line.item_name}</strong> <span className="muted">יש בשורה {fmtQty(toPack(line))}</span></p>
+        : <ItemPicker label="חלק" items={items.data} error={items.error} value={item} onChange={(v) => { setItem(v); setShort(null); }} />}
       <div className="grid2">
-        <Field label="כמה"><input type="number" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)} /></Field>
+        <Field label="כמה"><input type="number" min="0" step="any" value={qty} onChange={(e) => { setQty(e.target.value); setShort(null); }} /></Field>
         <Field label="לאיזו קבוצה"><input value={who} onChange={(e) => setWho(e.target.value)} placeholder="מספר קבוצה / שם" /></Field>
       </div>
       <Field label="הערה"><input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+      {short && <p className="leaving">{short} אם החלק אצלכם ביד, אפשר להשאיל בכל זאת.</p>}
       <ErrorBox error={a.error} />
       <div className="actions">
-        <button className="primary" disabled={a.busy || !item || !who.trim() || !(Number(qty) > 0)}
-          onClick={() => a.run(async () => { await (line ? api.lendLine(line.id, Number(qty), who, note || null) : api.lend(listId, Number(item), Number(qty), who, note || null)); await reloadLookups(); }, () => { onDone(); onClose(); })}>שמירה</button>
+        <button className="primary" disabled={a.busy || !item || !who.trim() || !(Number(qty) > 0)} onClick={() => save(short !== null)}>{short ? 'להשאיל בכל זאת' : 'שמירה'}</button>
       </div>
     </Modal>
   );
