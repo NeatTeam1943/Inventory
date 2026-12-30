@@ -9,15 +9,15 @@ import type { PackingContainer, PackingItem } from '../../lib/types';
 import { useLoad } from '../../lib/useLoad';
 import { HowMany } from './HowMany';
 
-/** A line of the list: a new one, or `value` to change. */
-export function PackingItemDialog({ listId, value, containers, onClose, onDone }: {
-  listId: number; value: PackingItem | null; containers: PackingContainer[]; onClose: () => void; onDone: () => void;
+/** A line of the list: a new one (`box`: the box it was opened from), or `value` to change. */
+export function PackingItemDialog({ listId, value, box: openedFrom, containers, onClose, onDone }: {
+  listId: number; value: PackingItem | null; box?: number; containers: PackingContainer[]; onClose: () => void; onDone: () => void;
 }) {
   const items = useLoad(() => api.summary(), [], 'summary');
   const [item, setItem] = useState<PickedId>(value?.item_id ?? '');
   const [qty, setQty] = useState(value ? fmtQty(value.quantity) : '1');
   const [source, setSource] = useState<PickedId>(value?.source_location_id ?? '');
-  const [box, setBox] = useState<PickedId>(value?.container_location_id ?? containers[0]?.location_id ?? '');
+  const [box, setBox] = useState<PickedId>(value ? value.container_location_id ?? '' : openedFrom ?? containers[0]?.location_id ?? '');
   const [cell, setCell] = useState(value?.cell ?? '');
   const stock = useLoad(() => (item ? api.stock({ item }) : Promise.resolve([])), [item]);
   const stored = (stock.data ?? []).filter((s) => s.location_kind === 'storage');

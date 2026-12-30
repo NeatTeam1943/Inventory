@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Badge } from '../../components/ui';
+import { Badge, MoreActions } from '../../components/ui';
 import { api } from '../../lib/api';
 import { fmtDateTime } from '../../lib/format';
 import { packingStatusLabel } from '../../lib/labels';
@@ -13,13 +13,13 @@ export function PackingHead({ list, round, packing, editable, onClose, onAddBox,
   list: PackingList; round: Round; packing: Packing; editable: boolean;
   onClose: () => void; onAddBox: () => void; onAddItem: () => void;
 }) {
-  const { can } = useSession();
+  const { can, reloadLookups } = useSession();
   const nav = useNavigate();
   const { action, reload } = packing;
   const { isReturn } = round;
   const step = nextStep[list.status];
   const manages = can(isReturn ? 'inventory.move' : 'inventory.pack');
-  const remove = (question: string) => window.confirm(question) && action.run(() => api.deletePackingList(list.id), () => nav('/packing'));
+  const remove = (question: string) => window.confirm(question) && action.run(async () => { await api.deletePackingList(list.id); await reloadLookups(); }, () => nav('/packing'));
   return (
     <div className="page-head">
       <div>
@@ -47,10 +47,17 @@ export function PackingHead({ list, round, packing, editable, onClose, onAddBox,
         {isReturn && round.isUnpacking && manages && (
           <button disabled={action.busy} onClick={() => remove('לבטל את הצ׳קליסט? מה שכבר סומן נשאר במקומו.')}>ביטול הצ׳קליסט</button>
         )}
-        {!isReturn && can('inventory.pack') && list.item_count === 0 && (
-          <button className="danger" onClick={() => remove(`למחוק את "${list.name}"?`)}>מחיקה</button>
+        {!isReturn && can('inventory.pack') && (
+          <MoreActions>
+            <button className="danger" disabled={action.busy} onClick={() => remove(deleteQuestion(list, round))}>{list.is_template ? 'מחיקת התבנית' : 'מחיקת הצ׳קליסט'}</button>
+          </MoreActions>
         )}
       </div>
     </div>
   );
+}
+
+function deleteQuestion(list: PackingList, round: Round): string {
+  const inBoxes = round.isEvent && !round.isOver && !(round.isPackingOut && list.checked_count === 0);
+  return `למחוק את "${list.name}"? אי אפשר לבטל מחיקה.` + (inBoxes ? '\nמה שנארז יירשם במערכת כאילו חזר למקום שלו.' : '');
 }

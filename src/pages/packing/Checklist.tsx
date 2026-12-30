@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 import { fmtQty } from '../../lib/format';
-import { toPack, toTeam, type Round } from '../../lib/packing';
+import { leftBehind, toPack, toTeam, type Round } from '../../lib/packing';
 import { placeName } from '../../lib/placeNames';
 import { useSession } from '../../lib/session';
 import type { Borrowed, Loan, PackingItem } from '../../lib/types';
@@ -33,7 +33,8 @@ export function Checklist({ lines, ...props }: ChecklistProps & { lines: Packing
         return (
           <Fragment key={i.id}>
             {left > 0 && <OpenLine line={i} left={left} {...props} />}
-            {left <= 0 && i.missing > 0 && <SkippedLine line={i} {...props} />}
+            {left <= 0 && leftBehind(i) > 0 && <SkippedLine line={i} {...props} />}
+            {i.lost > 0 && <TeamLine name={i.item_name} quantity={i.lost} tagClass="team-tag give-back" tag="אבד" />}
             {lent.map((l) => (
               <TeamLine key={`l${l.id}`} name={i.item_name} quantity={l.quantity} tagClass="team-tag" tag={`מושאל ${toTeam(l.borrower)}`}
                 button="הוחזר" busy={busy} onReturn={onReturnLoan && (() => onReturnLoan(l))} />
@@ -70,7 +71,7 @@ function OpenLine({ line, left, round, busy, editable, onCheck, onEdit, onLend }
         )}
         <Name line={line} quantity={left} />
         {line.source_location_id && <span className="muted">{round.sendsHome ? 'ל' : 'מ'}-{placeName(line.source_location_id)}</span>}
-        {line.missing > 0 && <span className="team-tag give-back">{fmtQty(line.missing)} לא נלקחו</span>}
+        {leftBehind(line) > 0 && <span className="team-tag give-back">{fmtQty(leftBehind(line))} לא נלקחו</span>}
       </label>
       {onLend && <LinkButton onClick={() => onLend(line)}>השאלה</LinkButton>}
       {editable && !line.checked && <LinkButton onClick={() => onEdit(line)}>עריכה</LinkButton>}
@@ -86,7 +87,7 @@ function SkippedLine({ line, round, busy, editable, onCheck, onEdit }: Checklist
     <li className="skipped">
       <label className="check">
         {packing && <input type="checkbox" checked={false} disabled={busy || !can('inventory.move')} onChange={() => onCheck(line, true)} />}
-        <Name line={line} quantity={line.missing} />
+        <Name line={line} quantity={leftBehind(line)} />
         <span className="team-tag give-back">{packing ? 'לא לוקחים' : 'לא נלקח'}</span>
       </label>
       {editable && packing && <LinkButton onClick={() => onEdit(line)}>עריכה</LinkButton>}
@@ -94,9 +95,9 @@ function SkippedLine({ line, round, busy, editable, onCheck, onEdit }: Checklist
   );
 }
 
-/** Units that another team holds, or that we took from one. */
+/** Units that are not with us: another team holds them, or they got lost. Also what we took from a team. */
 function TeamLine({ name, quantity, tag, tagClass, button, busy, onReturn }: {
-  name: string; quantity: number; tag: string; tagClass: string; button: string; busy: boolean; onReturn?: () => void;
+  name: string; quantity: number; tag: string; tagClass: string; button?: string; busy?: boolean; onReturn?: () => void;
 }) {
   return (
     <li className="with-team">

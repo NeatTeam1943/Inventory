@@ -16,7 +16,9 @@ export function PackingListsPage() {
   const [creating, setCreating] = useState<null | { from?: PackingList; template: boolean }>(null);
   const lists = data ?? [];
   const templates = lists.filter((l) => l.is_template);
-  const events = lists.filter((l) => !l.is_template && l.kind !== 'return');
+  const events = lists.filter((l) => !l.is_template && l.kind !== 'return' && l.status !== 'unpacked');
+  const finished = lists.filter((l) => !l.is_template && l.kind !== 'return' && l.status === 'unpacked')
+    .sort((a, b) => (b.status_changed_at ?? '').localeCompare(a.status_changed_at ?? ''));
   const returns = lists.filter((l) => l.kind === 'return' && l.status !== 'unpacked');
   return (
     <div className="page">
@@ -30,11 +32,11 @@ export function PackingListsPage() {
         )}
       </div>
       <ErrorBox error={error} />
-      {data && events.length === 0 && <Empty>עוד אין.</Empty>}
+      {data && events.length === 0 && <Empty>{finished.length ? 'אין צ׳קליסט פתוח.' : 'עוד אין.'}</Empty>}
       <div className="cards">
         {events.map((l) => (
           <ListCard key={l.id} list={l}>
-            <div className="muted">{fmtDate(l.event_date)}{l.return_date && <> – {fmtDate(l.return_date)}</>}</div>
+            <Dates list={l} />
             <div><Badge>{packingStatusLabel[l.status]}</Badge> <span className="muted">{l.checked_count}/{l.item_count}</span></div>
           </ListCard>
         ))}
@@ -62,10 +64,28 @@ export function PackingListsPage() {
           </div>
         ))}
       </div>
+      {finished.length > 0 && (
+        <details className="archive">
+          <summary>ארכיון ({finished.length})</summary>
+          <p className="muted">צ׳קליסטים שהסתיימו ונפרקו בסדנה. הם עוברים לכאן לבד.</p>
+          <div className="cards">
+            {finished.map((l) => (
+              <ListCard key={l.id} list={l}>
+                <Dates list={l} />
+                <div className="muted">{l.item_count} פריטים · הסתיים {fmtDate(l.status_changed_at)}</div>
+              </ListCard>
+            ))}
+          </div>
+        </details>
+      )}
       {creating && <NewListDialog {...creating} onClose={() => setCreating(null)} onCreated={(id) => nav(`/packing/${id}`)} />}
     </div>
   );
 }
+
+const Dates = ({ list }: { list: PackingList }) => (
+  <div className="muted">{fmtDate(list.event_date)}{list.return_date && <> – {fmtDate(list.return_date)}</>}</div>
+);
 
 function ListCard({ list, children }: { list: PackingList; children: ReactNode }) {
   return (
