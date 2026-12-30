@@ -12,9 +12,10 @@ const matches = (i: PickItem, q: string) => {
 
 // Pick a part by typing: the matching parts are listed right under the field (issue 30).
 // The list is part of the window's flow (not floating), so a scrolling window never cuts it.
-export function ItemPicker({ label, items, error, value, onChange }: {
+export function ItemPicker({ label, items, error, value, onChange, onCreate }: {
   label: string; items: PickItem[] | undefined; error?: string | null;
   value: PickedId; onChange: (id: PickedId) => void;
+  onCreate?: (name: string) => void;   // offers to make a new part, named by what was typed (issue 130)
 }) {
   const id = useId();
   const [text, setText] = useState<string | null>(null);   // null = not typing, show the picked part
@@ -22,7 +23,8 @@ export function ItemPicker({ label, items, error, value, onChange }: {
   const [at, setAt] = useState(-1);
   const listRef = useRef<HTMLUListElement>(null);
   const picked = items?.find((i) => i.id === value);
-  const list = (items ?? []).filter((i) => i.active && matches(i, (text ?? '').trim()));
+  const typed = (text ?? '').trim();
+  const list = (items ?? []).filter((i) => i.active && matches(i, typed));
 
   useEffect(() => { listRef.current?.children[at]?.scrollIntoView({ block: 'nearest' }); }, [at]);
 
@@ -64,6 +66,11 @@ export function ItemPicker({ label, items, error, value, onChange }: {
         </ul>
       )}
       {open && !error && list.length === 0 && <small>{items ? 'לא נמצא חלק כזה.' : 'טוען…'}</small>}
+      {onCreate && value === '' && (
+        <button type="button" className="pick-new" onClick={() => onCreate(typed)}>
+          {typed ? <span>+ יצירת חלק חדש: <bdi>{typed}</bdi></span> : '+ החלק לא ברשימה? יצירת חלק חדש'}
+        </button>
+      )}
       <ErrorBox error={error} />
     </div>
   );

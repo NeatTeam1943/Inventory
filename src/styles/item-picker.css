@@ -11,3 +11,10 @@
 .pick-list li > span { min-width: 0; overflow-wrap: anywhere; }
 .pick-list li > span small { display: block; text-align: right; }
 .pick-list li > small { flex: none; }
+
+/* a part that is not in the list yet (issue 130) */
+.pick-new { white-space: normal; align-self: flex-start; margin-top: .25rem; min-height: 40px; text-align: start; }
+.pick-new span { overflow-wrap: anywhere; }
+.new-part { border: 1px solid var(--line-strong); border-radius: 10px; padding: .75rem .85rem; margin-bottom: .75rem; }
+.new-part-head { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: .5rem; }
+.check.new-home { display: flex; margin-bottom: .75rem; }
