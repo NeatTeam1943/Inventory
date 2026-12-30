@@ -3,8 +3,12 @@ button, .button {
   font: inherit; font-size: .93rem; font-weight: 500; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text);
   border-radius: 8px; padding: .42rem .85rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: .4rem;
   line-height: 1.35; transition: background .12s, border-color .12s, box-shadow .12s;
+  -webkit-user-select: none; user-select: none;   /* a press is a press, it never marks the words like text */
 }
-button:hover:not(:disabled), .button:hover { border-color: var(--brand-2); background: var(--surface-2); }
+/* only with a mouse: on a phone the "hover" stays on the button after it was pressed, and hides its real color (issue 132) */
+@media (hover: hover) {
+  button:hover:not(:disabled), .button:hover { border-color: var(--brand-2); background: var(--surface-2); }
+}
 button:focus-visible, .button:focus-visible, input:focus, select:focus, textarea:focus, a:focus-visible { outline: none; box-shadow: var(--focus); }
 button:disabled { opacity: .5; cursor: default; }
 .primary, button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
