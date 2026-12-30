@@ -1,0 +1,38 @@
+/* ---------- top bar */
+.top {
+  display: flex; align-items: center; gap: 1.25rem; background: var(--surface); color: var(--text);
+  padding: 0 1.25rem; height: 58px; position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--line);
+}
+.brand-link { text-decoration: none; color: inherit; display: flex; align-items: center; }
+.wordmark { display: inline-flex; align-items: center; gap: .55rem; font-weight: 700; font-size: 1.25rem; letter-spacing: -.01em; }
+.wm-a { color: var(--brand); }
+.wm-b { color: var(--accent); }
+.logo-mark { display: inline-block; vertical-align: middle; flex: none; }
+.logo-mark img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.logo-neat { display: none !important; }
+[data-theme="neat"] .logo-light { display: none !important; }
+[data-theme="neat"] .logo-neat { display: block !important; }
+
+.mainnav { display: flex; gap: .15rem; height: 100%; }
+.mainnav a {
+  display: flex; align-items: center; gap: .45rem; padding: 0 .75rem; color: var(--nav-text); text-decoration: none;
+  font-weight: 500; font-size: .93rem; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color .12s, border-color .12s;
+}
+.mainnav a .icon-svg { opacity: .8; }
+.mainnav a:hover { color: var(--text); }
+.mainnav a.active { color: var(--brand); border-bottom-color: var(--accent); }
+.mainnav a.active .icon-svg { opacity: 1; color: var(--accent); }
+.who { margin-inline-start: auto; display: flex; align-items: center; gap: .6rem; font-size: .9rem; }
+.avatar {
+  width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: .8rem;
+  background: var(--accent-soft); color: var(--brand); border: 1px solid var(--line);
+}
+button.avatar { padding: 0; min-height: 0; flex: none; }
+@media (max-width: 900px) { button.avatar { width: 38px; height: 38px; } }
+@media (max-width: 340px) { button.avatar { width: 30px; height: 30px; } .top .who { gap: .2rem; } }
+.who-name { color: var(--muted); max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.icon-btn { border: 0; background: none; color: var(--muted); padding: .35rem; border-radius: 8px; }
+.icon-btn:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.theme-toggle { font-size: .85rem; padding: .35rem .65rem; color: var(--muted); border-color: var(--line); }
+
+main { padding: 1.25rem; max-width: 1400px; margin: 0 auto; }

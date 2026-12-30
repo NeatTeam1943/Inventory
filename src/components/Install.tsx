@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { openInstallPrompt, useInstallWay } from '../lib/install';
-import { Icon } from './Brand';
+import { Icon } from './brand';
 import { Modal } from './ui';
 
 const HIDDEN = 'teamlay-install-hidden';

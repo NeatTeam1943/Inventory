@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore, type RefObject } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { createSignal } from './signal';
 
 const PHONE = '(max-width: 900px)';   // where the tabs are a bar at the bottom
 const EDGE = 28;                      // from the very edge, a swipe is the phone's own "back"
@@ -7,11 +8,11 @@ const FAR = 70, FAST = 600;           // px, ms
 
 // Each person turns it on or off for themselves; kept on the device, like the dark theme.
 const OFF = 'teamlay-swipe-off';
-const listeners = new Set<() => void>();
-export const useSwipeOn = () => useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l); }; }, () => localStorage.getItem(OFF) !== '1');
+const changed = createSignal();
+export const useSwipeOn = () => useSyncExternalStore(changed.subscribe, () => localStorage.getItem(OFF) !== '1');
 export function setSwipeOn(on: boolean) {
   if (on) localStorage.removeItem(OFF); else localStorage.setItem(OFF, '1');
-  listeners.forEach((l) => l());
+  changed.emit();
 }
 
 // Things that use a sideways drag themselves: windows, fields, a photo while

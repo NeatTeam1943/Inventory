@@ -1,0 +1,11 @@
+/* ---------- stock rows */
+.stock-list { display: flex; flex-direction: column; gap: .5rem; }
+.stock-row { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .65rem .85rem;
+  display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; box-shadow: var(--shadow); }
+.stock-row.away { border-inline-start: 3px solid var(--accent); }
+.stock-row.overdue { border-inline-start: 3px solid var(--bad); background: var(--bad-soft); }
+.stock-main { display: flex; gap: .85rem; align-items: flex-start; cursor: pointer; }
+.qty { font-size: 1.35rem; font-weight: 600; min-width: 2.6rem; text-align: center; color: var(--brand); font-variant-numeric: tabular-nums; }
+.note { font-size: .88rem; background: var(--warn-soft); padding: .12rem .45rem; border-radius: 6px; margin-top: .25rem; }
+.row-actions { display: flex; gap: .3rem; flex-wrap: wrap; align-items: center; }
+.row-actions button { padding: .24rem .55rem; font-size: .85rem; }

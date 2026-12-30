@@ -73,9 +73,21 @@ supabase/migrations/0015_item_counting.sql  ספירה לפי חלק: כל כמ�
 supabase/migrations/0016_checklist_loans.sql  השאלות בתוך שורות הצ'קליסט, וציוד שלקחנו מקבוצות אחרות
 supabase/migrations/0019_area_labels.sql  מה כתוב על אזור בתמונה: השם שלו או מה שיש בו (כללי, ולמקום מסוים)
 supabase/tests/                          בדיקות SQL
-src/lib/                                 api, session, types
-src/pages/                               חלקים, חלק, מקומות, מחוץ למקום, צ׳קליסטים, אנשים, ניהול, תוויות QR, סריקה
-src/components/                          תמונת מקום עם סימונים, דיאלוגים של מלאי
+src/App.tsx                              הדפים והכתובות שלהם
+src/pages/                               תיקייה לכל דף: parts, item, locations, packing, people, admin, labels, scan.
+                                         בכל תיקייה הדף עצמו, החלקים שלו, והלוגיקה שלו ב-hooks (use….ts)
+src/components/                          מה שמשותף לכמה דפים:
+  ui/                                    חלון, שדה, תג, הודעת שגיאה, כפתור "עוד"
+  photo/                                 תמונת מקום עם סימונים, סימון ועריכה של אזורים, תמונת חלק
+  stock/                                 החלונות שמשנים מלאי: קובץ לכל פעולה, ו-StockDialogView שפותח את המתאים
+  shell/, gate/, brand/                  הכותרת והתפריט, הכניסה לאתר, הלוגו והאייקונים
+  feedback/, guide/                      כפתור המשוב, ההדרכה
+src/lib/                                 קוד בלי מסך
+  api/                                   כל הפניות למסד הנתונים, קובץ לכל נושא. רק כאן מדברים עם Supabase
+  session.tsx, useLoad.ts, useAction.ts  מי מחובר, טעינת נתונים, הרצת פעולה עם הודעת שגיאה
+  places.ts, packing.ts, rect.ts …       חוקים וחישובים, בלי React
+  labels.ts, format.ts, placeNames.ts    שמות בעברית, מספרים ותאריכים, שמות של מקומות
+src/styles/                              העיצוב, קובץ לכל נושא. הסדר ב-index.css חשוב
 ```
 
 ## עיצוב
@@ -86,7 +98,7 @@ src/components/                          תמונת מקום עם סימונים
 
 ## הדרכה
 כפתור סימן השאלה פותח הדרכה שמחולקת לשלבים. כל אחד רואה רק שלבים שמתאימים להרשאות שלו.
-הטקסטים והמקומות שמודגשים נמצאים ב-`src/lib/guide.ts`. כשמשנים דף, כדאי לבדוק שהצעדים עליו עדיין נכונים (הם מוצאים כפתורים לפי `data-tour`).
+הטקסטים והמקומות שמודגשים נמצאים ב-`src/lib/guide/chapters.ts`. כשמשנים דף, כדאי לבדוק שהצעדים עליו עדיין נכונים (הם מוצאים כפתורים לפי `data-tour`).
 
 ## התקנה כאפליקציה (PWA)
 אפשר להתקין את האתר על טלפון או מחשב: `public/manifest.webmanifest` (שם, אייקונים, קיצורים) ו-`public/sw.js`.

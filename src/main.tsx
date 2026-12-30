@@ -11,8 +11,8 @@ import '@fontsource/rubik/hebrew-600.css';
 import '@fontsource/rubik/latin-600.css';
 import '@fontsource/rubik/hebrew-700.css';
 import '@fontsource/rubik/latin-700.css';
-import './styles.css';
-import { applyTheme, initialTheme } from './components/Brand';
+import './styles/index.css';
+import { applyTheme, initialTheme } from './lib/theme';
 import { setupInstall } from './lib/install';
 import { tidyAddress } from './lib/version';
 

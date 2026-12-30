@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { fmtQty } from '../lib/labels';
+import type { PickedId } from '../lib/forms';
+import { fmtQty } from '../lib/format';
 import { ErrorBox } from './ui';
 
 interface PickItem { id: number; name: string; sku: string | null; active: boolean; available?: number }
@@ -11,9 +12,9 @@ const matches = (i: PickItem, q: string) => {
 
 // Pick a part by typing: the matching parts are listed right under the field (issue 30).
 // The list is part of the window's flow (not floating), so a scrolling window never cuts it.
-export function ItemPicker({ label, items, error, value, onChange, exclude }: {
+export function ItemPicker({ label, items, error, value, onChange }: {
   label: string; items: PickItem[] | undefined; error?: string | null;
-  value: number | ''; onChange: (id: number | '') => void; exclude?: number[];
+  value: PickedId; onChange: (id: PickedId) => void;
 }) {
   const id = useId();
   const [text, setText] = useState<string | null>(null);   // null = not typing, show the picked part
@@ -21,7 +22,7 @@ export function ItemPicker({ label, items, error, value, onChange, exclude }: {
   const [at, setAt] = useState(-1);
   const listRef = useRef<HTMLUListElement>(null);
   const picked = items?.find((i) => i.id === value);
-  const list = (items ?? []).filter((i) => i.active && !exclude?.includes(i.id) && matches(i, (text ?? '').trim()));
+  const list = (items ?? []).filter((i) => i.active && matches(i, (text ?? '').trim()));
 
   useEffect(() => { listRef.current?.children[at]?.scrollIntoView({ block: 'nearest' }); }, [at]);
 

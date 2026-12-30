@@ -1,0 +1,19 @@
+/* ---------- tables */
+table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+th, td { text-align: start; padding: .55rem .7rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tbody tr:last-child td { border-bottom: 0; }
+th { background: var(--surface-2); font-weight: 500; font-size: .78rem; color: var(--muted); text-transform: none; letter-spacing: .01em; }
+td { font-variant-numeric: tabular-nums; }
+table.parts tbody tr { cursor: pointer; transition: background .1s; }
+table.parts tbody tr:hover { background: var(--surface-2); }
+table.parts td a { color: var(--text); font-weight: 500; text-decoration: none; }
+table.parts td a:hover { color: var(--link); text-decoration: underline; }
+tr.sel, tr.sel:hover { background: var(--accent-soft) !important; box-shadow: inset -3px 0 0 var(--accent); }
+tr.overdue td { background: var(--bad-soft); }
+table.log td { font-size: .88rem; }
+table.plain tbody tr { cursor: default; }
+table.plain tbody tr:hover { background: none; }
+table.plain input, table.plain select { width: auto; max-width: 11rem; }
+.matrix td, .matrix th { text-align: center; }
+.matrix td:first-child, .matrix th:first-child { text-align: start; }

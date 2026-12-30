@@ -1,0 +1,7 @@
+/* a place's photo is shown whole: on a computer it is never taller than the screen, so its bottom
+   (where a title may be) doesn't need zooming out (issue 100). The box hugs the photo, because the
+   marked areas are placed by its size. */
+@media (min-width: 901px) {
+  .image-pane > .locimg { display: block; width: fit-content; max-width: 100%; margin-inline: auto; }
+  .image-pane > .locimg img { width: auto; max-width: 100%; max-height: max(320px, calc(100vh - 210px)); }
+}
