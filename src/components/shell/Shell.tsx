@@ -1,4 +1,5 @@
 import { useRef, type ReactNode } from 'react';
+import { practice } from '../../lib/practice';
 import { useSwipeOn, useSwipeTabs } from '../../lib/swipeTabs';
 import { PageBoundary } from '../ErrorBoundary';
 import { InstallBar } from '../Install';
@@ -14,7 +15,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <>
       <Header tabs={tabs} />
       <main ref={page}>
-        <InstallBar />
+        {!practice && <InstallBar />}
         <PageBoundary>{children}</PageBoundary>
       </main>
     </>

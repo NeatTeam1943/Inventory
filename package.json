@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
-    "test:db": "bash scripts/test-db.sh"
+    "test:db": "bash scripts/test-db.sh",
+    "test:guide": "vite build && node scripts/test-guide.mjs"
   },
   "dependencies": {
     "@fontsource/rubik": "^5.3.1",

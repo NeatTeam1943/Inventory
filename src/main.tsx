@@ -13,11 +13,17 @@ import '@fontsource/rubik/hebrew-700.css';
 import '@fontsource/rubik/latin-700.css';
 import './styles/index.css';
 import { applyTheme, initialTheme } from './lib/theme';
+import { practice } from './lib/practice';
 import { setupInstall } from './lib/install';
 import { tidyAddress } from './lib/version';
 
-tidyAddress();
+const root = createRoot(document.getElementById('root')!);
 applyTheme(initialTheme());
-setupInstall();
-
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+if (practice) {
+  const start = practice;
+  void import('./practice/start').then((m) => m.startPractice(root, start));
+} else {
+  tidyAddress();
+  setupInstall();
+  root.render(<StrictMode><App /></StrictMode>);
+}

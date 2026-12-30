@@ -2,18 +2,19 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { guideSeen, markGuideSeen } from '../../lib/guide/progress';
+import { practice } from '../../lib/practice';
 import { Icon } from '../brand';
 import { Guide } from './Guide';
 
 // The guide to the site, for someone new or someone who forgot (issue 84). A window lists its
-// chapters; each one is a few steps on the real pages. It opens by itself once per browser, only
-// on the parts page, so a scanned label is never interrupted; the "?" button in the header opens
-// it again. It only shows things: nothing is pressed or changed.
+// chapters; each one shows a whole process on the real pages, with made-up parts (lib/practice).
+// It opens by itself once per browser, only on the parts page, so a scanned label is never
+// interrupted; the "?" button in the header opens it again.
 export function TourButton() {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    if (pathname === '/' && !guideSeen()) setOpen(true);
+    if (pathname === '/' && !guideSeen() && !practice) setOpen(true);
     // only where the visit starts
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
