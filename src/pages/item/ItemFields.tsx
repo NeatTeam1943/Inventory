@@ -44,10 +44,13 @@ function TeamChips({ value, onChange }: { value: string[]; onChange: (teams: str
   const { teams } = useSession();
   const toggle = (id: string) => onChange(value.includes(id) ? value.filter((t) => t !== id) : [...value, id]);
   return (
-    <Field label="תחום אחריות" hint="בלי סימון = כללי">
+    // not a <Field>: that is a <label>, and pressing the words of a label presses its first button (issue 132)
+    <div className="field" role="group" aria-label="תחום אחריות">
+      <span>תחום אחריות</span>
       <div className="chips">
-        {teams.map((t) => <button type="button" key={t.id} className={value.includes(t.id) ? 'chip on' : 'chip'} onClick={() => toggle(t.id)}>{t.name}</button>)}
+        {teams.map((t) => <button type="button" key={t.id} aria-pressed={value.includes(t.id)} className={value.includes(t.id) ? 'chip on' : 'chip'} onClick={() => toggle(t.id)}>{t.name}</button>)}
       </div>
-    </Field>
+      <small>בלי סימון = כללי</small>
+    </div>
   );
 }
