@@ -3,10 +3,17 @@ import { fmtQty } from '../../lib/format';
 import { toPack } from '../../lib/packing';
 import type { Warning } from './useWarnedChecks';
 
-export function WarningDialog({ title, items, boxes = [], notes, ok, go, onClose, onDone }: Warning & { onClose: () => void; onDone: () => void }) {
+export function WarningDialog({ title, items, boxes = [], notes, ok, go, mayBeLost, onLost, onClose, onDone }: Warning & {
+  onLost?: () => void; onClose: () => void; onDone: () => void;
+}) {
   return (
     <ActionModal title={title} button={ok} onSave={go} onSaved={() => { onDone(); onClose(); }} onClose={onClose}
-      more={({ busy }) => <button disabled={busy} onClick={onClose}>ביטול</button>}>
+      more={({ busy }) => (
+        <>
+          {mayBeLost && onLost && <button disabled={busy} onClick={onLost}>משהו אבד…</button>}
+          <button disabled={busy} onClick={onClose}>ביטול</button>
+        </>
+      )}>
       {items.length > 0 && (
         <>
           <p>לא מסומנים ({items.length}):</p>

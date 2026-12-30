@@ -6,8 +6,10 @@ import type { PackingContainer, PackingItem } from '../../lib/types';
 import { boxKey, lineKey, type Packing } from './usePackingList';
 
 /** Something is not ticked: the person sees what, and may go on anyway. */
-export interface Warning { title: string; items: PackingItem[]; boxes?: PackingContainer[]; notes: string[]; ok: string; go: () => Promise<unknown> }
+// mayBeLost: the way back, where an unticked part may be a lost one
+export interface Warning { title: string; items: PackingItem[]; boxes?: PackingContainer[]; notes: string[]; ok: string; go: () => Promise<unknown>; mayBeLost?: boolean }
 
+const LOST = 'אם משהו אבד, אפשר לסמן את זה עכשיו והוא יירד מהמלאי.';
 const USED_UP = 'אם משהו נגמר או אבד, מעדכנים את הכמות בדף החלק.';
 
 /** How many are missing in the cabinet a part is taken from, when that is why the tick was refused. */
@@ -54,7 +56,8 @@ export function useWarnedChecks({ list, items, boxes, action, reload, tick, forg
     if (!step) return;
     const round = roundOf(list);
     const openItems = round.isLocked ? [] : (items ?? []).filter(isOpen);
-    const openBoxes = round.isLocked || round.isReturn ? [] : (boxes ?? []).filter((c) => !c.checked);
+    const openBoxes = round.isLocked || round.isReturn ? [] : (boxes ?? []).filter((c) => !c.checked && !c.stayed);
+    const mayBeLost = round.isEvent && !round.isPackingOut && openItems.length > 0;
     if (openItems.length === 0 && openBoxes.length === 0) {
       const question = (leaving ? leaving + '\n' : '') + (round.isReturn ? 'לסיים את ההחזרה' : step.label) + '?';
       if (window.confirm(question)) void action.run(() => afterTicks(() => api.setPackingStatus(list.id, step.to)), reload);
@@ -62,8 +65,12 @@ export function useWarnedChecks({ list, items, boxes, action, reload, tick, forg
     }
     setWarning({
       title: 'עוד לא הכל מסומן', items: openItems, boxes: openBoxes,
-      notes: [...(openItems.length > 0 ? [fateOfTheRest(round), USED_UP] : []), ...(leaving ? [leaving] : [])],
-      ok: 'להמשיך בכל זאת', go: () => afterTicks(() => api.setPackingStatus(list.id, step.to, true)),
+      notes: [
+        ...(openItems.length > 0 ? [fateOfTheRest(round), mayBeLost ? LOST : USED_UP] : []),
+        ...(round.isPackingOut && openBoxes.length > 0 ? ['ארגז לא מסומן שאין בו כלום יירשם "לא נלקח", ולא נחפש אותו בדרך חזרה.'] : []),
+        ...(leaving ? [leaving] : []),
+      ],
+      mayBeLost, ok: 'להמשיך בכל זאת', go: () => afterTicks(() => api.setPackingStatus(list.id, step.to, true)),
     });
   };
 

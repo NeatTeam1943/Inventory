@@ -17,7 +17,8 @@ export function usePackingList(id: number) {
   const savedBoxes = useLoad(() => api.packingContainers(id), [id]);
   const loans = useLoad(() => api.loans(id), [id]);
   const borrowed = useLoad(() => api.borrowed(id), [id]);
-  const reload = () => [list, savedItems, savedBoxes, loans, borrowed].forEach((x) => x.reload());
+  const losses = useLoad(() => api.losses(id), [id]);
+  const reload = () => [list, savedItems, savedBoxes, loans, borrowed, losses].forEach((x) => x.reload());
 
   const action = useAction();
   const { ticks, ...ticking } = useTicks({ saved: [savedItems.data, savedBoxes.data], onError: action.setError, reload });
@@ -25,7 +26,7 @@ export function usePackingList(id: number) {
   const packingOut = !!list.data && roundOf(list.data).isPackingOut;
   const items = useMemo(() => savedItems.data?.map((i) => {
     const on = ticks.get(lineKey(i));
-    return on === undefined || on === i.checked ? i : { ...i, checked: on, missing: on && packingOut ? 0 : i.missing };
+    return on === undefined || on === i.checked ? i : { ...i, checked: on, ...(on && packingOut && { missing: 0, lost: 0 }) };
   }), [savedItems.data, ticks, packingOut]);
   const boxes = useMemo(() => savedBoxes.data?.map((c) => ({ ...c, checked: ticks.get(boxKey(c)) ?? c.checked })), [savedBoxes.data, ticks]);
 
@@ -36,7 +37,8 @@ export function usePackingList(id: number) {
     boxes,
     loans: loans.data ?? [],
     borrowed: borrowed.data ?? [],
-    error: action.error ?? savedItems.error ?? loans.error ?? borrowed.error,
+    losses: losses.data ?? [],
+    error: action.error ?? savedItems.error ?? loans.error ?? borrowed.error ?? losses.error,
     /** how many more are ticked here than the server counted */
     justTicked: countChecked(items) - countChecked(savedItems.data),
     action,

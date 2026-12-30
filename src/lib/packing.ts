@@ -32,8 +32,9 @@ export function roundOf({ kind, is_template, status }: PackingList) {
 }
 export type Round = ReturnType<typeof roundOf>;
 
-/** What a line still waits for: not lent, and not left behind. */
+/** What a line still waits for: not lent, not left behind and not lost. */
 export const toPack = (i: PackingItem) => i.quantity - i.lent - i.missing;
+export const leftBehind = (i: PackingItem) => i.missing - i.lost;
 export const isOpen = (i: PackingItem) => !i.checked && toPack(i) > 0;
 
 /** What happens to the parts that are not ticked, in the round the list is in. */

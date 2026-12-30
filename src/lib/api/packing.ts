@@ -1,4 +1,4 @@
-import type { Borrowed, Loan, PackingContainer, PackingItem, PackingList, PackingStatus } from '../types';
+import type { Borrowed, Loan, Loss, PackingContainer, PackingItem, PackingList, PackingStatus } from '../types';
 import { firstRow, from, rows, rpc } from './client';
 
 /** Checklists, and what goes to and comes from other teams on the way.
@@ -21,6 +21,7 @@ export const packingApi = {
 
   addContainer: (list: number, location: number | null, name: string | null) =>
     rpc<number>('add_packing_container', { p_list: list, p_location: location, p_code: null, p_name: name }),
+  removeContainer: (list: number, location: number) => rpc('remove_packing_container', { p_list: list, p_location: location }),
   setContainerCheck: (list: number, location: number, checked: boolean, force = false) =>
     rpc('set_container_check', { p_list: list, p_location: location, p_checked: checked, p_force: force }),
 
@@ -39,6 +40,12 @@ export const packingApi = {
   lendLine: (line: number, qty: number, borrower: string, note: string | null, force = false) =>
     rpc<number>('lend_line', { p_line: line, p_quantity: qty, p_borrower: borrower, p_note: note, p_force: force }),
   returnLoan: (id: number) => rpc('return_loan', { p_id: id }),
+
+  // ---- lost on the way
+  losses: (list: number) => rows<Loss>(from('losses').eq('list_id', list).order('lost_at', { ascending: false })),
+  markLost: (line: number, qty: number, note: string | null, force = false) =>
+    rpc<number>('mark_lost', { p_line: line, p_quantity: qty, p_note: note, p_force: force }),
+  markFound: (id: number) => rpc('mark_found', { p_id: id }),
 
   // ---- taken from other teams
   borrowed: (list: number) => rows<Borrowed>(from('borrowed').eq('list_id', list).order('borrowed_at', { ascending: false })),

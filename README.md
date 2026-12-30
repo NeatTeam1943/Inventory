@@ -72,6 +72,7 @@ supabase/migrations/0014_unpack_checklists.sql  צ'קליסט פריקה בסד�
 supabase/migrations/0015_item_counting.sql  ספירה לפי חלק: כל כמה ימים, וסימון עד שסופרים
 supabase/migrations/0016_checklist_loans.sql  השאלות בתוך שורות הצ'קליסט, וציוד שלקחנו מקבוצות אחרות
 supabase/migrations/0019_area_labels.sql  מה כתוב על אזור בתמונה: השם שלו או מה שיש בו (כללי, ולמקום מסוים)
+supabase/migrations/0022_boxes_lost_delete.sql  צ'קליסט: הסרת ארגז, ארגז שלא נלקח, חלק שאבד ונמצא, ומחיקה בכל שלב
 supabase/tests/                          בדיקות SQL
 src/App.tsx                              הדפים והכתובות שלהם
 src/pages/                               תיקייה לכל דף: parts, item, locations, packing, people, admin, labels, scan.

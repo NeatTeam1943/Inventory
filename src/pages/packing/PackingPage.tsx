@@ -5,22 +5,26 @@ import { Empty, ErrorBox, Loading } from '../../components/ui';
 import { api } from '../../lib/api';
 import type { PickedId } from '../../lib/forms';
 import { roundOf, type Round } from '../../lib/packing';
-import { placeName } from '../../lib/placeNames';
 import { pathTo, withInner } from '../../lib/places';
 import { useSession } from '../../lib/session';
-import type { Borrowed, Loan, Location, PackingItem, PackingList } from '../../lib/types';
+import type { Borrowed, Loan, Location, Loss, PackingContainer, PackingItem, PackingList } from '../../lib/types';
 import { BorrowDialog } from './BorrowDialog';
+import { BoxSection } from './BoxSection';
 import { Checklist, type ChecklistProps } from './Checklist';
 import { ContainerDialog } from './ContainerDialog';
 import { LoanDialog } from './LoanDialog';
+import { LostDialog } from './LostDialog';
+import { LostParts } from './LostParts';
 import { OtherTeams } from './OtherTeams';
 import { PackingHead } from './PackingHead';
 import { PackingItemDialog } from './PackingItemDialog';
+import { RemoveBoxDialog } from './RemoveBoxDialog';
 import { usePackingList } from './usePackingList';
 import { useWarnedChecks } from './useWarnedChecks';
 import { WarningDialog } from './WarningDialog';
 
-type Dialog = { kind: 'box' } | { kind: 'item'; line: PackingItem | null } | { kind: 'loan'; line?: PackingItem } | { kind: 'borrow' };
+type Dialog = { kind: 'box' } | { kind: 'removeBox'; box: PackingContainer } | { kind: 'item'; line: PackingItem | null; box?: number }
+  | { kind: 'loan'; line?: PackingItem } | { kind: 'borrow' } | { kind: 'lost'; line?: PackingItem };
 
 export function PackingPage() {
   const id = Number(useParams().id);
@@ -45,6 +49,8 @@ export function PackingPage() {
   const canLend = round.isEvent && mayPack && !round.isUnpacking && !round.isOver;
   const onReturnLoan = mayMove ? (l: Loan) => action.run(async () => { await api.returnLoan(l.id); await reloadLookups(); }, reload) : undefined;
   const onGiveBack = mayMove ? (b: Borrowed) => action.run(() => api.returnBorrowed(b.id), reload) : undefined;
+  const canLose = round.isEvent && !round.isPackingOut && can('inventory.adjust');
+  const onFound = canLose ? (l: Loss) => action.run(async () => { await api.markFound(l.id); await reloadLookups(); }, reload) : undefined;
   const checklist: ChecklistProps = {
     round, busy: action.busy, editable, loans: openLoans, borrowed: toGiveBack, firstLine: firstLines(lines),
     onCheck: checks.checkItem,
@@ -71,18 +77,11 @@ export function PackingPage() {
         </div>
       )}
       {(packing.boxes ?? []).filter((c) => !round.isReturn || lines.has(c.location_id)).map((c) => (
-        <section key={c.location_id} className="container">
-          <h2>
-            <label className="check">
-              {round.isEvent && (
-                <input type="checkbox" checked={c.checked} disabled={round.isLocked || action.busy || !mayMove}
-                  onChange={(e) => checks.checkBox(c, e.target.checked)} />
-              )}
-              {round.isReturn ? placeName(c.location_id, c.name) : c.name}
-            </label>
-          </h2>
+        <BoxSection key={c.location_id} box={c} round={round} disabled={round.isLocked || action.busy || !mayMove} onCheck={checks.checkBox}
+          onAdd={editable ? () => setDialog({ kind: 'item', line: null, box: c.location_id }) : undefined}
+          onRemove={editable && round.isPackingOut ? () => setDialog({ kind: 'removeBox', box: c }) : undefined}>
           <Checklist lines={lines.get(c.location_id) ?? []} {...checklist} />
-        </section>
+        </BoxSection>
       ))}
       {withoutBox.length > 0 && (
         <section className="container">
@@ -98,10 +97,19 @@ export function PackingPage() {
           onReturnLoan={onReturnLoan} onGiveBack={onGiveBack} />
       )}
 
-      {checks.warning && <WarningDialog {...checks.warning} onClose={checks.dismiss} onDone={reload} />}
+      {round.isEvent && !round.isPackingOut && (
+        <LostParts losses={packing.losses} busy={action.busy} onNew={canLose ? () => setDialog({ kind: 'lost' }) : undefined} onFound={onFound} />
+      )}
+
+      {checks.warning && <WarningDialog {...checks.warning} onClose={checks.dismiss} onDone={reload}
+        onLost={canLose ? () => { const [first, ...more] = checks.warning!.items; checks.dismiss(); setDialog({ kind: 'lost', line: more.length ? undefined : first }); } : undefined} />}
+      {dialog?.kind === 'removeBox' && (
+        <RemoveBoxDialog listId={id} box={dialog.box} lines={(items ?? []).filter((i) => i.container_location_id === dialog.box.location_id)} onClose={closeDialog} onDone={reload} />
+      )}
       {dialog?.kind === 'box' && <ContainerDialog listId={id} onClose={closeDialog} onDone={reload} />}
-      {dialog?.kind === 'item' && <PackingItemDialog listId={id} value={dialog.line} containers={packing.boxes ?? []} onClose={closeDialog} onDone={reload} />}
+      {dialog?.kind === 'item' && <PackingItemDialog listId={id} value={dialog.line} box={dialog.box} containers={packing.boxes ?? []} onClose={closeDialog} onDone={reload} />}
       {dialog?.kind === 'loan' && <LoanDialog listId={id} line={dialog.line} onClose={closeDialog} onDone={reload} />}
+      {dialog?.kind === 'lost' && <LostDialog lines={items ?? []} line={dialog.line} onClose={closeDialog} onDone={reload} />}
       {dialog?.kind === 'borrow' && <BorrowDialog listId={id} onClose={closeDialog} onDone={reload} />}
     </div>
   );

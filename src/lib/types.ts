@@ -68,12 +68,21 @@ export interface PackingItem {
   container_location_id: number | null; cell: string | null; checked: boolean; checked_at: string | null;
   item_name: string; source_code: string | null; container_code: string | null; container_name: string | null;
   lent: number;   // how many of these are lent out now
-  missing: number;   // how many did not go out: ran out, or we decided not to take them
+  missing: number;   // how many are not with us: ran out, we decided not to take them, or they got lost
+  lost: number;      // how many of the missing went out and got lost
 }
-export interface PackingContainer { list_id: number; location_id: number; checked: boolean; code: string; name: string }
+export interface PackingContainer {
+  list_id: number; location_id: number; checked: boolean; code: string; name: string;
+  stayed: boolean;   // did not go with us, so the later rounds don't ask for it
+}
 export interface Loan {
   id: number; list_id: number | null; item_id: number; quantity: number; borrower: string; note: string | null;
   lent_at: string; returned_at: string | null; item_name: string; packing_item_id: number | null;
+}
+/** Part of a checklist line that got lost on the way. It is out of the stock until it is found. */
+export interface Loss {
+  id: number; list_id: number | null; packing_item_id: number | null; item_id: number; item_name: string; quantity: number;
+  note: string | null; lost_at: string; found_at: string | null;
 }
 /** Something we took from another team at a competition. Never part of our stock. */
 export interface Borrowed {

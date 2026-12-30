@@ -10,6 +10,13 @@
 
 .container { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .4rem 1rem .7rem; margin-bottom: .8rem; box-shadow: var(--shadow); }
 .container h2 { margin: .55rem 0; }
+/* a box: its name, and what can be done with it */
+.box-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0 1rem; margin: .55rem 0; }
+.container .box-head h2 { margin: 0; }
+.box-head .box-actions { display: flex; gap: 1rem; font-size: .9rem; }
+.container.stayed h2 { color: var(--muted); }
+.archive { margin-top: 1.4rem; }
+.archive summary { cursor: pointer; font-weight: 600; font-size: 1.05rem; padding: .4rem 0; }
 .checklist { list-style: none; padding: 0; margin: 0; }
 .checklist li { display: flex; justify-content: space-between; padding: .4rem 0; border-bottom: 1px solid var(--line); gap: .5rem; }
 .checklist li:last-child { border-bottom: 0; }
