@@ -22,7 +22,8 @@ import { PeoplePage } from './pages/people/PeoplePage';
 const LabelsPage = lazyPage(() => import('./pages/labels/LabelsPage').then((m) => ({ default: m.LabelsPage })));
 const ScanPage = lazyPage(() => import('./pages/scan/ScanPage').then((m) => ({ default: m.ScanPage })));
 
-function Pages() {
+/** Also shown by the guide, with made-up data (practice/). */
+export function Pages() {
   return (
     <Routes>
       <Route path="/" element={<PartsPage />} />
