@@ -72,6 +72,7 @@ supabase/migrations/0014_unpack_checklists.sql  צ'קליסט פריקה בסד�
 supabase/migrations/0015_item_counting.sql  ספירה לפי חלק: כל כמה ימים, וסימון עד שסופרים
 supabase/migrations/0016_checklist_loans.sql  השאלות בתוך שורות הצ'קליסט, וציוד שלקחנו מקבוצות אחרות
 supabase/migrations/0019_area_labels.sql  מה כתוב על אזור בתמונה: השם שלו או מה שיש בו (כללי, ולמקום מסוים)
+supabase/migrations/0022_remove_demo.sql  הסרת נתוני הדמו; מה שנמחק נשמר ב-inventory.data_backups
 supabase/tests/                          בדיקות SQL
 src/lib/                                 api, session, types
 src/pages/                               חלקים, חלק, מקומות, מחוץ למקום, צ׳קליסטים, אנשים, ניהול, תוויות QR, סריקה
