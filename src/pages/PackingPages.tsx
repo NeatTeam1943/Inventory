@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError } from '../lib/api';
 import { useLoad, useSession } from '../lib/session';
@@ -121,8 +121,8 @@ export function PackingPage() {
   const nav = useNavigate();
   const { can, locations, reloadLookups } = useSession();
   const list = useLoad(() => api.packingList(id), [id]);
-  const items = useLoad(() => api.packingItems(id), [id]);
-  const containers = useLoad(() => api.packingContainers(id), [id]);
+  const savedItems = useLoad(() => api.packingItems(id), [id]);
+  const savedContainers = useLoad(() => api.packingContainers(id), [id]);
   const loans = useLoad(() => api.loans(id), [id]);
   const borrowed = useLoad(() => api.borrowed(id), [id]);
   const [source, setSource] = useState<number | ''>('');
@@ -130,7 +130,39 @@ export function PackingPage() {
   const [lending, setLending] = useState<PackingItem | null>(null);
   const [warning, setWarning] = useState<Warning | null>(null);
   const a = useAction();
-  const reload = () => { list.reload(); items.reload(); containers.reload(); loans.reload(); borrowed.reload(); };
+  const reload = () => { list.reload(); savedItems.reload(); savedContainers.reload(); loans.reload(); borrowed.reload(); };
+
+  // A tick shows at once and is saved behind it, one after the other, so ticking a whole box
+  // doesn't wait for the server between lines (issue 119). The page reloads after the last one.
+  const [ticks, setTicks] = useState<Map<string, boolean>>(new Map());
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const waiting = useRef(0);
+  const tick = (key: string, v: boolean, save: () => Promise<unknown>) => {
+    a.setError(null);
+    setTicks((t) => new Map(t).set(key, v));
+    waiting.current++;
+    queue.current = queue.current.then(async () => {
+      try { await save(); }
+      catch (e) {
+        setTicks((t) => { const n = new Map(t); n.delete(key); return n; });
+        a.setError((e as Error).message);
+      } finally { if (--waiting.current === 0) reload(); }
+    });
+  };
+  useEffect(() => { if (waiting.current === 0) setTicks((t) => (t.size ? new Map() : t)); }, [savedItems.data, savedContainers.data]);
+  const packingOut = list.data?.status === 'packing_out';
+  const items = {
+    ...savedItems,
+    data: useMemo(() => savedItems.data?.map((i) => {
+      const v = ticks.get(`i${i.id}`);
+      return v === undefined || v === i.checked ? i : { ...i, checked: v, missing: v && packingOut ? 0 : i.missing };
+    }), [savedItems.data, ticks, packingOut]),
+  };
+  const containers = {
+    ...savedContainers,
+    data: useMemo(() => savedContainers.data?.map((c) => ({ ...c, checked: ticks.get(`c${c.location_id}`) ?? c.checked })), [savedContainers.data, ticks]),
+  };
+  const justTicked = (items.data ?? []).filter((i) => i.checked).length - (savedItems.data ?? []).filter((i) => i.checked).length;
 
   const pl = list.data;
   const locked = pl ? ['packed_out', 'packed_home', 'unpacked'].includes(pl.status) : true;
@@ -170,11 +202,12 @@ export function PackingPage() {
     : isReturn ? 'במערכת הפריטים יישארו רשומים איפה שהם עכשיו.'
     : 'במערכת הפריטים יירשמו כאילו חזרו למקום הקבוע שלהם.';
   const usedUp = 'אם משהו נגמר או אבד, מעדכנים את הכמות בדף החלק.';
-  const checkItem = (i: PackingItem, v: boolean) => a.run(async () => {
+  const checkItem = (i: PackingItem, v: boolean) => tick(`i${i.id}`, v, async () => {
     try { await api.setPackingCheck(i.id, v); }
     catch (e) {
       const short = e instanceof ApiError && /^short:([\d.]+)$/.exec(e.detail ?? '');
       if (!short) throw e;
+      setTicks((t) => { const n = new Map(t); n.delete(`i${i.id}`); return n; });
       const missing = Number(short[1]);
       const have = i.quantity - i.lent - missing;
       setWarning({
@@ -183,15 +216,15 @@ export function PackingPage() {
         ok: have > 0 ? 'לארוז את מה שיש' : 'להמשיך בלי הפריט', go: () => api.setPackingCheck(i.id, true, true),
       });
     }
-  }, reload);
+  });
   const checkBox = (c: PackingContainer, v: boolean) => {
     const open = (items.data ?? []).filter((i) => i.container_location_id === c.location_id && isOpen(i));
-    if (!v || open.length === 0) { void a.run(() => api.setContainerCheck(id, c.location_id, v), reload); return; }
+    if (!v || open.length === 0) { tick(`c${c.location_id}`, v, () => api.setContainerCheck(id, c.location_id, v)); return; }
     setWarning({
       title: `לסמן את "${c.name}" בכל זאת?`, items: open,
       // in the later rounds only the box is ticked; its parts can still be ticked after it
       notes: pl.status === 'packing_out' ? [fate, usedUp] : ['הארגז יסומן, והפריטים האלה יישארו לא מסומנים.'],
-      ok: 'לסמן בכל זאת', go: () => api.setContainerCheck(id, c.location_id, true, true),
+      ok: 'לסמן בכל זאת', go: async () => { await queue.current; await api.setContainerCheck(id, c.location_id, true, true); },
     });
   };
   const finish = () => {
@@ -200,13 +233,13 @@ export function PackingPage() {
     const open = closes ? (items.data ?? []).filter(isOpen) : [];
     const boxes = closes && !isReturn ? (containers.data ?? []).filter((c) => !c.checked) : [];
     if (open.length === 0 && boxes.length === 0) {
-      if (window.confirm((leaving ? leaving + '\n' : '') + (isReturn ? 'לסיים את ההחזרה' : step.label) + '?')) void a.run(() => api.setPackingStatus(id, step.to), reload);
+      if (window.confirm((leaving ? leaving + '\n' : '') + (isReturn ? 'לסיים את ההחזרה' : step.label) + '?')) void a.run(async () => { await queue.current; await api.setPackingStatus(id, step.to); }, reload);
       return;
     }
     setWarning({
       title: 'עוד לא הכל מסומן', items: open, boxes,
       notes: [...(open.length > 0 ? [fate, usedUp] : []), ...(leaving ? [leaving] : [])],
-      ok: 'להמשיך בכל זאת', go: () => api.setPackingStatus(id, step.to, true),
+      ok: 'להמשיך בכל זאת', go: async () => { await queue.current; await api.setPackingStatus(id, step.to, true); },
     });
   };
   const used = new Set((items.data ?? []).map((i) => i.source_location_id).filter((s) => s != null));
@@ -222,7 +255,7 @@ export function PackingPage() {
             <div className="chips">
               <Badge color={locked ? '#2e7d32' : undefined}>{isReturn ? (locked ? 'ההחזרה הסתיימה' : 'מחזירים למקום') : packingStatusLabel[pl.status]}</Badge>
               {pl.status_changed_at && <span className="muted">{fmtDateTime(pl.status_changed_at)}</span>}
-              <span className="muted">{pl.checked_count}/{pl.item_count} מסומנים</span>
+              <span className="muted">{pl.checked_count + justTicked}/{pl.item_count} מסומנים</span>
             </div>
           )}
         </div>

@@ -75,7 +75,7 @@ export function PeoplePage() {
             ? <PersonRow key={p.id} p={p} self={p.id === me?.id} isAdmin={Boolean(me?.is_admin)} run={a.run} busy={a.busy} onDone={reload} />
             : (
               <tr key={p.id}>
-                <td>{p.full_name}</td><td data-label="מייל">{p.email}</td><td data-label="צוות">{teamName(p.team)}</td>
+                <td>{p.full_name}</td><td data-label="מייל" data-private>{p.email}</td><td data-label="צוות">{teamName(p.team)}</td>
                 <td data-label="תפקיד">{p.position && positionLabel[p.position]}</td><td data-label="מנהל/ת">{p.is_admin ? '✓' : ''}</td><td data-label="סטטוס">{statusLabel[p.status]}</td><td />
               </tr>
             ))}
@@ -94,7 +94,7 @@ function Request({ p, invited, onDone, run, busy, canMentor }: { p: Person; invi
   const [link, setLink] = useState('');
   return (
     <div className="card">
-      <strong>{p.full_name}</strong> <span className="muted">{p.email}</span>
+      <strong>{p.full_name}</strong> <span className="muted" data-private>{p.email}</span>
       <div className="inline" style={{ marginTop: '.5rem', flexWrap: 'wrap' }}>
         {invited.length > 0 && (
           <select value={link} onChange={(e) => setLink(e.target.value)} title="אם האדם כבר נוסף מראש">
@@ -133,7 +133,7 @@ function Invite({ onDone, run, busy, canMentor }: { onDone: () => void; run: Run
       <p className="muted">כשהאדם ייכנס עם חשבון Google במייל הזה, הוא נכנס ישר עם הצוות והתפקיד.</p>
       <div className="inline" style={{ flexWrap: 'wrap' }}>
         <input placeholder="שם מלא" value={name} onChange={(e) => setName(e.target.value)} />
-        <input placeholder="מייל Google" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input placeholder="מייל Google" dir="ltr" data-private value={email} onChange={(e) => setEmail(e.target.value)} />
         <select value={team} onChange={(e) => setTeam(e.target.value)}>
           <option value="">בלי צוות</option>
           {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -155,7 +155,7 @@ function PersonRow({ p, self, isAdmin, run, busy, onDone }: { p: Person; self: b
   return (
     <tr>
       <td data-label=""><input value={v.full_name} onChange={(e) => setV({ ...v, full_name: e.target.value })} />{p.invited && <Badge>עוד לא נכנס/ה</Badge>}</td>
-      <td data-label="מייל" className="muted" dir="ltr">{p.email}</td>
+      <td data-label="מייל" className="muted" dir="ltr" data-private>{p.email}</td>
       <td data-label="צוות">
         <select value={v.team ?? ''} onChange={(e) => setV({ ...v, team: e.target.value || null })}>
           <option value="">—</option>

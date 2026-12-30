@@ -14,7 +14,9 @@ import '@fontsource/rubik/latin-700.css';
 import './styles.css';
 import { applyTheme, initialTheme } from './components/Brand';
 import { setupInstall } from './lib/install';
+import { tidyAddress } from './lib/version';
 
+tidyAddress();
 applyTheme(initialTheme());
 setupInstall();
 
