@@ -36,6 +36,16 @@ select t.eq((select active from inventory_api.location_list where name = 'טוט
 
 -- leaving with one box out of two
 select inventory_api.set_packing_check(pg_temp.line(n), true) from unnest(array['ז אחד', 'ז חופשי']) n;
+select t.eq(pg_temp.at('ז חופשי', 'ארון ז'), 4.000, 'packed in no box: it still leaves the cabinet');
+select t.eq(pg_temp.at('ז חופשי', 'תחרות ז (בלי ארגז)'), 1.000, 'and is with the list');
+select t.eq((select count(*)::int from inventory_api.packing_containers where list_id = pg_temp.lst()), 2, 'that place is not shown as a box');
+select inventory_api.set_packing_check(pg_temp.line('ז חופשי'), false);
+select t.eq(pg_temp.at('ז חופשי', 'ארון ז'), 5.000, 'unticking puts it back');
+select t.eq((select active from inventory_api.location_list where name = 'תחרות ז (בלי ארגז)'), false, 'and the empty place is switched off');
+select inventory_api.set_packing_check(pg_temp.line('ז חופשי'), true);
+select inventory_api.lend_line(pg_temp.line('ז חופשי'), 1, '1690', null);
+select inventory_api.return_loan((select id from inventory_api.loans where list_id = pg_temp.lst() and returned_at is null));
+select t.eq(pg_temp.at('ז חופשי', 'תחרות ז (בלי ארגז)'), 1.000, 'back from a loan: with the list again');
 select t.eq(t.err(format('select inventory_api.mark_lost(%s, 1)', pg_temp.line('ז אחד'))), '22023', 'nothing is lost before leaving');
 select inventory_api.set_packing_status(pg_temp.lst(), 'packed_out', true);
 select t.eq(pg_temp.stayed('טוט ז2'), true, 'the empty box stayed');
@@ -57,12 +67,26 @@ select t.eq(pg_temp.at('ז אחד', 'טוט ז1'), 3.000, 'found: back in the bo
 select t.eq(pg_temp.lost('ז אחד'), 0.000, 'and expected again');
 select inventory_api.mark_lost(pg_temp.line('ז אחד'), 3);
 select inventory_api.mark_lost(pg_temp.line('ז חופשי'), 1);
-select t.eq(pg_temp.at('ז חופשי', 'ארון ז'), 4.000, 'a part in no box leaves its cabinet');
+select t.eq(pg_temp.at('ז חופשי', 'ארון ז'), 4.000, 'a lost part that was in no box');
+select inventory_api.mark_found(pg_temp.loss());
+select t.eq(pg_temp.at('ז חופשי', 'תחרות ז (בלי ארגז)'), 1.000, 'found: back with the list');
+select inventory_api.set_packing_check(pg_temp.line('ז חופשי'), true);
 select inventory_api.set_container_check(pg_temp.lst(), pg_temp.loc('טוט ז1'), true);
 select inventory_api.set_packing_status(pg_temp.lst(), 'packed_home');
 select t.eq((select status from inventory_api.packing_lists where id = pg_temp.lst()), 'packed_home', 'nobody waits for what is lost or stayed');
 select t.eq(pg_temp.stayed('טוט ז1'), false, 'a box whose parts were all lost still has to come home');
-select inventory_api.set_packing_status(pg_temp.lst(), 'unpacked');
+select inventory_api.set_packing_status(pg_temp.lst(), 'unpacking');
+select inventory_api.set_packing_check(pg_temp.line('ז חופשי'), true);
+select t.eq(pg_temp.at('ז חופשי', 'ארון ז'), 5.000, 'unpacked: home again');
+select inventory_api.set_packing_check(pg_temp.line('ז חופשי'), false);
+select t.eq(pg_temp.at('ז חופשי', 'תחרות ז (בלי ארגז)'), 1.000, 'unticking undoes it');
+select inventory_api.copy_packing_list(pg_temp.lst(), 'תחרות ז-ג', null, null);
+select inventory_api.set_packing_status(pg_temp.lst(), 'unpacked', true);
+select t.eq(pg_temp.at('ז חופשי', 'ארון ז'), 5.000, 'finishing sends it home');
+select inventory_api.set_packing_check((select id from inventory_api.packing_items where list_id = pg_temp.lst('תחרות ז-ג') and item_name = 'ז חופשי'), true);
+select t.eq(pg_temp.at('ז חופשי', 'תחרות ז-ג (בלי ארגז)'), 1.000, 'a copied list has a place of its own');
+select inventory_api.delete_packing_list(pg_temp.lst('תחרות ז-ג'));
+select t.eq(pg_temp.at('ז חופשי', 'ארון ז'), 5.000, 'deleting it puts the part back');
 select inventory_api.mark_found((select id from inventory_api.losses where item_name = 'ז אחד' and found_at is null));
 select t.eq(pg_temp.at('ז אחד', 'ארון ז'), 5.000, 'found after unpacking: straight home');
 select t.eq(t.err('select inventory_api.mark_found(-1)'), 'P0002', 'only once');

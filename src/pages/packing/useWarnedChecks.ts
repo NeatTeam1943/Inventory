@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, ApiError } from '../../lib/api';
 import { fmtQty } from '../../lib/format';
 import { fateOfTheRest, isOpen, nextStep, roundOf } from '../../lib/packing';
+import { useSession } from '../../lib/session';
 import type { PackingContainer, PackingItem } from '../../lib/types';
 import { boxKey, lineKey, type Packing } from './usePackingList';
 
@@ -23,8 +24,14 @@ function missingIn(error: unknown): number | null {
 export function useWarnedChecks({ list, items, boxes, action, reload, tick, forget, afterTicks }: Packing, leaving: string) {
   const [warning, setWarning] = useState<Warning | null>(null);
 
+  const { reloadLookups } = useSession();
+  /** A part in no box goes to a place of the list itself, which the first tick makes. */
+  const save = async (i: PackingItem, on: boolean, force = false) => {
+    await api.setPackingCheck(i.id, on, force);
+    if (i.container_location_id === null) void reloadLookups();
+  };
   const checkItem = (i: PackingItem, on: boolean) => tick(lineKey(i), on, async () => {
-    try { await api.setPackingCheck(i.id, on); }
+    try { await save(i, on); }
     catch (e) {
       const missing = missingIn(e);
       if (missing === null) throw e;
@@ -33,7 +40,7 @@ export function useWarnedChecks({ list, items, boxes, action, reload, tick, forg
       setWarning({
         title: 'אין מספיק במקום המקור', items: [],
         notes: [have > 0 ? `${i.item_name}: יש רק ${fmtQty(have)} מתוך ${fmtQty(have + missing)}.` : `${i.item_name}: לא נשאר מה לקחת.`],
-        ok: have > 0 ? 'לארוז את מה שיש' : 'להמשיך בלי הפריט', go: () => api.setPackingCheck(i.id, true, true),
+        ok: have > 0 ? 'לארוז את מה שיש' : 'להמשיך בלי הפריט', go: () => save(i, true, true),
       });
     }
   });
