@@ -1,0 +1,27 @@
+import { rectStyle } from '../../lib/rect';
+import type { Rect } from '../../lib/types';
+import { sideClass } from './marks';
+
+/** A highlighted square on a photo: a part's spot, or an area (`place`) that shows its name or its parts (`content`). */
+export interface Mark {
+  key: string; rect: Rect; label: string; title?: string;
+  content?: boolean; active?: boolean; dim?: boolean; place?: boolean; onClick?: () => void;
+}
+
+const markClass = (m: Mark) =>
+  'mark' + (m.active ? ' active' : '') + (m.dim ? ' dim' : '') + (m.place ? ' place' : '') + (m.content ? ' content' : '') + sideClass(m.rect);
+
+// A location photo with highlighted squares on it. `onEmpty`: a click on the photo outside every square.
+export function LocationImage({ src, marks, alt, onEmpty }: { src: string | null; marks: Mark[]; alt: string; onEmpty?: () => void }) {
+  if (!src) return <div className="noimg">אין תמונה למקום הזה</div>;
+  return (
+    <div className="locimg">
+      <img src={src} alt={alt} onClick={onEmpty} style={onEmpty && { cursor: 'pointer' }} />
+      {marks.map((m) => (
+        <button key={m.key} className={markClass(m)} style={rectStyle(m.rect)} title={m.title ?? m.label} aria-label={m.title ?? m.label} onClick={m.onClick}>
+          {m.label && <span dir={m.content ? 'auto' : undefined}>{m.label}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}

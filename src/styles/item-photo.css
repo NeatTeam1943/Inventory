@@ -1,0 +1,8 @@
+/* ---------- a part's photo (issue 35) */
+.item-photo { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: .7rem 0; }
+.item-photo-img { padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: var(--radius); }
+.item-photo img { display: block; width: 180px; height: 135px; object-fit: contain; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); }
+.item-photo.small { margin: 0 0 .5rem; }
+.item-photo.small img { width: 120px; height: 90px; }
+.item-photo.big .item-photo-img { width: 100%; cursor: zoom-out; }
+.item-photo.big img { width: 100%; height: auto; max-height: 75vh; }

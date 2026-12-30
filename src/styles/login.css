@@ -1,0 +1,9 @@
+/* ---------- login */
+.login { min-height: 100vh; display: grid; place-items: center; padding: 1rem;
+  background: radial-gradient(1200px 500px at 50% -10%, var(--accent-soft), transparent 70%), var(--bg); }
+.login-card { width: min(400px, 100%); text-align: center; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 16px; padding: 2.2rem 1.8rem 1.4rem; box-shadow: var(--shadow-lg); }
+.login-card h1 { font-size: 1.8rem; margin: .8rem 0 .3rem; color: var(--brand); }
+.login-card p { margin: 0 0 1.4rem; }
+.login-card .google { width: 100%; justify-content: center; }
+.login-foot { margin-top: 1.2rem; display: flex; justify-content: center; flex-wrap: wrap; gap: .5rem; }

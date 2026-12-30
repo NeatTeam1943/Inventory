@@ -1,6 +1,10 @@
 import type { Location } from './types';
 
-const activeInner = (all: Location[], id: number) => all.filter((l) => l.parent_id === id && l.active);
+/** The areas right inside a place. */
+export const areasOf = (all: Location[], id: number) => all.filter((l) => l.parent_id === id && l.active);
+
+/** Filled by lending parts to another team, not by hand. */
+export const isLoanPlace = (l: Location) => l.name.startsWith('השאלה: ');
 
 // this place and every place inside it, at any depth
 export function withInner(all: Location[], id: number): Set<number> {
@@ -34,8 +38,8 @@ export const canHold = (all: Location[], id: number, exclude: number[] = []) =>
 // The places to choose from inside `parent` (null = the main places): each one can
 // hold parts or leads to one that can.
 export function choices(all: Location[], parent: number | null, exclude: number[]): Location[] {
-  const leads = (l: Location): boolean => canHold(all, l.id, exclude) || activeInner(all, l.id).some(leads);
-  return (parent === null ? mainPlaces(all) : activeInner(all, parent).sort(byName)).filter(leads);
+  const leads = (l: Location): boolean => canHold(all, l.id, exclude) || areasOf(all, l.id).some(leads);
+  return (parent === null ? mainPlaces(all) : areasOf(all, parent).sort(byName)).filter(leads);
 }
 
 // from the outer place down to this one

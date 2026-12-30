@@ -1,0 +1,12 @@
+/* ---------- location images */
+.locimg { position: relative; display: inline-block; width: 100%; user-select: none; }
+.locimg img { width: 100%; display: block; border-radius: var(--radius); border: 1px solid var(--line); }
+.locimg.picker { cursor: crosshair; touch-action: none; }
+.mark { position: absolute; border: 2px solid var(--accent); background: rgba(242, 140, 40, .12); border-radius: 5px; padding: 0; cursor: pointer; }
+.mark span { position: absolute; top: -1.5rem; inset-inline-start: -2px; background: var(--accent); color: var(--accent-ink); font-size: .74rem;
+  font-weight: 500; padding: .05rem .4rem; border-radius: 5px; white-space: nowrap; opacity: 0; transition: opacity .15s; }
+.mark:hover span, .mark.active span { opacity: 1; }
+.mark.active { border-width: 3px; background: rgba(242, 140, 40, .28); box-shadow: 0 0 0 4px var(--accent-soft), 0 6px 18px rgba(6,16,32,.25); z-index: 2; }
+.mark.dim { opacity: .4; }
+.noimg { background: var(--surface-2); border: 1px dashed var(--line-strong); border-radius: var(--radius); padding: 3rem 1rem; text-align: center; color: var(--muted); }
+.noimg.small { padding: 1rem; width: 72px; height: 72px; display: grid; place-items: center; font-weight: 700; border-style: solid; }

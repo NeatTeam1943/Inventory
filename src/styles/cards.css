@@ -1,0 +1,26 @@
+/* ---------- cards */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: .7rem; }
+.loc-card { display: flex; gap: .75rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem;
+  text-decoration: none; color: inherit; align-items: center; box-shadow: var(--shadow); transition: border-color .12s, transform .12s; }
+.loc-card:hover { border-color: var(--accent); }
+.loc-card strong { font-weight: 600; }
+.loc-card img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+.loc-card.inactive { opacity: .55; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .85rem 1rem; margin-bottom: .8rem; box-shadow: var(--shadow); }
+
+.container { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .4rem 1rem .7rem; margin-bottom: .8rem; box-shadow: var(--shadow); }
+.container h2 { margin: .55rem 0; }
+.checklist { list-style: none; padding: 0; margin: 0; }
+.checklist li { display: flex; justify-content: space-between; padding: .4rem 0; border-bottom: 1px solid var(--line); gap: .5rem; }
+.checklist li:last-child { border-bottom: 0; }
+.checklist li.done span { text-decoration: line-through; color: var(--muted); }
+.checklist li .check { flex: 1; min-width: 0; flex-wrap: wrap; }
+.checklist li button { flex: none; }
+.checklist li.with-team { padding-inline-start: 1.6rem; }
+.team-tag { font-size: .85rem; padding: .1rem .5rem; border-radius: 6px; background: var(--accent-soft); white-space: nowrap; }
+.team-tag.give-back { background: var(--warn-soft); color: var(--warn); }
+.checklist li.done .team-tag { text-decoration: none; color: var(--warn); }
+.checklist li.skipped .check > :not(.team-tag) { color: var(--muted); }
+.not-ticked { max-height: 40vh; overflow-y: auto; margin: 0 0 .75rem; padding-inline-start: 1.2rem; }
+.leaving { background: var(--warn-soft); color: var(--warn); padding: .5rem .75rem; border-radius: var(--radius); }
+.cell { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 0 .4rem; font-size: .8rem; }

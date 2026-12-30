@@ -18,3 +18,12 @@ export function readQr(src: CanvasImageSource, width: number, height: number, ca
   const img = g.getImageData(0, 0, canvas.width, canvas.height);
   return jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' })?.data ?? null;
 }
+
+/** Reads a QR code out of a photo file. A code that is small in the photo is looked for again in a larger copy. */
+export async function readQrPhoto(photo: File): Promise<string | null> {
+  const img = await createImageBitmap(photo);
+  const canvas = document.createElement('canvas');
+  const text = readQr(img, img.width, img.height, canvas) ?? readQr(img, img.width, img.height, canvas, 1600);
+  img.close();
+  return text;
+}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Check } from './ui';
 
 // A filter that takes several values: looks like the selects beside it and opens a list
 // of checkboxes (issue 70). Nothing marked = no filter.
@@ -26,18 +27,17 @@ export function MultiSelect({ label, all, options, value, onChange }: {
     };
   }, [open]);
   const picked = options.filter((o) => value.includes(o.id));
+  const names = picked.map((o) => o.name).join(', ') || all;
   return (
     <div className="multi" ref={box}>
-      <button type="button" ref={button} className="multi-toggle" aria-expanded={open} aria-label={`${label}: ${picked.map((o) => o.name).join(', ') || all}`} onClick={() => setOpen(!open)}>
-        <span>{picked.length ? picked.map((o) => o.name).join(', ') : all}</span>
+      <button type="button" ref={button} className="multi-toggle" aria-expanded={open} aria-label={`${label}: ${names}`} onClick={() => setOpen(!open)}>
+        <span>{names}</span>
       </button>
       {open && (
         <div className="multi-list" role="group" aria-label={label}>
           {options.map((o) => (
-            <label key={o.id} className="check">
-              <input type="checkbox" checked={value.includes(o.id)}
-                onChange={(e) => onChange(e.target.checked ? [...value, o.id] : value.filter((v) => v !== o.id))} /> {o.name}
-            </label>
+            <Check key={o.id} checked={value.includes(o.id)}
+              onChange={(on) => onChange(on ? [...value, o.id] : value.filter((v) => v !== o.id))}>{o.name}</Check>
           ))}
           {picked.length > 0 && <button type="button" className="link" onClick={() => onChange([])}>ניקוי</button>}
         </div>

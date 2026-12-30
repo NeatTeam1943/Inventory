@@ -80,8 +80,3 @@ export interface Borrowed {
   id: number; list_id: number; item_id: number | null; item_name: string; quantity: number; lender: string;
   note: string | null; borrowed_at: string; returned_at: string | null;
 }
-export interface Person {
-  id: string; full_name: string; team: string | null; position: Position | null; is_admin: boolean;
-  status: ProfileStatus; requested_team: string | null; email: string | null; created_at: string;
-}
-export interface Permission { key: string; label: string; grp: string; module: string; sort: number }

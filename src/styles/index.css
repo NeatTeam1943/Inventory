@@ -1,0 +1,35 @@
+/* The look of the site, one file for each part of it.
+   The order matters: when two rules fit the same thing, the later file wins. */
+@import './theme.css';   /* colors of the two themes */
+@import './base.css';
+@import './controls.css';
+@import './header.css';
+@import './login.css';
+@import './layout.css';
+@import './tables.css';
+@import './badges.css';
+@import './stock-rows.css';
+@import './photos.css';
+@import './cards.css';
+@import './forms.css';
+@import './tab-bar.css';
+@import './labels.css';
+@import './tables-phone.css';   /* rows as cards, tables that scroll inside their box */
+@import './feedback.css';
+@import './nowrap.css';   /* short labels stay on one line */
+@import './windows.css';
+@import './photo-areas.css';   /* the areas marked on a photo */
+@import './phone-lists.css';   /* phone: "⋯ עוד", table rows as list items */
+@import './item-picker.css';
+@import './update-bar.css';
+@import './parts-page.css';
+@import './item-photo.css';
+@import './windows-long.css';   /* long and wide windows */
+@import './scan.css';
+@import './place-photo.css';   /* a photo inside a window, the way back from an area */
+@import './area-editor.css';   /* handles of a marked area */
+@import './guide.css';
+@import './area-splitter.css';   /* dividing a photo into drawers */
+@import './places-page.css';
+@import './install.css';   /* installing as an app, a phone's notch */
+@import './photos-computer.css';   /* a place's photo is never taller than the screen */

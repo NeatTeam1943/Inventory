@@ -1,0 +1,23 @@
+/* ---------- controls */
+button, .button {
+  font: inherit; font-size: .93rem; font-weight: 500; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text);
+  border-radius: 8px; padding: .42rem .85rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: .4rem;
+  line-height: 1.35; transition: background .12s, border-color .12s, box-shadow .12s;
+}
+button:hover:not(:disabled), .button:hover { border-color: var(--brand-2); background: var(--surface-2); }
+button:focus-visible, .button:focus-visible, input:focus, select:focus, textarea:focus, a:focus-visible { outline: none; box-shadow: var(--focus); }
+button:disabled { opacity: .5; cursor: default; }
+.primary, button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(.95); border-color: var(--accent); }
+.danger { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
+.big { font-size: 1rem; padding: .7rem 1.4rem; }
+button.link { border: 0; background: none; color: var(--link); padding: 0; text-decoration: underline; font-weight: 400; }
+button.icon { border: 0; font-size: 1.1rem; background: none; }
+input, select, textarea {
+  font: inherit; font-size: .95rem; padding: .45rem .6rem; border: 1px solid var(--line-strong); border-radius: 8px;
+  background: var(--surface); color: var(--text); width: 100%;
+}
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: .8; }
+input[type=checkbox], input[type=radio] { width: auto; accent-color: var(--accent); }
+input[type=color] { padding: 0; width: 2.5rem; height: 2rem; }
+input.tiny { width: 4.5rem; }

@@ -1,0 +1,10 @@
+/* ---------- no broken lines inside short labels (feedback #1) */
+button, .button, .mainnav a span, .check, .badge { white-space: nowrap; }
+.toolbar > button, .toolbar > .button, .page-head .actions > * { flex-shrink: 0; }
+.check { flex-shrink: 0; }
+@media (max-width: 1180px) and (min-width: 901px) {
+  .mainnav a { padding: 0 .5rem; }
+  .mainnav .lg { display: none; }
+  .mainnav .sm { display: inline; }
+  .who-name { display: none; }
+}

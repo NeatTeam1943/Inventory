@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { setSwipeOn, useSwipeOn } from '../lib/swipeTabs';
 import { useSession } from '../lib/session';
-import { Modal } from './ui';
+import { setSwipeOn, useSwipeOn } from '../lib/swipeTabs';
+import { Check, Modal } from './ui';
 
 const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('');
 
@@ -18,9 +18,7 @@ export function MySettingsButton() {
       {open && createPortal(
         <Modal title="ההגדרות שלי" onClose={() => setOpen(false)}>
           <p className="muted">{me.full_name}</p>
-          <label className="check">
-            <input type="checkbox" checked={swipe} onChange={(e) => setSwipeOn(e.target.checked)} /> בטלפון: החלקה לצדדים עוברת בין הדפים
-          </label>
+          <Check checked={swipe} onChange={setSwipeOn}>בטלפון: החלקה לצדדים עוברת בין הדפים</Check>
           <p className="muted">רק אצלך, במכשיר הזה.</p>
           <div className="actions"><button onClick={signOut}>יציאה מהחשבון</button></div>
         </Modal>, document.body)}

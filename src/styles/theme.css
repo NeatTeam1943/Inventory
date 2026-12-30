@@ -1,0 +1,51 @@
+/* Teamlay (טימלאי). Two themes: light (default) and "neat" (dark blue + light orange). */
+:root {
+  --brand: #102a4c;          /* team navy */
+  --brand-2: #1d4373;
+  --accent: #f28c28;         /* team orange */
+  --accent-ink: #ffffff;     /* text on accent */
+  --accent-soft: #fff1e3;
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;      /* table heads, hovers */
+  --text: #16202e;
+  --muted: #5f6b7a;
+  --line: #e3e7ed;
+  --line-strong: #cfd6df;
+  --link: #1d4373;
+  --nav-text: #4a5666;
+  --bad: #c62828; --bad-soft: #fdecec;
+  --ok: #2e7d32;
+  --warn: #b26a00; --warn-soft: #fff8e1;
+  --shadow: 0 1px 2px rgba(16, 42, 76, .06), 0 1px 1px rgba(16, 42, 76, .04);
+  --shadow-lg: 0 12px 32px rgba(16, 42, 76, .18);
+  --radius: 10px;
+  --focus: 0 0 0 3px rgba(242, 140, 40, .35);
+  color-scheme: light;
+  font-family: "Rubik", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-size: 15px;
+  color: var(--text); background: var(--bg);
+}
+[data-theme="neat"] {
+  --brand: #ffb46b;
+  --brand-2: #ffc58f;
+  --accent: #ff9b3d;
+  --accent-ink: #0a1a33;
+  --accent-soft: rgba(255, 155, 61, .14);
+  --bg: #0a1a33;
+  --surface: #10264a;
+  --surface-2: #142e58;
+  --text: #ffe3c7;
+  --muted: #c3a689;
+  --line: #1f3d6b;
+  --line-strong: #2b4f85;
+  --link: #ffb46b;
+  --nav-text: #d9bc9e;
+  --bad: #ff8a80; --bad-soft: rgba(255, 138, 128, .14);
+  --ok: #8fd694;
+  --warn: #ffd180; --warn-soft: rgba(255, 209, 128, .12);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .25);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, .45);
+  --focus: 0 0 0 3px rgba(255, 155, 61, .4);
+  color-scheme: dark;
+}

@@ -1,0 +1,12 @@
+/* ---------- installing as an app */
+.install-bar { display: none; }
+@media (max-width: 900px) {
+  .install-bar { display: flex; align-items: center; gap: .6rem; margin-bottom: .7rem; padding: .4rem .4rem; padding-inline-start: .8rem;
+    background: var(--accent-soft); border-radius: var(--radius); font-weight: 500; font-size: .93rem; }
+  .install-bar > span { flex: 1; min-width: 0; }
+}
+.install-steps { margin: 0; padding-inline-start: 1.3rem; display: grid; gap: .7rem; line-height: 1.5; }
+.install-steps .icon-svg { vertical-align: -.2em; color: var(--accent); }
+/* the page reaches the screen edges (viewport-fit=cover), so keep clear of a phone's notch */
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+.update-bar { top: calc(.5rem + env(safe-area-inset-top)); }

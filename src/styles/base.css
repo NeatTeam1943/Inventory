@@ -1,0 +1,12 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); -webkit-font-smoothing: antialiased; }
+a { color: var(--link); text-underline-offset: 2px; }
+h1 { font-size: 1.45rem; font-weight: 600; letter-spacing: -.01em; margin: 0 0 .4rem; }
+h2 { font-size: 1.05rem; font-weight: 600; margin: 1.5rem 0 .6rem; }
+h3 { font-size: 1rem; font-weight: 600; margin: 0 0 .5rem; }
+code { font-size: .85em; background: var(--surface-2); padding: 0 .3rem; border-radius: 4px; }
+.muted { color: var(--muted); font-size: .92em; }
+.bad { color: var(--bad); font-weight: 600; }
+.warn { color: var(--warn); }
+.pad { padding: 1rem; }
+.center { max-width: 440px; margin: 14vh auto; text-align: center; padding: 1.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }

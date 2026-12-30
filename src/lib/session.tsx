@@ -1,7 +1,7 @@
-import { setPlaces } from './labels';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { cached, clearCache, keepFor, onReturnToTab } from './cache';
+import { clearCache, onReturnToTab } from './cache';
+import { setPlaces } from './placeNames';
 import { supabase } from './supabase';
 import { api } from './api';
 import type { AreaLabel, ItemType, Location, Me, State, Team } from './types';
@@ -127,30 +127,4 @@ export function useSession(): Ctx {
   const c = useContext(SessionCtx);
   if (!c) throw new Error('useSession outside provider');
   return c;
-}
-
-// Load data with a reload function; errors are shown by the caller.
-// With a cacheKey (unique per query), a page opened before shows its last data
-// at once while it reloads. Don't use one where rows copy the data into inputs.
-export function useLoad<T>(fn: () => Promise<T>, deps: unknown[], cacheKey?: string): { data: T | undefined; error: string | null; reload: () => void } {
-  const [data, setData] = useState<T | undefined>(() => cached<T>(cacheKey));
-  const [error, setError] = useState<string | null>(null);
-  const [tick, setTick] = useState(0);
-  const loadedAt = useRef(0);
-  const quiet = useRef(false);   // the next load is a background refresh: keep the page if it fails
-  useEffect(() => {
-    let alive = true;
-    const hideError = quiet.current;
-    quiet.current = false;
-    const before = cached<T>(cacheKey);
-    if (before !== undefined) setData(before);
-    const keep = keepFor(cacheKey);
-    loadedAt.current = Date.now();
-    fn().then((d) => { keep(d); if (alive) { setData(d); setError(null); } })
-      .catch((e: Error) => { if (alive && !hideError) setError(e.message); });
-    return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, tick]);
-  useEffect(() => onReturnToTab(() => loadedAt.current, () => { quiet.current = true; setTick((t) => t + 1); }), []);
-  return { data, error, reload: () => setTick((t) => t + 1) };
 }
