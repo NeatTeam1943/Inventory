@@ -33,6 +33,8 @@ async function openPage(e) {
   e.waitUntil(fromNet.then((res) => (res.ok ? savePage(res.clone()) : undefined)).catch(() => {}));
   const saved = await caches.match(PAGE, { cacheName: CACHE, ignoreVary: true });
   if (!saved) return fromNet;
+  // the person asked for the new version (?v=): a slow connection must not bring the old one back
+  if (new URL(e.request.url).searchParams.has('v')) return fromNet.catch(() => saved);
   const slow = new Promise((r) => setTimeout(() => r(saved), SLOW_MS));
   return Promise.race([fromNet.catch(() => saved), slow]);
 }

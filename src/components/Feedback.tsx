@@ -36,7 +36,9 @@ function pinFixed(): () => void {
   }
   // the copy shows a list's first option unless the chosen one is marked (issue 47)
   for (const el of Array.from(document.body.querySelectorAll('select'))) { el.dataset.shotPicked = String(el.selectedIndex); tagged.push(el); }
-  return () => tagged.forEach((el) => { delete el.dataset.shotPin; delete el.dataset.shotShift; delete el.dataset.shotPicked; });
+  // the same for tick boxes, which are copied as they were when the page opened (issue 119)
+  for (const el of Array.from(document.body.querySelectorAll<HTMLInputElement>('input[type=checkbox]'))) { el.dataset.shotTicked = el.checked ? '1' : '0'; tagged.push(el); }
+  return () => tagged.forEach((el) => { delete el.dataset.shotPin; delete el.dataset.shotShift; delete el.dataset.shotPicked; delete el.dataset.shotTicked; });
 }
 
 function placePinned(root: Node) {
@@ -46,6 +48,14 @@ function placePinned(root: Node) {
   body.style.transform = 'none';   // the page's own scroll is handled by the crop, only inner scrolling is copied
   for (const el of Array.from(root.querySelectorAll<HTMLSelectElement>('select[data-shot-picked]'))) {
     Array.from(el.querySelectorAll('option')).forEach((o, i) => o.toggleAttribute('selected', i === Number(el.dataset.shotPicked)));
+  }
+  for (const el of Array.from(root.querySelectorAll<HTMLInputElement>('input[data-shot-ticked]'))) {
+    el.toggleAttribute('checked', el.dataset.shotTicked === '1');
+    el.checked = el.dataset.shotTicked === '1';
+  }
+  // The pictures are public (issues of an open repository): no email addresses in them.
+  for (const el of Array.from(root.querySelectorAll<HTMLElement>('[data-private]'))) {
+    if (el instanceof HTMLInputElement) { el.value = ''; el.removeAttribute('value'); } else el.textContent = '•••';
   }
   const noBars = document.createElement('style');   // scrollable windows: no scrollbars in the picture
   noBars.textContent = '*{scrollbar-width:none!important}*::-webkit-scrollbar{display:none!important}';
