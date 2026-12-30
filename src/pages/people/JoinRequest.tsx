@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { TeamSelect } from '../../components/TeamSelect';
 import { api } from '../../lib/api';
 import { useSession } from '../../lib/session';
 import type { Person, Position } from '../../lib/types';
 import type { Action } from '../../lib/useAction';
-import { PositionSelect, positionsToGive, TeamSelect } from './selects';
+import { PositionSelect, positionsToGive } from './PositionSelect';
 
 /** Someone who asked to join: approve as a new person, or as someone who was added ahead of time. */
 export function JoinRequest({ person, invited, action, onDone }: { person: Person; invited: Person[]; action: Action; onDone: () => void }) {

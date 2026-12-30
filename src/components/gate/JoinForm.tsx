@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { ErrorBox, Field } from '../../components/ui';
+import { TeamSelect } from '../TeamSelect';
+import { ErrorBox, Field } from '../ui';
 import { api } from '../../lib/api';
 import { useSession } from '../../lib/session';
 import { useAction } from '../../lib/useAction';
 import { useLoad } from '../../lib/useLoad';
-import { TeamSelect } from './selects';
 
 // First screen for someone signed in without a profile.
 export function JoinForm({ rejected }: { rejected: boolean }) {

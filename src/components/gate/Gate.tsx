@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useSession } from '../../lib/session';
 import { configured } from '../../lib/supabase';
-import { JoinForm } from '../../pages/people/JoinForm';
+import { JoinForm } from './JoinForm';
 import { Login } from './Login';
 
 /** Lets into the site only someone who signed in and was approved. Everyone else sees what they are missing. */

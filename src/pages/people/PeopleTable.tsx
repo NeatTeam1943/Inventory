@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { TeamSelect } from '../../components/TeamSelect';
 import { Badge } from '../../components/ui';
 import { api } from '../../lib/api';
 import { positionLabel, statusLabel } from '../../lib/labels';
@@ -6,7 +7,7 @@ import { useSession } from '../../lib/session';
 import { nameOfTeam } from '../../lib/teams';
 import type { Person } from '../../lib/types';
 import type { Action } from '../../lib/useAction';
-import { PositionSelect, TeamSelect } from './selects';
+import { PositionSelect } from './PositionSelect';
 
 export function PeopleTable({ people, action, onDone }: { people: Person[]; action: Action; onDone: () => void }) {
   const { can } = useSession();

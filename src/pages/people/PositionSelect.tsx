@@ -1,16 +1,6 @@
-import { LabelOptions, Options } from '../../components/ui';
+import { LabelOptions } from '../../components/ui';
 import { POSITIONS, positionLabel } from '../../lib/labels';
-import type { Position, Team } from '../../lib/types';
-
-/** One team, or '' for none. */
-export function TeamSelect({ teams, none, value, onChange }: { teams: Team[]; none: string; value: string; onChange: (id: string) => void }) {
-  return (
-    <select value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="">{none}</option>
-      <Options of={teams} />
-    </select>
-  );
-}
+import type { Position } from '../../lib/types';
 
 export function PositionSelect({ value, onChange, positions = POSITIONS }: { value: Position; onChange: (p: Position) => void; positions?: Position[] }) {
   return (

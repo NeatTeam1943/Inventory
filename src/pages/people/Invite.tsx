@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { TeamSelect } from '../../components/TeamSelect';
 import { api } from '../../lib/api';
 import { useSession } from '../../lib/session';
 import type { Position } from '../../lib/types';
 import type { Action } from '../../lib/useAction';
-import { PositionSelect, positionsToGive, TeamSelect } from './selects';
+import { PositionSelect, positionsToGive } from './PositionSelect';
 
 /** Adding someone ahead of time, so they get in without waiting for approval. */
 export function Invite({ action, onDone }: { action: Action; onDone: () => void }) {
