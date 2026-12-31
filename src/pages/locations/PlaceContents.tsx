@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { StockDialog } from '../../components/stock';
-import { Badge, Empty, Options } from '../../components/ui';
+import { Badge, Empty, Options, Weight } from '../../components/ui';
 import { fmtQty } from '../../lib/format';
 import { placeName } from '../../lib/placeNames';
 import { byName } from '../../lib/places';
@@ -58,7 +58,7 @@ function StockTable({ loc, place, showArea, onDialog }: { loc: Location; place: 
             return (
               <tr key={s.id} className={s.is_overdue ? 'overdue' : ''}>
                 <td><Link to={`/item/${s.item_id}`}>{s.item_name}</Link>{s.notes && <div className="muted">{s.notes}</div>}</td>
-                <td className="qty">{fmtQty(s.quantity)}</td>
+                <td className="qty">{fmtQty(s.quantity)}<Weight quantity={s.quantity} unitWeight={s.unit_weight_g} /></td>
                 {showArea && <td data-label="איפה">{at ? <button className="link" onClick={() => place.setArea(at.id)}>{at.name}</button> : '—'}</td>}
                 <td><Badge color={s.state_color}>{s.state_name}</Badge></td>
                 <td className="hide-sm">{s.is_away ? placeName(s.home_location_id, s.home_name ?? '') : s.home_location_id ? 'כאן' : '—'}</td>

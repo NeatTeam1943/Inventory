@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ItemPhoto } from '../../components/photo/ItemPhoto';
 import { LocationImage, type Mark } from '../../components/photo/LocationImage';
 import { PlaceSelect } from '../../components/PlaceSelect';
-import { Badge, Empty } from '../../components/ui';
+import { Badge, Empty, Weight } from '../../components/ui';
 import { areaMark } from '../../lib/areaLabels';
 import { fmtQty } from '../../lib/format';
 import { placeName } from '../../lib/placeNames';
@@ -79,7 +79,7 @@ function StockRow({ stock: s, isShown, onShow }: { stock: Stock; isShown: boolea
           <span className="muted"> (שייך ל<button className="link" title="הצגה בתמונה" onClick={(e) => { e.stopPropagation(); onShow(s.home_location_id); }}>{placeName(s.home_location_id)}</button>)</span>
         )}
       </td>
-      <td>{fmtQty(s.quantity)}</td>
+      <td>{fmtQty(s.quantity)}<Weight quantity={s.quantity} unitWeight={s.unit_weight_g} /></td>
       <td><Badge color={s.state_color}>{s.state_name}</Badge></td>
       <td className="muted">{s.notes}</td>
     </tr>

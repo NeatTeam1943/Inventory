@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Badge } from '../../components/ui';
+import { Badge, Weight } from '../../components/ui';
 import { fmtDate, fmtQty } from '../../lib/format';
 import { kindLabel } from '../../lib/labels';
 import { placeName } from '../../lib/placeNames';
@@ -16,7 +16,7 @@ export function StockRow({ stock: s, busy, mayUpdate, onShow, onReturn, onMove, 
   return (
     <div className={'stock-row' + (s.is_away ? ' away' : '') + (s.is_overdue ? ' overdue' : '')}>
       <div className="stock-main" onClick={onShow}>
-        <strong className="qty">{fmtQty(s.quantity)}</strong>
+        <strong className="qty">{fmtQty(s.quantity)}<Weight quantity={s.quantity} unitWeight={s.unit_weight_g} /></strong>
         <div>
           <div>
             <Link to={`/location/${s.location_id}`} onClick={(e) => e.stopPropagation()}>{placeName(s.location_id, s.location_name)}</Link>
