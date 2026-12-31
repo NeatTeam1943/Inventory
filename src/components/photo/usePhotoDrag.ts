@@ -26,6 +26,7 @@ export function usePhotoDrag({ selected, keepFocus = false, onDraw, onChange }: 
   };
   const changed = (c: Change, e: PointerEvent) => dragRect(c.was, c.grip, c.from, pointAt(e));
   const stopDrawing = () => { setStart(null); setDraft(null); };
+  const cancel = () => { stopDrawing(); setChange(null); };
 
   const handlers = {
     onPointerDown: (e: PointerEvent) => {
@@ -50,8 +51,8 @@ export function usePhotoDrag({ selected, keepFocus = false, onDraw, onChange }: 
         onDraw(rectBetween(start, pointAt(e)));
       }
     },
-    onPointerCancel: () => { stopDrawing(); setChange(null); },
+    onPointerCancel: cancel,
   };
   /** The square being drawn, and the one being resized or moved, while the finger is down. */
-  return { box, handlers, draft, changing: change as Square | null };
+  return { box, handlers, draft, changing: change as Square | null, cancel };
 }

@@ -5,7 +5,9 @@ import { areaName, type Area } from './areas';
 import { AreaSplitter } from './AreaSplitter';
 import { AreaTable } from './AreaTable';
 import { Grips, sideClass } from './marks';
+import { PhotoZoom } from './PhotoZoom';
 import { usePhotoDrag } from './usePhotoDrag';
+import { usePhotoZoom } from './usePhotoZoom';
 
 // Several named areas on one photo (the places inside a place). Drag on the
 // photo to add an area; every area stays drawn and numbered. Tap an area or
@@ -20,7 +22,8 @@ export function AreaEditor({ src, areas, onChange }: { src: string; areas: Area[
   const isLit = (a: Area) => selected === a.key || target === a.key;
 
   const place = (drawn: Rect) => {
-    if (drawn.w < MIN_SIDE || drawn.h < MIN_SIDE) { setSelected(null); return; }   // a tap, not a box
+    const least = MIN_SIDE / view.zoom;   // on the screen it is always the same size
+    if (drawn.w < least || drawn.h < least) { setSelected(null); return; }   // a tap, not a box
     const rect = roundRect(drawn);
     if (targetArea) {
       patch(targetArea.key, { rect });
@@ -32,12 +35,13 @@ export function AreaEditor({ src, areas, onChange }: { src: string; areas: Area[
     }
     setTarget(null);
   };
-  const { box, handlers, draft, changing } = usePhotoDrag({
+  const { box, handlers, draft, changing, cancel } = usePhotoDrag({
     selected: selectedArea?.rect ? { key: selectedArea.key, rect: selectedArea.rect } : null,
     keepFocus: true,
     onDraw: place,
     onChange: ({ key, rect }, before) => { if (!sameRect(rect, roundRect(before))) patch(key, { rect }); },
   });
+  const view = usePhotoZoom(box, cancel);
 
   // Many equal drawers without drawing each one (issue 83): the frame is the square that was
   // just drawn around them, or the whole photo. A saved area is never replaced, it may hold parts.
@@ -52,23 +56,25 @@ export function AreaEditor({ src, areas, onChange }: { src: string; areas: Area[
 
   return (
     <div className="area-editor">
-      <div ref={box} className="locimg picker" {...handlers}>
-        <img src={src} alt="" draggable={false} />
-        {areas.map((a, i) => {
-          if (!a.rect) return null;
-          const rect = changing?.key === a.key ? changing.rect : a.rect;
-          const free = selected === a.key && !target;   // can be resized and moved now
-          return (
-            // while an area is being marked again, the others don't get in the way of drawing
-            <button type="button" key={a.key} className={'mark area' + (isLit(a) ? ' active' : '') + (target ? ' still' : '') + sideClass(rect)}
-              style={rectStyle(rect)} data-grip={free ? 'move' : undefined} onClick={() => setSelected(a.key)}>
-              <span>{a.name || i + 1}</span>
-              {free && <Grips />}
-            </button>
-          );
-        })}
-        {draft && <div className="mark active" style={rectStyle(draft)} />}
-      </div>
+      <PhotoZoom src={src} view={view}>
+        <div ref={box} className="locimg picker" {...handlers}>
+          <img src={src} alt="" draggable={false} />
+          {areas.map((a, i) => {
+            if (!a.rect) return null;
+            const rect = changing?.key === a.key ? changing.rect : a.rect;
+            const free = selected === a.key && !target;   // can be resized and moved now
+            return (
+              // while an area is being marked again, the others don't get in the way of drawing
+              <button type="button" key={a.key} className={'mark area' + (isLit(a) ? ' active' : '') + (target ? ' still' : '') + sideClass(rect)}
+                style={rectStyle(rect)} data-grip={free ? 'move' : undefined} onClick={() => setSelected(a.key)}>
+                <span>{a.name || i + 1}</span>
+                {free && <Grips />}
+              </button>
+            );
+          })}
+          {draft && <div className="mark active" style={rectStyle(draft)} />}
+        </div>
+      </PhotoZoom>
       <div className="area-side">
         <small className="muted">
           {target

@@ -35,10 +35,11 @@ export type Grip = (typeof GRIPS)[number] | 'move';
 export function dragRect(was: Rect, grip: Grip, from: Point, to: Point): Rect {
   const dx = to.x - from.x, dy = to.y - from.y;
   if (grip === 'move') return { ...was, x: clamp(was.x + dx, 0, 1 - was.w), y: clamp(was.y + dy, 0, 1 - was.h) };
+  const leastW = Math.min(MIN_SIDE, was.w), leastH = Math.min(MIN_SIDE, was.h);   // one that was drawn smaller, on a zoomed photo, may stay so
   let left = was.x, top = was.y, right = was.x + was.w, bottom = was.y + was.h;
-  if (grip.includes('w')) left = clamp(left + dx, 0, right - MIN_SIDE);
-  if (grip.includes('e')) right = clamp(right + dx, left + MIN_SIDE, 1);
-  if (grip.includes('n')) top = clamp(top + dy, 0, bottom - MIN_SIDE);
-  if (grip.includes('s')) bottom = clamp(bottom + dy, top + MIN_SIDE, 1);
+  if (grip.includes('w')) left = clamp(left + dx, 0, right - leastW);
+  if (grip.includes('e')) right = clamp(right + dx, left + leastW, 1);
+  if (grip.includes('n')) top = clamp(top + dy, 0, bottom - leastH);
+  if (grip.includes('s')) bottom = clamp(bottom + dy, top + leastH, 1);
   return { x: left, y: top, w: right - left, h: bottom - top };
 }
