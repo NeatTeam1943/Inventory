@@ -3,6 +3,7 @@ import { PhotoInput } from '../../components/photo/PhotoInput';
 import type { StockDialog } from '../../components/stock';
 import { MoreActions } from '../../components/ui';
 import { api } from '../../lib/api';
+import { ask } from '../../lib/ask';
 import { saveLocationPhoto } from '../../lib/images';
 import { placeName } from '../../lib/placeNames';
 import { useSession } from '../../lib/session';
@@ -35,7 +36,7 @@ export function LocationActions({ loc, place, action, mayTake, onTake, onDialog,
       {isStorage && mayTake && <button className="primary" data-tour="take" onClick={onTake}>לקחת מכאן</button>}
       {mayMove && awayCount > 0 && (
         <button className={isStorage ? '' : 'primary'} data-tour="return-all" disabled={busy}
-          onClick={() => window.confirm('להחזיר כל מה שכאן לבית שלו?') && run(returnAll, place.reload)}>
+          onClick={async () => await ask({ title: 'להחזיר כל מה שכאן לבית שלו?', yes: 'להחזיר הכל' }) && run(returnAll, place.reload)}>
           להחזיר הכל למקום ({awayCount})
         </button>
       )}
@@ -52,7 +53,7 @@ export function LocationActions({ loc, place, action, mayTake, onTake, onDialog,
         {loc.can_edit && <button onClick={onEdit}>עריכה</button>}
         {loc.can_edit && <PhotoInput pickLabel="בחירת תמונה" disabled={busy} onPhoto={(file) => run(() => uploadPhoto(file))} />}
         {can('inventory.manage') && (
-          <button className="danger" onClick={() => window.confirm(deleteQuestion(loc, place.size - 1)) && run(deletePlace)}>מחיקה</button>
+          <button className="danger" onClick={async () => await ask({ title: deleteQuestion(loc, place.size - 1), yes: 'מחיקה', danger: true }) && run(deletePlace)}>מחיקה</button>
         )}
       </MoreActions>
     </div>

@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { practice } from '../../lib/practice';
 import { useSwipeOn, useSwipeTabs } from '../../lib/swipeTabs';
+import { AskWindow } from '../AskWindow';
 import { PageBoundary } from '../ErrorBoundary';
 import { InstallBar } from '../Install';
 import { Header } from './Header';
@@ -18,6 +19,7 @@ export function Shell({ children }: { children: ReactNode }) {
         {!practice && <InstallBar />}
         <PageBoundary>{children}</PageBoundary>
       </main>
+      <AskWindow />
     </>
   );
 }

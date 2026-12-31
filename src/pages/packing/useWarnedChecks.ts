@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api, ApiError } from '../../lib/api';
+import { ask } from '../../lib/ask';
 import { fmtQty } from '../../lib/format';
 import { fateOfTheRest, isOpen, nextStep, roundOf } from '../../lib/packing';
 import { useSession } from '../../lib/session';
@@ -58,7 +59,7 @@ export function useWarnedChecks({ list, items, boxes, action, reload, tick, forg
     });
   };
 
-  const closeRound = () => {
+  const closeRound = async () => {
     const step = list && nextStep[list.status];
     if (!step) return;
     const round = roundOf(list);
@@ -66,8 +67,8 @@ export function useWarnedChecks({ list, items, boxes, action, reload, tick, forg
     const openBoxes = round.isLocked || round.isReturn ? [] : (boxes ?? []).filter((c) => !c.checked && !c.stayed);
     const mayBeLost = round.isEvent && !round.isPackingOut && openItems.length > 0;
     if (openItems.length === 0 && openBoxes.length === 0) {
-      const question = (leaving ? leaving + '\n' : '') + (round.isReturn ? 'לסיים את ההחזרה' : step.label) + '?';
-      if (window.confirm(question)) void action.run(() => afterTicks(() => api.setPackingStatus(list.id, step.to)), reload);
+      const title = (round.isReturn ? 'לסיים את ההחזרה' : step.label) + '?';
+      if (await ask({ title, note: leaving, yes: 'כן, להמשיך' })) void action.run(() => afterTicks(() => api.setPackingStatus(list.id, step.to)), reload);
       return;
     }
     setWarning({

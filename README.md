@@ -87,6 +87,7 @@ src/lib/                                 קוד בלי מסך
   api/                                   כל הפניות למסד הנתונים, קובץ לכל נושא. רק כאן מדברים עם Supabase
   session.tsx, useLoad.ts, useAction.ts  מי מחובר, טעינת נתונים, הרצת פעולה עם הודעת שגיאה
   guide/, practice/                      הצעדים של ההדרכה, והסדנה המומצאת שהיא רצה עליה
+  ask.ts                                 שאלה לפני פעולה שקשה לבטל, בחלון של האתר (במקום window.confirm)
   places.ts, packing.ts, rect.ts …       חוקים וחישובים, בלי React
   labels.ts, format.ts, placeNames.ts    שמות בעברית, מספרים ותאריכים, שמות של מקומות
 src/practice/                            האתר בתוך המסגרת של ההדרכה

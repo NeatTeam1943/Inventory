@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { Badge, MoreActions } from '../../components/ui';
 import { api } from '../../lib/api';
+import { ask, type Question } from '../../lib/ask';
 import { fmtDateTime } from '../../lib/format';
 import { packingStatusLabel } from '../../lib/labels';
 import { nextStep, type Round } from '../../lib/packing';
@@ -19,7 +20,7 @@ export function PackingHead({ list, round, packing, editable, onClose, onAddBox,
   const { isReturn } = round;
   const step = nextStep[list.status];
   const manages = can(isReturn ? 'inventory.move' : 'inventory.pack');
-  const remove = (question: string) => window.confirm(question) && action.run(async () => { await api.deletePackingList(list.id); await reloadLookups(); }, () => nav('/packing'));
+  const remove = async (question: Question) => await ask(question) && action.run(async () => { await api.deletePackingList(list.id); await reloadLookups(); }, () => nav('/packing'));
   return (
     <div className="page-head">
       <div>
@@ -37,7 +38,7 @@ export function PackingHead({ list, round, packing, editable, onClose, onAddBox,
           <>
             <button className="primary" data-tour="next-step" disabled={action.busy || !packing.items || !packing.boxes} onClick={onClose}>{isReturn ? 'סיום ההחזרה' : step.label}</button>
             {list.status === 'packed_home' && (
-              <button disabled={action.busy} onClick={() => window.confirm('להחזיר הכל למקום בבת אחת, בלי צ׳קליסט?') && action.run(() => api.setPackingStatus(list.id, 'unpacked'), reload)}>להחזיר הכל בבת אחת</button>
+              <button disabled={action.busy} onClick={async () => await ask({ title: 'להחזיר הכל למקום בבת אחת, בלי צ׳קליסט?', yes: 'להחזיר הכל' }) && action.run(() => api.setPackingStatus(list.id, 'unpacked'), reload)}>להחזיר הכל בבת אחת</button>
             )}
             {step.back && <button disabled={action.busy} onClick={() => action.run(() => api.setPackingStatus(list.id, step.back!.to), reload)}>{step.back.label}</button>}
           </>
@@ -45,7 +46,7 @@ export function PackingHead({ list, round, packing, editable, onClose, onAddBox,
         {editable && <button onClick={onAddBox}>+ ארגז</button>}
         {editable && <button onClick={onAddItem}>+ פריט</button>}
         {isReturn && round.isUnpacking && manages && (
-          <button disabled={action.busy} onClick={() => remove('לבטל את הצ׳קליסט? מה שכבר סומן נשאר במקומו.')}>ביטול הצ׳קליסט</button>
+          <button disabled={action.busy} onClick={() => remove({ title: 'לבטל את הצ׳קליסט?', note: 'מה שכבר סומן נשאר במקומו.', yes: 'ביטול הצ׳קליסט', danger: true })}>ביטול הצ׳קליסט</button>
         )}
         {!isReturn && can('inventory.pack') && (
           <MoreActions>
@@ -57,7 +58,10 @@ export function PackingHead({ list, round, packing, editable, onClose, onAddBox,
   );
 }
 
-function deleteQuestion(list: PackingList, round: Round): string {
+function deleteQuestion(list: PackingList, round: Round): Question {
   const inBoxes = round.isEvent && !round.isOver && !(round.isPackingOut && list.checked_count === 0);
-  return `למחוק את "${list.name}"? אי אפשר לבטל מחיקה.` + (inBoxes ? '\nמה שנארז יירשם במערכת כאילו חזר למקום שלו.' : '');
+  return {
+    title: `למחוק את "${list.name}"?`, yes: 'מחיקה', danger: true,
+    note: 'אי אפשר לבטל מחיקה.' + (inBoxes ? '\nמה שנארז יירשם במערכת כאילו חזר למקום שלו.' : ''),
+  };
 }

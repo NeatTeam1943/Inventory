@@ -3,6 +3,7 @@ import { ErrorBox } from '../../components/ui';
 import { api } from '../../lib/api';
 import { useSession } from '../../lib/session';
 import { useAction } from '../../lib/useAction';
+import { ask } from '../../lib/ask';
 import { HomesEditor } from './HomesEditor';
 import { ItemFields } from './ItemFields';
 import { useItemDraft } from './useItemDraft';
@@ -29,7 +30,7 @@ export function ItemEditPage() {
         {id && <button onClick={() => nav(`/item/${id}`)}>לדף החלק</button>}
         {id && can('inventory.manage') && (
           <button className="danger" disabled={busy}
-            onClick={() => window.confirm('למחוק את החלק? אפשר רק כשאין לו מלאי.') && run(() => api.deleteItem(id), () => nav('/'))}>מחיקה</button>
+            onClick={async () => await ask({ title: 'למחוק את החלק?', note: 'אפשר רק כשאין לו מלאי.', yes: 'מחיקה', danger: true }) && run(() => api.deleteItem(id), () => nav('/'))}>מחיקה</button>
         )}
       </div>
       <HomesEditor itemId={id} />
