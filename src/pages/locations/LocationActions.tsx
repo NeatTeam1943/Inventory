@@ -20,6 +20,7 @@ export function LocationActions({ loc, place, action, mayTake, onTake, onDialog,
   const { busy, run } = action;
   const { id } = loc;
   const mayMove = can('inventory.move'), mayAdjust = can('inventory.adjust');
+  const mayCreate = can('inventory.edit_team') || can('inventory.edit_all');
   const isStorage = loc.kind === 'storage';
   const target = place.area ?? id;   // the area that is open, or the whole place
   const awayCount = place.awayHere.length;
@@ -45,6 +46,7 @@ export function LocationActions({ loc, place, action, mayTake, onTake, onDialog,
       )}
       {isStorage && mayAdjust && <button onClick={addNew}>+ הכנסת חלק לכאן</button>}
       <MoreActions>
+        {isStorage && mayCreate && <Link className="button" to={`/item/new?home=${target}`}>+ חלק חדש שגר כאן</Link>}
         {!isStorage && mayAdjust && <button onClick={addNew}>הוספת מלאי חדש לכאן</button>}
         {mayTake && <button onClick={() => onDialog({ kind: 'moveAll', locationId: id, locationName: loc.name })}>להעביר הכל ל…</button>}
         {mayAdjust && <button disabled={busy} onClick={() => run(() => api.markCounted(id), place.reload)}>סיימנו לספור</button>}

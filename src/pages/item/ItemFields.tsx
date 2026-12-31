@@ -8,7 +8,7 @@ type FieldsOfType<T> = { [K in keyof Item]: Item[K] extends T ? K : never }[keyo
 type TextField = FieldsOfType<string | null>;
 type NumberField = FieldsOfType<number | null>;
 
-export function ItemFields({ draft, set }: { draft: Partial<Item>; set: SetField }) {
+export function ItemFields({ draft, set, focusName = false }: { draft: Partial<Item>; set: SetField; focusName?: boolean }) {
   const { itemTypes } = useSession();
   const text = (field: TextField) => ({ value: draft[field] ?? '', onChange: (e: { target: { value: string } }) => set(field, e.target.value) });
   const number = (field: NumberField): InputHTMLAttributes<HTMLInputElement> => ({
@@ -16,7 +16,7 @@ export function ItemFields({ draft, set }: { draft: Partial<Item>; set: SetField
   });
   return (
     <>
-      <Field label="שם *"><input {...text('name')} /></Field>
+      <Field label="שם *"><input autoFocus={focusName} {...text('name')} /></Field>
       <Field label="תיאור"><textarea rows={2} {...text('description')} /></Field>
       <Field label="סוג חלק *">
         <select value={draft.item_type_id ?? ''} onChange={(e) => set('item_type_id', Number(e.target.value))}>
