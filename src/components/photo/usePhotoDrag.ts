@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent } from 'react';
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { clamp, dragRect, rectBetween, roundRect, type Grip, type Point } from '../../lib/rect';
 import type { Rect } from '../../lib/types';
 import { gripAt, isOnMark } from './marks';
@@ -9,10 +9,11 @@ interface Change extends Square { grip: Grip; from: Point; was: Rect }
 
 /** Drawing a new square on a photo by dragging, and resizing or moving the one that is selected.
  *  Give `box` and `handlers` to the element around the photo. */
-export function usePhotoDrag({ selected, keepFocus = false, onDraw, onChange }: {
+export function usePhotoDrag({ selected, keepFocus = false, onDraw, onDelete, onChange }: {
   selected: Square | null;               // the one that can be changed
   keepFocus?: boolean;                   // a field beside the photo stays in use while drawing
   onDraw: (rect: Rect) => void;          // as it was drawn, also when it is only a tap
+  onDelete?: () => void;                 // Backspace or Delete, after a click on the photo (issue 161)
   onChange: (after: Square, before: Rect) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -28,10 +29,17 @@ export function usePhotoDrag({ selected, keepFocus = false, onDraw, onChange }: 
   const stopDrawing = () => { setStart(null); setDraft(null); };
 
   const handlers = {
+    tabIndex: -1,   // can get the keys, but Tab doesn't stop here
+    onKeyDown: (e: KeyboardEvent) => {
+      if ((e.key !== 'Backspace' && e.key !== 'Delete') || !selected || start || change) return;
+      e.preventDefault();
+      onDelete?.();
+    },
     onPointerDown: (e: PointerEvent) => {
       const grip = gripAt(e);
       if (!grip && isOnMark(e)) return;   // a tap on another square picks it
       if (keepFocus) e.preventDefault();
+      if (e.pointerType !== 'touch') box.current!.focus({ preventScroll: true });   // the keys are for the photo now, not for a field
       const from = pointAt(e);
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not supported: fine */ }
       if (grip && selected) { setChange({ ...selected, grip, from, was: selected.rect }); return; }

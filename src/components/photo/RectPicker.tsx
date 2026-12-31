@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { rectStyle, roundRect } from '../../lib/rect';
 import type { Rect } from '../../lib/types';
+import { DeleteKeyHint } from './DeleteKeyHint';
 import { Grips } from './marks';
 import { usePhotoDrag } from './usePhotoDrag';
 
@@ -13,6 +14,7 @@ export function RectPicker({ src, value, onChange, hint = 'גוררים על ה�
   const { box, handlers, draft, changing } = usePhotoDrag({
     selected: value && { key: 'value', rect: value },
     onDraw: (rect) => { if (rect.w > SMALLEST && rect.h > SMALLEST) onChange(roundRect(rect)); },
+    onDelete: () => onChange(null),
     onChange: ({ rect }) => onChange(rect),
   });
   const shown = draft ?? changing?.rect ?? value;
@@ -27,7 +29,7 @@ export function RectPicker({ src, value, onChange, hint = 'גוררים על ה�
           </div>
         )}
       </div>
-      <small>{value ? 'גוררים פינה או צד כדי לשנות גודל, ואת האמצע כדי להזיז.' : hint} {value && <button type="button" className="link" onClick={() => onChange(null)}>ניקוי הסימון</button>}</small>
+      <small>{value ? 'גוררים פינה או צד כדי לשנות גודל, ואת האמצע כדי להזיז.' : hint} {value && <button type="button" className="link" onClick={() => onChange(null)}>ניקוי הסימון</button>} {value && <DeleteKeyHint />}</small>
     </div>
   );
 }

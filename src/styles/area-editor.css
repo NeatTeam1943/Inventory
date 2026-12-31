@@ -1,5 +1,8 @@
 /* resizing a marked area: handles on its corners and sides (issue 82) */
 .locimg.picker .mark[data-grip] { cursor: move; }
+.locimg.picker:focus { outline: none; }   /* it gets the keys after a click; the picked area shows which one they are for */
+.key-hint { display: none; }
+@media (pointer: fine) { .key-hint { display: inline; } }
 .grips { position: absolute; inset: -2px; container-type: size; }
 .grip { position: absolute; width: 12px; height: 12px; margin: -6px; background: #fff; border: 2px solid var(--accent); border-radius: 3px; }
 .grip::before { content: ''; position: absolute; inset: -6px; }   /* easier to catch than it looks */

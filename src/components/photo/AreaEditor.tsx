@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { MIN_SIDE, rectStyle, roundRect, sameRect, splitRect, WHOLE_PHOTO } from '../../lib/rect';
 import type { Rect } from '../../lib/types';
+import { DeleteKeyHint } from './DeleteKeyHint';
 import { areaName, type Area } from './areas';
 import { AreaSplitter } from './AreaSplitter';
 import { AreaTable } from './AreaTable';
@@ -17,6 +18,11 @@ export function AreaEditor({ src, areas, onChange }: { src: string; areas: Area[
   const patch = (key: string, change: Partial<Area>) => onChange(areas.map((a) => (a.key === key ? { ...a, ...change } : a)));
   const selectedArea = areas.find((a) => a.key === selected);
   const targetArea = areas.find((a) => a.key === target);
+  // a saved area may hold parts, so only its square is taken off
+  const takeOff = (a: Area) => {
+    if (a.id) patch(a.key, { rect: null });
+    else onChange(areas.filter((x) => x !== a));
+  };
   const isLit = (a: Area) => selected === a.key || target === a.key;
 
   const place = (drawn: Rect) => {
@@ -36,6 +42,7 @@ export function AreaEditor({ src, areas, onChange }: { src: string; areas: Area[
     selected: selectedArea?.rect ? { key: selectedArea.key, rect: selectedArea.rect } : null,
     keepFocus: true,
     onDraw: place,
+    onDelete: () => { if (selectedArea && !target) { takeOff(selectedArea); setSelected(null); } },
     onChange: ({ key, rect }, before) => { if (!sameRect(rect, roundRect(before))) patch(key, { rect }); },
   });
 
@@ -74,13 +81,14 @@ export function AreaEditor({ src, areas, onChange }: { src: string; areas: Area[
           {target
             ? `גוררים על התמונה ריבוע עבור ${areas.findIndex((a) => a.key === target) + 1}. ${targetArea?.name ?? ''}`
             : selectedArea?.rect
-            ? 'גוררים פינה או צד של האזור המסומן כדי לשנות גודל, ואת האמצע כדי להזיז. לחיצה על מקום ריק בתמונה מבטלת את הבחירה.'
+            ? 'גוררים פינה או צד של האזור המסומן כדי לשנות גודל, ואת האמצע כדי להזיז. לחיצה על מקום ריק בתמונה מבטלת את הבחירה. '
             : 'גוררים על התמונה ריבוע סביב כל מדף / מגירה / אזור. כל ריבוע הוא אזור במקום הזה, ואפשר לשים בו חלקים.'}
+          {!target && selectedArea?.rect && <DeleteKeyHint />}
         </small>
         <AreaSplitter hasFrame={!!frame} onSplit={split} />
         {areas.length > 0 && (
           <AreaTable areas={areas} isLit={isLit} target={target} onSelect={setSelected} onTarget={setTarget}
-            onPatch={patch} onDelete={(key) => onChange(areas.filter((a) => a.key !== key))} />
+            onPatch={patch} onTakeOff={takeOff} />
         )}
       </div>
     </div>
