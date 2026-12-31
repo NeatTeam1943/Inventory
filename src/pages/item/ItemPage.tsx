@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ItemPhoto } from '../../components/photo/ItemPhoto';
 import { StockDialogView, type StockDialog } from '../../components/stock';
-import { Empty, ErrorBox, Loading } from '../../components/ui';
+import { BackLink, Empty, ErrorBox, Loading } from '../../components/ui';
 import { api } from '../../lib/api';
 import { useSession } from '../../lib/session';
 import type { Stock } from '../../lib/types';
@@ -52,6 +52,7 @@ export function ItemPage() {
 
   return (
     <div className="page">
+      <BackLink to="/">חזרה לכל החלקים</BackLink>
       <ItemHead item={it} type={type} stock={stock.data} homes={itsHomes} mayAdd={mayAdd} onDialog={setDialog} />
       <ItemPhoto key={id} itemId={id} name={it.name} canEdit={it.can_edit} />
       {it.description && <p>{it.description}</p>}
