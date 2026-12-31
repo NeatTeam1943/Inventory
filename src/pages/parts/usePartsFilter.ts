@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { PickedId } from '../../lib/forms';
 import { isDue } from '../../lib/format';
-import { withInner } from '../../lib/places';
+import { whereToLook, withInner } from '../../lib/places';
 import { useSession } from '../../lib/session';
 import { GENERAL } from '../../lib/teams';
 import type { ItemSummary } from '../../lib/types';
@@ -28,7 +28,7 @@ export function usePartsFilter(parts: ItemSummary[] | undefined) {
       (showInactive || p.active)
       && (!search || has(p.name, search) || has(p.sku, search))
       && (!type || p.item_type_id === Number(type))
-      && (!inPlace || p.stock_location_ids.some((l) => inPlace.has(l)))
+      && (!inPlace || whereToLook(p).some((l) => inPlace.has(l)))
       && (!teamIds.length || ofTeams(p))
       && (!toCount || isDue(p.next_count_due))
       && (!faulty || p.state_ids.some((s) => badStates.has(s))));

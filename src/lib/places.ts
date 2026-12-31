@@ -49,6 +49,10 @@ export function pathTo(all: Location[], id: number | null): Location[] {
   return out;
 }
 
+/** Where to look for a part: where it is now, or its homes when there is none of it at all (issue 153). */
+export const whereToLook = (part: { stock_location_ids: number[]; location_ids: number[] }) =>
+  (part.stock_location_ids.length ? part.stock_location_ids : part.location_ids);
+
 // The photo that shows a place: its own, or else the nearest outer place that has one,
 // with the area on that photo that leads to it.
 export function photoOf(all: Location[], id: number | null): { place: Location; area: Location | null } | null {

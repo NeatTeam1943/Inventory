@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../../lib/api';
 import type { PickedId } from '../../lib/forms';
 import { useLocationImage } from '../../lib/images';
-import { pathTo, photoOf, withInner } from '../../lib/places';
+import { pathTo, photoOf, whereToLook, withInner } from '../../lib/places';
 import { useSession } from '../../lib/session';
 import type { ItemHome, ItemSummary, Stock } from '../../lib/types';
 import { useLoad } from '../../lib/useLoad';
@@ -51,7 +51,7 @@ export function usePhotoSide({ place: listPlace, setPlace: setListPlace, inPlace
     setListPlace(id);
     setPlaceId(id || null);
     const inside = id ? withInner(locations, id) : null;
-    if (inside && selected && !selected.stock_location_ids.some((l) => inside.has(l))) {
+    if (inside && selected && !whereToLook(selected).some((l) => inside.has(l))) {
       setSelected(null);
       openedFor.current = null;
     }
