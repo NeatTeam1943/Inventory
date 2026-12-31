@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
 import { MultiSelect } from '../../components/MultiSelect';
 import { PlaceSelect } from '../../components/PlaceSelect';
-import { Check, Options } from '../../components/ui';
+import { Check, LabelOptions, Options } from '../../components/ui';
 import type { PickedId } from '../../lib/forms';
 import { placeName } from '../../lib/placeNames';
 import { useSession } from '../../lib/session';
 import { GENERAL } from '../../lib/teams';
+import { PART_STATUSES, partStatusLabel, type PartStatus } from './partStatus';
 import type { PartsFilter } from './usePartsFilter';
 
 export function PartsFilters({ filter, onPlace }: { filter: PartsFilter; onPlace: (id: PickedId) => void }) {
@@ -23,7 +24,10 @@ export function PartsFilters({ filter, onPlace }: { filter: PartsFilter; onPlace
         </select>
         <PlaceSelect label="מיקום" empty="כל המקומות" options={locations.filter((l) => l.active)} value={filter.place} onChange={onPlace} />
         <MultiSelect label="תחום אחריות" all="כל הצוותים" value={filter.teamIds} onChange={filter.setTeamIds} options={[...teams, { id: GENERAL, name: 'כללי' }]} />
-        <Check checked={filter.faulty} onChange={filter.setFaulty}>יש תקולים</Check>
+        <select value={filter.status} onChange={(e) => filter.setStatus(e.target.value as PartStatus | '')} aria-label="סטטוס">
+          <option value="">כל הסטטוסים</option>
+          <LabelOptions values={PART_STATUSES} labels={partStatusLabel} />
+        </select>
         {(filter.dueCount > 0 || filter.toCount) && <Check checked={filter.toCount} onChange={filter.setToCount}>צריך ספירה ({filter.dueCount})</Check>}
         <Check className="hide-sm" checked={filter.showInactive} onChange={filter.setShowInactive}>גם לא פעילים</Check>
       </div>

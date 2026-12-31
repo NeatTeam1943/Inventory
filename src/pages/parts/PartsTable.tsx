@@ -3,11 +3,9 @@ import { fmtQty, isDue } from '../../lib/format';
 import { placeName } from '../../lib/placeNames';
 import { useSession } from '../../lib/session';
 import type { ItemSummary, Location } from '../../lib/types';
+import { inUse } from './partStatus';
 
 const PHOTO_BESIDE_FROM = 900;   // px: on a narrower screen there is no photo beside the list
-
-// what is packed for a competition is in use too, exactly like on a robot
-const inUse = (p: ItemSummary) => Number(p.in_use) + Number(p.away_competition);
 
 /** Where a part is, by the permanent places when it is in any. */
 function whereIs(locations: Location[], part: ItemSummary): string {

@@ -5,22 +5,22 @@ import { withInner } from '../../lib/places';
 import { useSession } from '../../lib/session';
 import { GENERAL } from '../../lib/teams';
 import type { ItemSummary } from '../../lib/types';
+import { hasStatus, type PartStatus } from './partStatus';
 import { useTeamFilter } from './useTeamFilter';
 
 const has = (text: string | null, q: string) => (text ?? '').toLowerCase().includes(q.toLowerCase());
 
 /** What the list of parts is limited to, and the parts that are left. */
 export function usePartsFilter(parts: ItemSummary[] | undefined) {
-  const { locations, states } = useSession();
+  const { locations } = useSession();
   const [search, setSearch] = useState('');
   const [type, setType] = useState('');
   const [place, setPlace] = useState<PickedId>('');
   const [teamIds, setTeamIds] = useTeamFilter();
-  const [faulty, setFaulty] = useState(false);
+  const [status, setStatus] = useState<PartStatus | ''>('');
   const [toCount, setToCount] = useState(false);
   const [showInactive, setShowInactive] = useState(false);
 
-  const badStates = useMemo(() => new Set(states.filter((s) => !s.counts_as_usable).map((s) => s.id)), [states]);
   const inPlace = useMemo(() => (place ? withInner(locations, place) : null), [place, locations]);
   const rows = useMemo(() => {
     const ofTeams = (p: ItemSummary) => (p.teams.length ? p.teams.some((t) => teamIds.includes(t)) : teamIds.includes(GENERAL));
@@ -31,8 +31,8 @@ export function usePartsFilter(parts: ItemSummary[] | undefined) {
       && (!inPlace || p.stock_location_ids.some((l) => inPlace.has(l)))
       && (!teamIds.length || ofTeams(p))
       && (!toCount || isDue(p.next_count_due))
-      && (!faulty || p.state_ids.some((s) => badStates.has(s))));
-  }, [parts, search, type, inPlace, teamIds, faulty, toCount, showInactive, badStates]);
+      && (!status || hasStatus(p, status)));
+  }, [parts, search, type, inPlace, teamIds, status, toCount, showInactive]);
 
   return {
     rows,
@@ -40,7 +40,7 @@ export function usePartsFilter(parts: ItemSummary[] | undefined) {
     search, setSearch, type, setType, teamIds, setTeamIds,
     /** the place whose parts are listed; `inPlace` is it and everything inside it */
     place, setPlace, inPlace,
-    faulty, setFaulty, toCount, setToCount, showInactive, setShowInactive,
+    status, setStatus, toCount, setToCount, showInactive, setShowInactive,
   };
 }
 export type PartsFilter = ReturnType<typeof usePartsFilter>;
