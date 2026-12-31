@@ -17,6 +17,7 @@ export function ParentPhoto({ parent, draft, around }: { parent: Location; draft
 }
 
 function Photo({ parent, draft: { rect, setRect, setParent }, around: { shown, image, drawers } }: { parent: Location; draft: LocationDraft; around: PlaceInParent }) {
+  if (image === undefined) return <small className="muted">טוען תמונה…</small>;
   if (!image || !shown) {
     return <small className="muted">ל{parent.name} אין עדיין תמונה. אחרי שמוסיפים לו תמונה אפשר לסמן עליה איפה נמצא המקום הזה.</small>;
   }

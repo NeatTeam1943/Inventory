@@ -29,7 +29,7 @@ export function PhotoPane({ photo, parts }: { photo: PhotoSide; parts?: ItemSumm
       {outer && <button className="go-out" onClick={goOut}>→ חזרה לכל האזורים ב{outer.name}</button>}
       {selected && <SelectedPart part={selected} photo={photo} />}
       {place
-        ? <LocationImage src={photo.image} alt={view?.place.name ?? place.name} onEmpty={outer && goOut} marks={marks} />
+        ? <LocationImage src={photo.image} exists={!!view} alt={view?.place.name ?? place.name} onEmpty={outer && goOut} marks={marks} />
         : <Empty>בוחרים חלק מהרשימה או ארון כדי לראות איפה הדברים נמצאים.</Empty>}
     </section>
   );

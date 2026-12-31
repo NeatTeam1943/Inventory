@@ -28,8 +28,8 @@ export function PlacePhoto({ loc, place, areas, onMarkAreas, onAddArea }: {
     onClick: () => setPart(part === h.item_id ? null : h.item_id),
   }));
   return (
-    <section className={'image-pane' + (image ? ' has-image' : '')}>
-      <LocationImage src={image} alt={loc.name} marks={[...areaMarks, ...partMarks]}
+    <section className={'image-pane' + (image !== null ? ' has-image' : '')}>
+      <LocationImage src={image} exists={loc.has_image} alt={loc.name} marks={[...areaMarks, ...partMarks]}
         onEmpty={area != null || part != null ? place.showAll : undefined} />
       {loc.can_edit && (
         <div className="actions">
