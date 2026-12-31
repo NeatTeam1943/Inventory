@@ -16,8 +16,13 @@ import { PlaceContents } from './PlaceContents';
 import { PlacePhoto } from './PlacePhoto';
 import { usePlace } from './usePlace';
 
+/** Each place starts anew: what was in the place before it, or the area that was chosen there, is not shown for a moment. */
 export function LocationPage() {
   const id = Number(useParams().id);
+  return <PlacePage key={id} id={id} />;
+}
+
+function PlacePage({ id }: { id: number }) {
   const { locations, can } = useSession();
   const place = usePlace(id);
   const [dialog, setDialog] = useState<StockDialog | null>(null);
@@ -49,6 +54,7 @@ export function LocationPage() {
       <div className="split">
         <section className="list-pane">
           <PlaceContents loc={loc} place={place} areas={areas} onDialog={setDialog} />
+          {!place.isLoaded && !place.error && <Loading>טוען חלקים…</Loading>}
           {place.missing.length > 0 && <MissingTable rows={place.missing} action={action} onReturned={place.reload} />}
         </section>
         <PlacePhoto loc={loc} place={place} areas={areas} onMarkAreas={() => setEditor('areas')} onAddArea={() => setEditor('new-area')} />

@@ -1,4 +1,4 @@
-import { Empty, ErrorBox } from '../../components/ui';
+import { Empty, ErrorBox, Loading } from '../../components/ui';
 import { api } from '../../lib/api';
 import { useLoad } from '../../lib/useLoad';
 import { PartsFilters } from './PartsFilters';
@@ -16,6 +16,7 @@ export function PartsPage() {
       <section className="list-pane">
         <PartsFilters filter={filter} onPlace={photo.choosePlace} />
         <ErrorBox error={error} />
+        {!parts && !error && <Loading>טוען חלקים…</Loading>}
         {parts && filter.rows.length === 0 && (
           <Empty>
             {filter.place ? 'לא נמצאו חלקים במקום הזה.' : 'לא נמצאו חלקים.'}
