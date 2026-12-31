@@ -7,8 +7,8 @@ th { background: var(--surface-2); font-weight: 500; font-size: .78rem; color: v
 td { font-variant-numeric: tabular-nums; }
 table.parts tbody tr { cursor: pointer; transition: background .1s; }
 table.parts tbody tr:hover { background: var(--surface-2); }
-table.parts td a { color: var(--text); font-weight: 500; text-decoration: none; }
-table.parts td a:hover { color: var(--link); text-decoration: underline; }
+table.parts td a { color: var(--text); font-weight: 500; }   /* keeps its underline, so it is clear the name opens a page (issue 145) */
+table.parts td a:hover { color: var(--link); }
 tr.sel, tr.sel:hover { background: var(--accent-soft) !important; box-shadow: inset -3px 0 0 var(--accent); }
 tr.overdue td { background: var(--bad-soft); }
 table.log td { font-size: .88rem; }
