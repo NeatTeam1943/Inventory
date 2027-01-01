@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { ask } from '../../lib/ask';
 import { compressImage } from '../../lib/compressImage';
 import { useAction } from '../../lib/useAction';
 import { useLoad } from '../../lib/useLoad';
@@ -21,7 +22,7 @@ export function ItemPhoto({ itemId, name, canEdit = false, small = false }: { it
         <div className="inline">
           <PhotoInput pickLabel={a.busy ? 'שומר…' : src ? 'החלפת תמונה' : 'בחירת תמונה'} disabled={a.busy} onPhoto={upload} />
           {src && <button type="button" className="link" disabled={a.busy}
-            onClick={() => window.confirm('להסיר את התמונה?') && a.run(() => api.setItemPhoto(itemId, null), photo.reload)}>הסרה</button>}
+            onClick={async () => await ask({ title: 'להסיר את התמונה?', yes: 'הסרה', danger: true }) && a.run(() => api.setItemPhoto(itemId, null), photo.reload)}>הסרה</button>}
         </div>
       )}
       <ErrorBox error={a.error} />

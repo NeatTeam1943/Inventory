@@ -4,6 +4,7 @@ import { api } from '../../lib/api';
 import { PlacePicker } from '../../components/PlacePicker';
 import { useSession } from '../../lib/session';
 import { useAction } from '../../lib/useAction';
+import { ask } from '../../lib/ask';
 import { HomesEditor } from './HomesEditor';
 import { ItemFields } from './ItemFields';
 import { JustSaved } from './JustSaved';
@@ -40,7 +41,7 @@ export function ItemEditPage() {
         <button className="primary" disabled={busy || !draft.name || !draft.item_type_id} onClick={() => run(saveAndGo)}>שמירה</button>
         {id && can('inventory.manage') && (
           <button className="danger" disabled={busy}
-            onClick={() => window.confirm('למחוק את החלק? אפשר רק כשאין לו מלאי.') && run(() => api.deleteItem(id), () => nav('/'))}>מחיקה</button>
+            onClick={async () => await ask({ title: 'למחוק את החלק?', note: 'אפשר רק כשאין לו מלאי.', yes: 'מחיקה', danger: true }) && run(() => api.deleteItem(id), () => nav('/'))}>מחיקה</button>
         )}
         {!id && <button disabled={busy || !draft.name || !draft.item_type_id} onClick={() => run(saveAndNext)}>שמירה וחלק חדש</button>}
       </div>

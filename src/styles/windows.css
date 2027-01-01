@@ -1,3 +1,4 @@
 /* ---------- windows: feedback button in the head, feedback on top of any window */
 .modal-tools { display: flex; align-items: center; gap: .25rem; }
 .modal-bg.over { z-index: 60; }
+.ask-note { margin: 0; white-space: pre-line; }

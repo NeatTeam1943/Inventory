@@ -12,10 +12,9 @@ export function startPractice(root: Root, start: PracticeStart) {
   const chapter = chapters(can).find((c) => c.id === start.chapter);
   if (!chapter) { tellSite('close'); return; }
 
-  // nothing that is pressed here stays in this browser, and nothing stops the guide to ask
+  // nothing that is pressed here stays in this browser
   Storage.prototype.setItem = () => {};
   Storage.prototype.removeItem = () => {};
-  window.confirm = () => true;
   window.print = () => {};
 
   const data = new PracticeData(makeWorld([...new Set([...start.permissions, ...(chapter.allows ?? [])])]));
