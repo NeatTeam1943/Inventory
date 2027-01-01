@@ -1,29 +1,40 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { BackLink, ErrorBox } from '../../components/ui';
 import { api } from '../../lib/api';
+import { PlacePicker } from '../../components/PlacePicker';
 import { useSession } from '../../lib/session';
 import { useAction } from '../../lib/useAction';
 import { HomesEditor } from './HomesEditor';
 import { ItemFields } from './ItemFields';
-import { useItemDraft } from './useItemDraft';
+import { JustSaved } from './JustSaved';
+import { useItemDraft, type Previous } from './useItemDraft';
 
 export function ItemEditPage() {
   const params = useParams();
   const id = params.id ? Number(params.id) : null;
   const nav = useNavigate();
   const { can } = useSession();
-  const { draft, set, save } = useItemDraft(id);
+  const { draft, set, save, home, setHome, previous, visit } = useItemDraft(id);
   const { busy, error, run } = useAction();
 
   const saveAndGo = async () => {
     const savedId = await save();
-    nav(id ? `/item/${id}` : `/item/${savedId}/edit`, { replace: true });
+    // without a home, stay in the form, where homes are added
+    nav(id || home !== '' ? `/item/${savedId}` : `/item/${savedId}/edit`, { replace: true });
+  };
+  // the next part usually goes to the same cabinet, so its home stays too
+  const saveAndNext = async () => {
+    const saved: Previous = { id: await save(), name: draft.name!, item_type_id: draft.item_type_id, teams: draft.teams };
+    window.scrollTo(0, 0);
+    nav(home === '' ? '/item/new' : `/item/new?home=${home}`, { replace: true, state: { previous: saved } });
   };
   return (
     <div className="page narrow">
       {id && <BackLink to={`/item/${id}`}>חזרה לדף החלק</BackLink>}
       <h1>{id ? 'עריכת חלק' : 'חלק חדש'}</h1>
-      <ItemFields draft={draft} set={set} />
+      {previous && <JustSaved part={previous} />}
+      <ItemFields key={id ?? visit} draft={draft} set={set} focusName={previous !== null} />
+      {!id && <PlacePicker label="איפה הוא גר (הבית, לא חובה)" value={home} onChange={setHome} kinds={['storage']} />}
       <ErrorBox error={error} />
       <div className="actions">
         <button className="primary" disabled={busy || !draft.name || !draft.item_type_id} onClick={() => run(saveAndGo)}>שמירה</button>
@@ -31,6 +42,7 @@ export function ItemEditPage() {
           <button className="danger" disabled={busy}
             onClick={() => window.confirm('למחוק את החלק? אפשר רק כשאין לו מלאי.') && run(() => api.deleteItem(id), () => nav('/'))}>מחיקה</button>
         )}
+        {!id && <button disabled={busy || !draft.name || !draft.item_type_id} onClick={() => run(saveAndNext)}>שמירה וחלק חדש</button>}
       </div>
       <HomesEditor itemId={id} />
     </div>
