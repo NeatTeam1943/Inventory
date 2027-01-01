@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from 'react-router-dom';
-import { ErrorBox } from '../../components/ui';
+import { BackLink, ErrorBox } from '../../components/ui';
 import { api } from '../../lib/api';
 import { useSession } from '../../lib/session';
 import { useAction } from '../../lib/useAction';
@@ -21,12 +21,12 @@ export function ItemEditPage() {
   };
   return (
     <div className="page narrow">
+      {id && <BackLink to={`/item/${id}`}>חזרה לדף החלק</BackLink>}
       <h1>{id ? 'עריכת חלק' : 'חלק חדש'}</h1>
       <ItemFields draft={draft} set={set} />
       <ErrorBox error={error} />
       <div className="actions">
         <button className="primary" disabled={busy || !draft.name || !draft.item_type_id} onClick={() => run(saveAndGo)}>שמירה</button>
-        {id && <button onClick={() => nav(`/item/${id}`)}>לדף החלק</button>}
         {id && can('inventory.manage') && (
           <button className="danger" disabled={busy}
             onClick={() => window.confirm('למחוק את החלק? אפשר רק כשאין לו מלאי.') && run(() => api.deleteItem(id), () => nav('/'))}>מחיקה</button>

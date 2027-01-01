@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { StockDialogView, TakeDialog, type StockDialog } from '../../components/stock';
-import { Badge, ErrorBox, Loading } from '../../components/ui';
+import { BackLink, Badge, ErrorBox, Loading } from '../../components/ui';
 import { fmtDate, isDue } from '../../lib/format';
 import { kindLabel } from '../../lib/labels';
 import { placeName } from '../../lib/placeNames';
@@ -35,6 +35,7 @@ export function LocationPage() {
 
   return (
     <div className="page">
+      <BackLink to="/locations">חזרה לכל המקומות</BackLink>
       <div className="page-head">
         <div>
           {parent && <div className="crumb"><Link to={`/location/${parent.id}`}>{placeName(parent)}</Link> ›</div>}
