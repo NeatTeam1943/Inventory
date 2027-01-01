@@ -12,17 +12,22 @@ import { useSession } from '../../lib/session';
 import type { ItemHome, Rect } from '../../lib/types';
 import { useAction } from '../../lib/useAction';
 import { useLoad } from '../../lib/useLoad';
+import { HomeAreaEditor } from './HomeAreaEditor';
+import { canPickArea } from './useHomeArea';
 
 /** The permanent places of a part. A part that was not saved yet (no id) has none. */
 export function HomesEditor({ itemId }: { itemId: number | null }) {
   const { data, reload } = useLoad<ItemHome[]>(() => (itemId ? api.homes({ item: itemId }) : Promise.resolve([])), [itemId]);
+  const { locations } = useSession();
   if (!itemId) return null;
   const homes = data ?? [];
   return (
     <>
       <h2>איפה הוא גר (בית)</h2>
       <p className="muted">מקום האחסון הקבוע. אפשר כמה. הסימון על התמונה נעשה במחשב.</p>
-      {homes.map((h) => <HomeEditor key={h.location_id} itemId={itemId} home={h} onChange={reload} />)}
+      {homes.map((h) => (canPickArea(locations, h.location_id)
+        ? <HomeAreaEditor key={h.location_id} itemId={itemId} home={h} homes={homes} onChange={reload} />
+        : <HomeEditor key={h.location_id} itemId={itemId} home={h} onChange={reload} />))}
       <AddHome itemId={itemId} existing={homes.map((h) => h.location_id)} onAdded={reload} />
     </>
   );

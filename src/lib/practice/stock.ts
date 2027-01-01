@@ -8,7 +8,7 @@ const text = (v: string | null | undefined) => v?.trim() || null;
 
 type Away = Partial<Pick<StockRow, 'away_since' | 'expected_return_at' | 'away_reason' | 'packing_list_id'>>;
 
-function put(w: World, item: number, state: number, home: number | null, at: number, quantity: number, away: Away = {}): number {
+export function put(w: World, item: number, state: number, home: number | null, at: number, quantity: number, away: Away = {}): number {
   const isAway = home !== at;
   const about = isAway
     ? { away_since: home ? away.away_since ?? now() : null, expected_return_at: away.expected_return_at ?? null, away_reason: away.away_reason ?? null, packing_list_id: away.packing_list_id ?? null }

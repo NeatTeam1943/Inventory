@@ -24,5 +24,8 @@ export const itemsApi = {
     rows<ItemHome>(whereIn(from('item_homes'), { item_id: filter.item, location_id: filter.location })),
   setHome: (item: number, location: number, rect: Rect | null, cell: string | null, notes: string | null) =>
     rpc('set_item_home', { p_item: item, p_location: location, p_image_rect: rect, p_cell: cell, p_notes: notes }),
+  /** The home changes to another place, with what is kept there. */
+  moveHome: (item: number, from: number, to: number, cell: string | null) =>
+    rpc('move_item_home', { p_item: item, p_from: from, p_to: to, p_cell: cell }),
   removeHome: (item: number, location: number) => rpc('remove_item_home', { p_item: item, p_location: location }),
 };
