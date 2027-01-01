@@ -15,7 +15,7 @@ export function useTabs(): Tab[] {
     { to: '/away', icon: 'away', name: 'מחוץ למקום', shortName: 'בחוץ' },
     { to: '/packing', icon: 'comp', name: 'צ׳קליסטים' },
     (can('users.approve') || can('users.edit_membership')) && { to: '/people', icon: 'people', name: 'אנשים' },
-    (can('inventory.manage') || can('users.grant_permissions')) && { to: '/admin', icon: 'admin', name: 'ניהול' },
+    (can('inventory.manage') || can('users.grant_permissions')) && { to: '/settings', icon: 'admin', name: 'הגדרות' },
   ];
   return tabs.filter((t): t is Tab => !!t);
 }

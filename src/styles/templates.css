@@ -1,7 +1,6 @@
 /* ---------- templates for new parts: the questions, and where mentors edit them */
 .template-fields > :last-child { margin-bottom: .5rem; }
 
-.templates { margin-top: 1.5rem; }
 .template-card { padding: .7rem 1rem .8rem; }
 .template-card.hidden-one > :not(.actions) { opacity: .6; }
 .template-head { display: flex; align-items: center; gap: .5rem; }

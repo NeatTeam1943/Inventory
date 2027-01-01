@@ -31,6 +31,7 @@ function tabOf(path: string): string {
   if (/^\/item\/\d+$/.test(path)) return '/';
   if (path.startsWith('/location/') || path === '/labels') return '/locations';
   if (path.startsWith('/packing/')) return '/packing';
+  if (path.startsWith('/settings/')) return '/settings';
   return path;
 }
 

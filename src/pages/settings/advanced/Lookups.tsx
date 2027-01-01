@@ -1,8 +1,8 @@
-import { ErrorBox } from '../../components/ui';
-import { api } from '../../lib/api';
-import { useSession } from '../../lib/session';
-import type { ItemType, State } from '../../lib/types';
-import { useAction } from '../../lib/useAction';
+import { ErrorBox } from '../../../components/ui';
+import { api } from '../../../lib/api';
+import { useSession } from '../../../lib/session';
+import type { ItemType, State } from '../../../lib/types';
+import { useAction } from '../../../lib/useAction';
 import { Cell, EditableTable, NameCell, SortCell, TickCell, type RowProps } from './EditableTable';
 
 const hasName = ({ name }: { name?: string }) => Boolean(name);

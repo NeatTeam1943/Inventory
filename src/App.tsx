@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { HashRouter, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Gate } from './components/gate/Gate';
 import { Shell } from './components/shell/Shell';
@@ -7,7 +7,6 @@ import { Loading } from './components/ui';
 import { UpdateBar } from './components/UpdateBar';
 import { lazyPage } from './lib/lazyPage';
 import { SessionProvider, takeReturnTo } from './lib/session';
-import { AdminPage } from './pages/admin/AdminPage';
 import { ItemEditPage } from './pages/item/ItemEditPage';
 import { ItemPage } from './pages/item/ItemPage';
 import { AwayPage } from './pages/locations/AwayPage';
@@ -17,6 +16,7 @@ import { PackingListsPage } from './pages/packing/PackingListsPage';
 import { PackingPage } from './pages/packing/PackingPage';
 import { PartsPage } from './pages/parts/PartsPage';
 import { PeoplePage } from './pages/people/PeoplePage';
+import { SettingsPage } from './pages/settings/SettingsPage';
 
 // QR codes and Excel files only load when someone opens those pages
 const LabelsPage = lazyPage(() => import('./pages/labels/LabelsPage').then((m) => ({ default: m.LabelsPage })));
@@ -37,7 +37,9 @@ export function Pages() {
       <Route path="/away" element={<AwayPage />} />
       <Route path="/packing" element={<PackingListsPage />} />
       <Route path="/packing/:id" element={<PackingPage />} />
-      <Route path="/admin" element={<AdminPage />} />
+      <Route path="/settings" element={<SettingsPage part="templates" />} />
+      <Route path="/settings/advanced" element={<SettingsPage part="advanced" />} />
+      <Route path="/admin" element={<Navigate to="/settings/advanced" replace />} />   {/* its old address */}
       <Route path="/people" element={<PeoplePage />} />
       <Route path="/labels" element={<Suspense fallback={<Loading />}><LabelsPage /></Suspense>} />
       <Route path="/scan" element={<Suspense fallback={<Loading />}><ScanPage /></Suspense>} />

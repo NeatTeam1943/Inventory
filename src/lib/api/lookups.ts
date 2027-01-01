@@ -1,7 +1,7 @@
 import type { AreaLabel, ItemTemplate, ItemType, State } from '../types';
 import { firstRow, from, rows, rpc } from './client';
 
-/** The lists that mentors edit in the admin page. */
+/** The lists that mentors edit in the settings. */
 export const lookupsApi = {
   states: () => rows<State>(from('states').order('sort')),
   saveState: (s: Partial<State>) => rpc<number>('save_state', {
