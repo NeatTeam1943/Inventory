@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
 import { LocationImage, type Mark } from '../../components/photo/LocationImage';
+import { MarksToggle } from '../../components/photo/MarksToggle';
 import { areaMark } from '../../lib/areaLabels';
 import { useLocationImage } from '../../lib/images';
+import { useMarksHidden } from '../../lib/photoMarks';
 import { useSession } from '../../lib/session';
 import type { Location } from '../../lib/types';
 import type { Place } from './usePlace';
@@ -12,6 +14,7 @@ export function PlacePhoto({ loc, place, areas, onMarkAreas, onAddArea }: {
 }) {
   const { locations, areaLabel } = useSession();
   const image = useLocationImage(loc.id, loc.has_image);
+  const marksHidden = useMarksHidden();
   const { area, setArea, part, setPart } = place;
   const areaLoc = area ? locations.find((l) => l.id === area) : undefined;
   const partsHere = place.isLoaded ? place.stock.map((s) => ({ name: s.item_name, stock_location_ids: [s.location_id] })) : undefined;
@@ -27,14 +30,17 @@ export function PlacePhoto({ loc, place, areas, onMarkAreas, onAddArea }: {
     active: part === h.item_id, dim: part != null && part !== h.item_id,
     onClick: () => setPart(part === h.item_id ? null : h.item_id),
   }));
+  const marks = [...areaMarks, ...partMarks];
+  const canHide = !!image && marks.length > 0;
   return (
     <section className={'image-pane' + (image !== null ? ' has-image' : '')}>
-      <LocationImage src={image} exists={loc.has_image} alt={loc.name} marks={[...areaMarks, ...partMarks]}
+      <LocationImage src={image} exists={loc.has_image} alt={loc.name} marks={marks} quiet={marksHidden}
         onEmpty={area != null || part != null ? place.showAll : undefined} />
-      {loc.can_edit && (
+      {(loc.can_edit || canHide) && (
         <div className="actions">
-          {image && <button data-tour="mark-areas" onClick={onMarkAreas}>סימון אזורים על התמונה</button>}
-          <button onClick={onAddArea}>+ אזור בתוך {loc.name}</button>
+          {loc.can_edit && image && <button data-tour="mark-areas" onClick={onMarkAreas}>סימון אזורים על התמונה</button>}
+          {loc.can_edit && <button onClick={onAddArea}>+ אזור בתוך {loc.name}</button>}
+          {canHide && <MarksToggle />}
         </div>
       )}
       {areas.length > 0 && (
