@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Weight } from '../../components/ui';
 import { fmtQty, isDue } from '../../lib/format';
 import { placeName } from '../../lib/placeNames';
+import { whereToLook } from '../../lib/places';
 import { useSession } from '../../lib/session';
 import type { ItemSummary, Location } from '../../lib/types';
 import { inUse } from './partStatus';
@@ -10,7 +11,8 @@ const PHOTO_BESIDE_FROM = 900;   // px: on a narrower screen there is no photo b
 
 /** Where a part is, by the permanent places when it is in any. */
 function whereIs(locations: Location[], part: ItemSummary): string {
-  const at = locations.filter((l) => part.stock_location_ids.includes(l.id));
+  const places = whereToLook(part);   // of a part that ran out: its home
+  const at = locations.filter((l) => places.includes(l.id));
   const stored = at.filter((l) => l.kind === 'storage');
   return (stored.length ? stored : at).map((l) => placeName(l)).join(', ');
 }

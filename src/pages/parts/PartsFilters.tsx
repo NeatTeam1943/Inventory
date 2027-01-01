@@ -33,7 +33,7 @@ export function PartsFilters({ filter, onPlace }: { filter: PartsFilter; onPlace
       </div>
       {filter.place && (
         <div className="only-here">
-          רק מה שנמצא ב: <strong>{placeName(filter.place)}</strong> <button className="link" onClick={() => filter.setPlace('')}>הצגת כל החלקים</button>
+          רק החלקים של: <strong>{placeName(filter.place)}</strong> <button className="link" onClick={() => filter.setPlace('')}>הצגת כל החלקים</button>
         </div>
       )}
     </div>
