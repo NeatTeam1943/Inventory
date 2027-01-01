@@ -1,6 +1,7 @@
 import { NoAccess } from '../../components/ui';
 import { useSession } from '../../lib/session';
 import { AreaLabelChoice } from './AreaLabelChoice';
+import { ItemTemplates } from './ItemTemplates';
 import { Lookups } from './Lookups';
 import { PermissionMatrix } from './PermissionMatrix';
 import { Teams } from './Teams';
@@ -16,6 +17,7 @@ export function AdminPage() {
       {can('users.grant_permissions') && <PermissionMatrix />}
       {can('users.edit_membership') && <Teams />}
       {can('inventory.manage') && <Lookups />}
+      {can('inventory.manage') && <ItemTemplates />}
     </div>
   );
 }

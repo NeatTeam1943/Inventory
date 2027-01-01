@@ -33,3 +33,4 @@
 @import './places-page.css';
 @import './install.css';   /* installing as an app, a phone's notch */
 @import './photos-computer.css';   /* a place's photo is never taller than the screen */
+@import './import.css';
