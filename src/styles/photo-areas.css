@@ -31,6 +31,10 @@
 .mark.place.content span { white-space: nowrap; text-overflow: ellipsis; inset-inline: auto; right: 0; left: auto; }
 .mark.place.content.on-left:hover span, .mark.place.content.on-left.active span { right: auto; left: 0; }
 .mark.place.content:hover span, .mark.place.content.active span { width: max-content; max-width: max(100%, 14rem); white-space: normal; }
+/* squares hidden by choice, to see the photo itself (issue 172): they can still be pressed, the chosen one shows,
+   and with a mouse also the one pointed at (on a phone "hover" stays after a press) */
+.locimg.quiet .mark:not(.active, :focus-visible) { opacity: 0; }
+@media (hover: hover) { .locimg.quiet .mark:not(.active):hover { opacity: 1; } }
 .area-label-choice { margin-bottom: .8rem; }
 .area-label-choice label { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
 .area-label-choice select { width: auto; }

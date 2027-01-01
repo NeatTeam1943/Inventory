@@ -1,10 +1,12 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { ItemPhoto } from '../../components/photo/ItemPhoto';
 import { LocationImage, type Mark } from '../../components/photo/LocationImage';
+import { MarksToggle } from '../../components/photo/MarksToggle';
 import { PlaceSelect } from '../../components/PlaceSelect';
 import { Badge, Empty, Weight } from '../../components/ui';
 import { areaMark } from '../../lib/areaLabels';
 import { fmtQty } from '../../lib/format';
+import { useMarksHidden } from '../../lib/photoMarks';
 import { placeName } from '../../lib/placeNames';
 import { pathTo } from '../../lib/places';
 import { useSession } from '../../lib/session';
@@ -16,6 +18,7 @@ export function PhotoPane({ photo, parts }: { photo: PhotoSide; parts?: ItemSumm
   const { locations } = useSession();
   const { placeId, outer, goOut, selected, view } = photo;
   const place = locations.find((l) => l.id === placeId);
+  const marksHidden = useMarksHidden();
   // cabinets and their areas, and also the place that is open now (a robot, for example)
   const open = new Set(pathTo(locations, placeId).map((l) => l.id));
   const options = locations.filter((l) => (l.kind === 'storage' && l.active) || open.has(l.id));
@@ -29,8 +32,9 @@ export function PhotoPane({ photo, parts }: { photo: PhotoSide; parts?: ItemSumm
       {outer && <button className="go-out" onClick={goOut}>→ חזרה לכל האזורים ב{outer.name}</button>}
       {selected && <SelectedPart part={selected} photo={photo} />}
       {place
-        ? <LocationImage src={photo.image} exists={!!view} alt={view?.place.name ?? place.name} onEmpty={outer && goOut} marks={marks} />
+        ? <LocationImage src={photo.image} exists={!!view} alt={view?.place.name ?? place.name} onEmpty={outer && goOut} marks={marks} quiet={marksHidden} />
         : <Empty>בוחרים חלק מהרשימה או ארון כדי לראות איפה הדברים נמצאים.</Empty>}
+      {photo.image && marks.length > 0 && <div className="actions"><MarksToggle /></div>}
     </section>
   );
 }
