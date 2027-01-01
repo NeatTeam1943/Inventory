@@ -3,6 +3,7 @@ import type { StockDialog } from '../../components/stock';
 import { Badge } from '../../components/ui';
 import { countdown, fmtQty, isDue } from '../../lib/format';
 import { useSession } from '../../lib/session';
+import { fmtWeight } from '../../lib/weight';
 import { nameOfTeam } from '../../lib/teams';
 import type { Item, ItemHome, ItemType, Stock } from '../../lib/types';
 
@@ -20,7 +21,7 @@ export function ItemHead({ item, type, stock, homes, mayAdd, onDialog }: {
         <div className="chips">
           {type && <Badge>{type.name}{type.quantity_mode === 'move_only' ? ' · רק הזזה' : ''}</Badge>}
           {item.teams.length ? item.teams.map((t) => <Badge key={t}>{nameOfTeam(teams, t, t)}</Badge>) : <Badge>כללי</Badge>}
-          <Badge>סה״כ {fmtQty(total)}</Badge>
+          <Badge>סה״כ {fmtQty(total)}{unitWeight && total > 0 ? ` · ${fmtWeight(total * unitWeight)}` : ''}</Badge>
           {item.active && countDue && <Badge color={isDue(countDue) ? '#c62828' : undefined}>{countdown(countDue)}</Badge>}
         </div>
       </div>

@@ -27,7 +27,7 @@ function summary(w: World) {
     const homes = w.homes.filter((h) => h.item_id === i.id).map((h) => h.location_id);
     const at = uniq(rows.map((s) => s.location_id));
     return {
-      id: i.id, name: i.name, item_type_id: i.item_type_id, active: i.active, sku: i.sku, teams: i.teams, next_count_due: null,
+      id: i.id, name: i.name, item_type_id: i.item_type_id, active: i.active, sku: i.sku, teams: i.teams, unit_weight_g: i.unit_weight_g, next_count_due: null,
       total: total(() => true),
       available: total((s, kind) => isUsable(w, s.state_id) && kind === 'storage'),
       in_use: total((_, kind) => kind === 'temporary'),
@@ -61,7 +61,7 @@ const views: Record<string, (w: World) => object[]> = {
   stock: (w) => w.stock.map((s) => {
     const at = placeOf(w, s.location_id), home = placeOf(w, s.home_location_id), state = w.states.find((x) => x.id === s.state_id)!;
     return {
-      ...s, item_name: itemName(w, s.item_id), unit_weight_g: null,
+      ...s, item_name: itemName(w, s.item_id), unit_weight_g: w.items.find((i) => i.id === s.item_id)?.unit_weight_g ?? null,
       state_name: state.name, counts_as_usable: state.counts_as_usable, state_color: state.color,
       location_code: at?.code, location_name: at?.name, location_kind: at?.kind, home_code: home?.code ?? null, home_name: home?.name ?? null,
       is_away: s.home_location_id !== null && s.home_location_id !== s.location_id, is_overdue: isLate(s.expected_return_at),

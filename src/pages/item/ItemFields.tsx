@@ -27,7 +27,7 @@ export function ItemFields({ draft, set }: { draft: Partial<Item>; set: SetField
       </Field>
       <TeamChips value={draft.teams ?? []} onChange={(teams) => set('teams', teams)} />
       <div className="grid2">
-        <Field label="משקל יחידה (גרם)"><input step="any" {...number('unit_weight_g')} /></Field>
+        <Field label="משקל יחידה (גרם)" hint="כמה שוקלת יחידה אחת שלמה, למשל גליל. לא כמה יש: את זה מוסיפים בדף החלק, ב״הוספה״."><input step="any" {...number('unit_weight_g')} /></Field>
         <Field label="מק״ט"><input {...text('sku')} /></Field>
         <Field label="מחיר יחידה (₪)"><input step="0.01" {...number('unit_price')} /></Field>
         <Field label="קישור לקנייה"><input type="url" dir="ltr" {...text('purchase_url')} /></Field>

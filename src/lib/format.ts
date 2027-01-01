@@ -1,6 +1,7 @@
 // Amounts, dates and counts as people read them.
 
-export const fmtQty = (n: number) => (Number.isInteger(Number(n)) ? String(Number(n)) : Number(n).toFixed(2).replace(/\.?0+$/, ''));
+/** Up to 3 digits after the point, like the database: this text also goes back into the amount fields. */
+export const fmtQty = (n: number) => String(Number(Number(n).toFixed(3)));
 /** How much is in a place, in plain words (issue 40). */
 export const fmtPieces = (n: number) => (Number(n) === 0 ? 'ריק' : Number(n) === 1 ? 'פריט אחד' : `${fmtQty(n)} פריטים`);
 export const fmtAreas = (n: number) => (n === 1 ? 'אזור אחד' : `${n} אזורים`);

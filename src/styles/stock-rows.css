@@ -6,6 +6,7 @@
 .stock-row.overdue { border-inline-start: 3px solid var(--bad); background: var(--bad-soft); }
 .stock-main { display: flex; gap: .85rem; align-items: flex-start; cursor: pointer; }
 .qty { font-size: 1.35rem; font-weight: 600; min-width: 2.6rem; text-align: center; color: var(--brand); font-variant-numeric: tabular-nums; }
+.weight { display: block; font-size: .78rem; font-weight: 400; white-space: nowrap; }
 .note { font-size: .88rem; background: var(--warn-soft); padding: .12rem .45rem; border-radius: 6px; margin-top: .25rem; }
 .row-actions { display: flex; gap: .3rem; flex-wrap: wrap; align-items: center; }
 .row-actions button { padding: .24rem .55rem; font-size: .85rem; }

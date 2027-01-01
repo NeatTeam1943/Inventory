@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { Weight } from '../../components/ui';
 import { fmtQty, isDue } from '../../lib/format';
 import { placeName } from '../../lib/placeNames';
 import { useSession } from '../../lib/session';
@@ -39,9 +40,10 @@ function PartRow({ part, isSelected, onClick }: { part: ItemSummary; isSelected:
         {part.active && isDue(part.next_count_due) && <span className="warn"> · צריך ספירה</span>}
         {part.has_overdue && <span className="warn" title="משהו לא חזר בזמן"> ⏰</span>}
       </td>
-      <td>{fmtQty(part.available)}</td>
+      <td>{fmtQty(part.available)}<Weight quantity={part.available} unitWeight={part.unit_weight_g} /></td>
       <td>
         {inUse(part) > 0 && fmtQty(inUse(part))}
+        <Weight quantity={inUse(part)} unitWeight={part.unit_weight_g} />
         {Number(part.away_competition) > 0 && <div className="muted packed-note">{fmtQty(part.away_competition)} בארגזים</div>}
       </td>
       <td className="hide-sm">{Number(part.not_usable) ? <span className="bad">{fmtQty(part.not_usable)}</span> : ''}</td>
