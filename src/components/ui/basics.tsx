@@ -23,8 +23,8 @@ export function Empty({ children }: { children: ReactNode }) {
   return <div className="empty">{children}</div>;
 }
 
-export function Loading() {
-  return <div className="pad muted">טוען…</div>;
+export function Loading({ children = 'טוען…' }: { children?: ReactNode }) {
+  return <div className="pad muted" role="status">{children}</div>;
 }
 
 export function NoAccess() {
