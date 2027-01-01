@@ -1,0 +1,10 @@
+/* ---------- many parts from an Excel file */
+.import-steps { margin: .5rem 0 1rem; padding-inline-start: 1.3rem; color: var(--muted); }
+.import-homes { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; align-items: center; margin: .6rem 0; }
+.import-homes select, .import-rows select { width: auto; max-width: 14rem; }
+.import-rows tr.left-out td { opacity: .75; }
+.import-save { margin-top: 1rem; align-items: center; }
+@media (max-width: 900px) {
+  .import-homes select, .import-rows select { width: 100%; max-width: none; }
+  table.stack.import-rows td:last-child { grid-column: 1 / -1; }
+}

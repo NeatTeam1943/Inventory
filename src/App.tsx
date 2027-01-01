@@ -18,8 +18,9 @@ import { PackingPage } from './pages/packing/PackingPage';
 import { PartsPage } from './pages/parts/PartsPage';
 import { PeoplePage } from './pages/people/PeoplePage';
 
-// QR code generation and reading only load when someone opens those pages
+// QR codes and Excel files only load when someone opens those pages
 const LabelsPage = lazyPage(() => import('./pages/labels/LabelsPage').then((m) => ({ default: m.LabelsPage })));
+const ImportPage = lazyPage(() => import('./pages/import/ImportPage').then((m) => ({ default: m.ImportPage })));
 const ScanPage = lazyPage(() => import('./pages/scan/ScanPage').then((m) => ({ default: m.ScanPage })));
 
 /** Also shown by the guide, with made-up data (practice/). */
@@ -28,6 +29,7 @@ export function Pages() {
     <Routes>
       <Route path="/" element={<PartsPage />} />
       <Route path="/item/new" element={<ItemEditPage />} />
+      <Route path="/item/import" element={<Suspense fallback={<Loading />}><ImportPage /></Suspense>} />
       <Route path="/item/:id" element={<ItemPage />} />
       <Route path="/item/:id/edit" element={<ItemEditPage />} />
       <Route path="/locations" element={<LocationsPage />} />

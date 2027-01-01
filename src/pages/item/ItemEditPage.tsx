@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { BackLink, ErrorBox } from '../../components/ui';
 import { api } from '../../lib/api';
 import { PlacePicker } from '../../components/PlacePicker';
@@ -8,6 +8,7 @@ import { ask } from '../../lib/ask';
 import { HomesEditor } from './HomesEditor';
 import { ItemFields } from './ItemFields';
 import { JustSaved } from './JustSaved';
+import { TemplatePicker } from './TemplatePicker';
 import { useItemDraft, type Previous } from './useItemDraft';
 
 export function ItemEditPage() {
@@ -34,6 +35,8 @@ export function ItemEditPage() {
       {id && <BackLink to={`/item/${id}`}>חזרה לדף החלק</BackLink>}
       <h1>{id ? 'עריכת חלק' : 'חלק חדש'}</h1>
       {previous && <JustSaved part={previous} />}
+      {!id && <p><Link className="button" to="/item/import">הוספת הרבה חלקים מאקסל</Link></p>}
+      {!id && <TemplatePicker visit={visit} set={set} />}
       <ItemFields key={id ?? visit} draft={draft} set={set} focusName={previous !== null} />
       {!id && <PlacePicker label="איפה הוא גר (הבית, לא חובה)" value={home} onChange={setHome} kinds={['storage']} />}
       <ErrorBox error={error} />

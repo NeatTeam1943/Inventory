@@ -2,6 +2,11 @@ import type { Item, ItemHome, ItemSummary, Rect } from '../types';
 import { firstRow, from, rows, rpc } from './client';
 import { whereIn } from './filters';
 
+/** A part from a file, with its home and how many there are. */
+export type NewItem = Pick<Item, 'name' | 'item_type_id' | 'teams'>
+  & Partial<Pick<Item, 'description' | 'unit_weight_g' | 'sku' | 'unit_price' | 'purchase_url' | 'cad_url' | 'notes' | 'count_interval_days'>>
+  & { home: number | null; quantity: number | null };
+
 export const itemsApi = {
   summary: () => rows<ItemSummary>(from('item_summary').order('name')),
   items: () => rows<Item>(from('items').order('name')),
@@ -12,6 +17,8 @@ export const itemsApi = {
     p_purchase_url: i.purchase_url ?? null, p_cad_url: i.cad_url ?? null, p_notes: i.notes ?? null,
     p_teams: i.teams ?? [], p_active: i.active ?? true,
   }),
+  /** All of them, or none. Returns how many were made. */
+  importItems: (parts: NewItem[]) => rpc<number>('import_items', { p_rows: parts }),
   setItemCountInterval: (id: number, days: number | null) => rpc('set_item_count_interval', { p_id: id, p_days: days }),
   deleteItem: (id: number) => rpc('delete_item', { p_id: id }),
 

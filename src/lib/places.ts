@@ -7,7 +7,7 @@ export const areasOf = (all: Location[], id: number) => all.filter((l) => l.pare
 export const isLoanPlace = (l: Location) => l.name.startsWith('השאלה: ');
 
 // this place and every place inside it, at any depth
-export function withInner(all: Location[], id: number): Set<number> {
+export function withInner(all: Pick<Location, 'id' | 'parent_id'>[], id: number): Set<number> {
   const out = new Set([id]);
   for (const x of out) for (const l of all) if (l.parent_id === x) out.add(l.id);   // a Set also visits what is added on the way
   return out;

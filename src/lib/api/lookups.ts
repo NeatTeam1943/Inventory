@@ -1,4 +1,4 @@
-import type { AreaLabel, ItemType, State } from '../types';
+import type { AreaLabel, ItemTemplate, ItemType, State } from '../types';
 import { firstRow, from, rows, rpc } from './client';
 
 /** The lists that mentors edit in the admin page. */
@@ -12,6 +12,11 @@ export const lookupsApi = {
   itemTypes: () => rows<ItemType>(from('item_types').order('sort')),
   saveItemType: (t: Partial<ItemType>) => rpc<number>('save_item_type', {
     p_id: t.id ?? null, p_name: t.name, p_mode: t.quantity_mode ?? 'free_edit', p_active: t.active ?? true, p_sort: t.sort ?? 0,
+  }),
+
+  itemTemplates: () => rows<ItemTemplate>(from('item_templates').order('sort')),
+  saveItemTemplate: (t: Partial<ItemTemplate>) => rpc<number>('save_item_template', {
+    p_id: t.id ?? null, p_name: t.name, p_item_type_id: t.item_type_id ?? null, p_fields: t.fields ?? '', p_active: t.active ?? true, p_sort: t.sort ?? 0,
   }),
 
   // what areas show on photos: the general choice, for all permanent storage

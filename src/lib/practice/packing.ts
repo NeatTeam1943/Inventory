@@ -1,10 +1,11 @@
+import { withInner } from '../places';
 import type { PackingStatus } from '../types';
 import { Refused, type Actions } from './refused';
 import { log, move, now, returnAll, take, tidy } from './stock';
 import { isStorage, isUsable, lentOf, stayedHome } from './views';
 import type { LineRow, World } from './world';
 
-// Checklists, by the rules of the database (0016, 0020, 0021 and 0022). Only what the guide shows.
+// Checklists, by the rules of the database (0016, 0020, 0021, 0022 and 0025). Only what the guide shows.
 
 const listOf = (w: World, id: number) => {
   const list = w.lists.find((l) => l.id === id);
@@ -39,8 +40,9 @@ function packLine(w: World, line: LineRow, force: boolean): boolean {
   const list = listOf(w, line.list_id);
   if (line.container_location_id === null) throw new Refused('בהדגמה אורזים רק לתוך ארגז');
   const wanted = line.quantity - lentOf(w, line);
+  const cabinet = line.source_location_id && withInner(w.places, line.source_location_id);   // with its drawers
   const from = w.stock.filter((s) => s.item_id === line.item_id && isUsable(w, s.state_id)
-    && (line.source_location_id ? s.location_id === line.source_location_id : isStorage(w, s.location_id)));
+    && (cabinet ? cabinet.has(s.location_id) : isStorage(w, s.location_id)));
   const short = Math.max(0, wanted - from.reduce((n, s) => n + s.quantity, 0));
   if (short > 0 && !force) throw new Refused(`אין מספיק במקום המקור (חסרים ${short})`, `short:${short}`);
   line.missing = short;

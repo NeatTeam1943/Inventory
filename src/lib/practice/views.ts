@@ -48,6 +48,7 @@ const views: Record<string, (w: World) => object[]> = {
   teams: (w) => w.teams,
   states: (w) => w.states,
   item_types: (w) => w.types,
+  item_templates: () => [],
   settings: () => [{ key: 'area_label', value: 'name' }],
   location_list: (w) => w.places.map((p) => ({
     ...p, has_image: !!w.photos[p.id], thumb: w.photos[p.id] ?? null, next_count_due: null, can_edit: mayEdit(w),

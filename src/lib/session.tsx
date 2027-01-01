@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { clearCache, onReturnToTab } from './cache';
+import { changeCount, clearCache, onOlderThanChange, onReturnToTab } from './cache';
 import { setPlaces } from './placeNames';
 import { supabase } from './supabase';
 import { api } from './api';
@@ -20,6 +20,8 @@ export interface Ctx {
   areaLabel: AreaLabel;
   can: (perm: string) => boolean;
   reloadLookups: () => Promise<void>;
+  /** For a page that shows how much is in the places: loads them again if something changed since. Returns what stops it. */
+  followPlaces: () => () => void;
   reloadMe: () => void;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -59,7 +61,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const showLookups = useCallback(([t, s, it, l, al]: Lookups) => {
     setTeams(t); setStates(s); setItemTypes(it); setPlaces(l); setLocations(l); setAreaLabel(al);
   }, []);
-  const reloadLookups = useCallback(async () => showLookups(await fetchLookups()), [showLookups]);
+  const lookupsChange = useRef(0);   // the last change that the lists on screen (or on their way) know about
+  const asked = useRef(0), shown = useRef(0);
+  const reloadLookups = useCallback(async () => {
+    const turn = ++asked.current;
+    lookupsChange.current = changeCount();
+    try {
+      const lookups = await fetchLookups();
+      if (turn > shown.current) { shown.current = turn; showLookups(lookups); }   // a slow older answer must not replace a newer one
+    } catch (e) { lookupsChange.current = -1; throw e; }
+  }, [showLookups]);
+  const followPlaces = useCallback(() => {
+    const refresh = () => { reloadLookups().catch(() => {}); };   // in the background: what is on screen stays
+    if (lookupsChange.current !== changeCount()) refresh();
+    return onOlderThanChange(() => lookupsChange.current, refresh);
+  }, [reloadLookups]);
 
   useEffect(() => {
     // Supabase reports the same sign-in again every time the tab comes back into
@@ -117,7 +133,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signOut = async () => { await supabase.auth.signOut(); };
 
   return (
-    <SessionCtx.Provider value={{ session, me, loading, loadError, teams, states, itemTypes, locations, areaLabel, can, reloadLookups, reloadMe, signIn, signOut }}>
+    <SessionCtx.Provider value={{ session, me, loading, loadError, teams, states, itemTypes, locations, areaLabel, can, reloadLookups, followPlaces, reloadMe, signIn, signOut }}>
       {children}
     </SessionCtx.Provider>
   );
