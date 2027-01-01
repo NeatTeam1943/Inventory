@@ -23,12 +23,14 @@ export function PlacePicker({ label, value, onChange, kinds = ['temporary', 'sto
   const path = pathTo(locations, orNull(value));
   const steps = path.map((place, i) => ({ place, next: path[i + 1], inner: choicesIn(place.id) }))
     .filter((s) => s.inner.length > 0);
-  const last = steps[steps.length - 1];
-  const image = useLocationImage(last?.place.id, last?.place.has_image);
-  const drawn = (last?.inner ?? []).filter((c) => c.image_rect);
+  // the innermost photo with areas marked on it: a shelf without one stays lit on its cabinet's photo (issue 143)
+  const drawnIn = (s: (typeof steps)[number]) => s.inner.filter((c) => c.image_rect);
+  const pictured = [...steps].reverse().find((s) => s.place.has_image && drawnIn(s).length > 0);
+  const image = useLocationImage(pictured?.place.id, pictured?.place.has_image);
+  const drawn = pictured ? drawnIn(pictured) : [];
   const mark = useAreaMark(drawn);
   const marks = drawn.map((c) => ({
-    key: String(c.id), rect: c.image_rect!, ...mark(c), place: true, active: last.next?.id === c.id, onClick: () => onChange(c.id),
+    key: String(c.id), rect: c.image_rect!, ...mark(c), place: true, active: pictured?.next?.id === c.id, onClick: () => onChange(c.id),
   }));
   const nameOf = (l: Location, name = l.name) => name + (homes.includes(l.id) ? ' (הבית)' : '');
   const named = (places: Location[]) => places.map((l) => ({ id: l.id, name: nameOf(l) }));
@@ -55,11 +57,11 @@ export function PlacePicker({ label, value, onChange, kinds = ['temporary', 'sto
               <option value={place.id}>{whole ? nameOf(place, `כל ${place.name}, בלי אזור מסוים`) : 'בחירת אזור…'}</option>
               <Options of={named(inner)} />
             </select>
-            {!whole && !next && <small>צריך לבחור אזור{place === last.place && image && marks.length > 0 ? ', מהרשימה או מהתמונה' : ''}</small>}
+            {!whole && !next && <small>צריך לבחור אזור{place === pictured?.place && image ? ', מהרשימה או מהתמונה' : ''}</small>}
           </div>
         );
       })}
-      {image && marks.length > 0 && <div className="place-photo"><LocationImage src={image} alt={last.place.name} marks={marks} /></div>}
+      {image && pictured && <div className="place-photo"><LocationImage src={image} alt={pictured.place.name} marks={marks} /></div>}
     </>
   );
 }
