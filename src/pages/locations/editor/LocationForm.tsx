@@ -38,7 +38,7 @@ export function LocationForm({ draft, around, onMark }: { draft: LocationDraft; 
       <div className="field">   {/* not a <label>: it holds two buttons */}
         <span>תמונה של המקום</span>
         <div className="photo-field">
-          {image ? <img src={image} alt="" /> : <div className="noimg small">אין</div>}
+          {image ? <img src={image} alt="" /> : <div className="noimg small">{image === undefined ? 'טוען…' : 'אין'}</div>}
           <div className="photo-buttons">
             <PhotoInput pickLabel={image ? 'החלפת תמונה' : 'בחירת תמונה'} onPhoto={draft.setPhoto} />
           </div>

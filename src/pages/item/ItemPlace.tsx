@@ -29,7 +29,7 @@ export function ItemPlace({ item, homes, shown }: { item: Item; homes: ItemHome[
             {image && !view?.area && home?.image_rect && <>הריבוע המסומן בתמונה הוא המקום של <bdi>{item.name}</bdi>. </>}
             <Link to={`/location/${place.id}`}>כל מה שיש ב{placeName(place)}</Link>
           </p>
-          <LocationImage src={image} alt={view?.place.name ?? place.name} marks={markOf(item, shown)} />
+          <LocationImage src={image} exists={!!view} alt={view?.place.name ?? place.name} marks={markOf(item, shown)} />
         </>
       ) : <Empty>לחלק הזה עוד אין בית קבוע.{item.can_edit && <> <Link to={`/item/${item.id}/edit`}>הוספת בית</Link></>}</Empty>}
     </>

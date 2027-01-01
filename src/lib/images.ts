@@ -23,14 +23,16 @@ function fetchImage(id: number): Promise<string | null> {
   return image;
 }
 
-export function useLocationImage(id: number | null | undefined, hasImage: boolean | undefined): string | null {
-  const [src, setSrc] = useState<string | null>(null);
+/** The photo of a place. undefined = still loading; null = it has none, or it could not be loaded. */
+export function useLocationImage(id: number | null | undefined, hasImage: boolean | undefined): string | null | undefined {
+  const [loaded, setLoaded] = useState<{ id: number; src: string | null } | null>(null);
   useEffect(() => {
     let alive = true;
-    setSrc(null);
+    setLoaded(null);
     if (id == null || !hasImage) return;
-    fetchImage(id).then((s) => { if (alive) setSrc(s); });
+    fetchImage(id).then((src) => { if (alive) setLoaded({ id, src }); });
     return () => { alive = false; };
   }, [id, hasImage]);
-  return src;
+  if (id == null || !hasImage) return null;
+  return loaded?.id === id ? loaded.src : undefined;   // not the photo of the place that was shown before
 }
