@@ -1,7 +1,7 @@
 import { NoAccess } from '../../components/ui';
 import { useSession } from '../../lib/session';
 import { AreaLabelChoice } from './AreaLabelChoice';
-import { ItemTemplates } from './ItemTemplates';
+import { ItemTemplates } from './templates/ItemTemplates';
 import { Lookups } from './Lookups';
 import { PermissionMatrix } from './PermissionMatrix';
 import { Teams } from './Teams';

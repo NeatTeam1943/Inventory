@@ -77,6 +77,7 @@ supabase/migrations/0023_unit_weight_in_list.sql  משקל יחידה ברשימ
 supabase/migrations/0025_pack_from_drawers.sql    סימון בצ'קליסט לוקח גם מהמגירות שבתוך הארון, וביטול מחזיר כל יחידה לאן שהייתה
 supabase/migrations/0026_item_templates.sql       תבניות לחלק חדש (עורכים בניהול)
 supabase/migrations/0027_import_items.sql         הוספת הרבה חלקים מקובץ אקסל, הכול או כלום
+supabase/migrations/0028_part_templates.sql       תבניות עם רשימת שדות (במקום טקסט עם פסיקים), מחיקה וסדר
 supabase/tests/                          בדיקות SQL
 src/App.tsx                              הדפים והכתובות שלהם
 src/pages/                               תיקייה לכל דף: parts, item, import (אקסל), locations, packing, people, admin, labels, scan.

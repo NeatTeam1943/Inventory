@@ -1,13 +1,8 @@
--- 0026 and 0027: templates for new parts (issue 141), and many parts from a file (issue 148).
+-- 0027: many parts from a file (issue 148). Templates are in 99_part_templates_test.sql.
 set role authenticated;
 select t.login(t.id('member'));
-select t.eq((select count(*) from inventory_api.item_templates), 5::bigint, 'a first list of templates');
-select t.eq(t.err($$select inventory_api.save_item_template(null, 'ציר', null, '', true, 9)$$), '42501', 'members do not edit templates');
 select t.eq(t.err($$select inventory_api.import_items('[{"name": "x"}]')$$), '42501', 'members do not add parts');
 select t.login(t.id('mentor'));
-select inventory_api.save_item_template(null, ' ציר ', null, 'אורך # מ"מ', true, 9);
-select inventory_api.save_item_template((select id from inventory_api.item_templates where name = 'ציר'), 'ציר', null, 'אורך # מ"מ', false, 9);
-select t.eq((select fields || '/' || active from inventory_api.item_templates where name = 'ציר'), 'אורך # מ"מ/false', 'a mentor adds and changes');
 
 select inventory_api.save_location(null, '', 'ארון ייבוא', null, 'storage', null, null, true, null);
 create function pg_temp.row(p_name text, p_more jsonb default '{}') returns jsonb language sql as

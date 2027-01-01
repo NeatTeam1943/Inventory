@@ -1,0 +1,37 @@
+/* ---------- templates for new parts: the questions, and where mentors edit them */
+.template-fields > :last-child { margin-bottom: .5rem; }
+
+.templates { margin-top: 1.5rem; }
+.template-card { padding: .7rem 1rem .8rem; }
+.template-card.hidden-one > :not(.actions) { opacity: .6; }
+.template-head { display: flex; align-items: center; gap: .5rem; }
+.template-head strong { font-size: 1.02rem; font-weight: 600; }
+.template-example { margin-top: .15rem; font-size: .9rem; }
+.move-buttons { display: inline-flex; margin-inline-start: auto; }
+.move-buttons button.icon, .field-editor-head > button.icon { min-width: 36px; min-height: 36px; padding: .2rem; justify-content: center; color: var(--muted); }
+
+.modal:has(.template-editor) { width: min(900px, 100%); }
+.template-editor h3 { margin: .4rem 0 .5rem; font-size: .98rem; font-weight: 600; }
+.template-active { margin: .9rem 0 .3rem; }
+.template-preview { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); padding: .5rem .9rem .8rem; margin-top: .8rem; }
+.template-result { display: flex; flex-direction: column; gap: .15rem; border-top: 1px solid var(--line); padding-top: .55rem; }
+.template-result strong { font-weight: 600; overflow-wrap: anywhere; }
+@media (min-width: 801px) {
+  .template-editor { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+  .template-preview { position: sticky; top: 3rem; margin-top: 0; }
+}
+
+.field-editor { border: 1px solid var(--line-strong); border-radius: var(--radius); margin-bottom: .5rem; }
+.field-editor.open { border-color: var(--accent); }
+.field-editor-head { display: flex; align-items: center; padding: .15rem .3rem; }
+.field-editor-name { flex: 1; min-width: 0; border: 0; background: none; flex-direction: column; align-items: flex-start; gap: 0; text-align: start; padding: .35rem .5rem; }
+.field-editor-name > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.field-editor-name strong { font-weight: 600; }
+.field-editor-name small { font-weight: 400; }
+.field-editor-body { padding: .3rem .8rem .8rem; }
+.field-editor-ticks { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; margin-bottom: .5rem; }
+.field-editor-ticks .check { white-space: normal; flex-shrink: 1; }
+.option-chip { display: inline-flex; align-items: center; gap: .1rem; border: 1px solid var(--line-strong); background: var(--surface); padding-block: 0; padding-inline-end: .1rem; }
+.option-chip button.icon { font-size: .8rem; padding: .4rem .5rem; color: var(--muted); }
+.option-add { display: flex; gap: .4rem; }
+.option-chips { min-height: 2rem; }   /* the first answer doesn't push the button that is being pressed */
