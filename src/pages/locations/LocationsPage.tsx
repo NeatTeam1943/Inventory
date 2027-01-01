@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Empty } from '../../components/ui';
 import { fmtPieces } from '../../lib/format';
@@ -10,7 +10,8 @@ import { LocationEditor } from './editor/LocationEditor';
 import { PlaceCard, type PlacesTree } from './PlaceCard';
 
 export function LocationsPage() {
-  const { locations, can } = useSession();
+  const { locations, can, followPlaces } = useSession();
+  useEffect(followPlaces, [followPlaces]);   // the amounts, also after a tick in a checklist or a move on a part's page
   const [showInactive, setShowInactive] = useState(false);
   const [creating, setCreating] = useState(false);
   const [open, setOpen] = useState<number[]>([]);
