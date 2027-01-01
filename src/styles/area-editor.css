@@ -16,3 +16,16 @@
 }
 /* the hint changes when an area is picked: same height, so the photo doesn't jump under the finger */
 .area-side > small { min-height: 3.9em; }
+
+/* zooming into the photo while marking (issue 142): a hidden copy of the photo keeps the frame's size,
+   and the photo that is drawn on grows inside the frame */
+.photo-zoom .locimg { display: block; margin-inline: auto; }
+.zoom-size { visibility: hidden; }
+.zoom-frame { --rim: 0px; position: absolute; inset: 0; touch-action: none; }
+.zoom-frame.on { --rim: 14px; overflow: auto; overscroll-behavior: contain; border-radius: var(--radius); background: var(--surface-2); }
+.zoom-photo { padding: var(--rim); }   /* room for the handles of an area at the edge of the photo */
+.area-editor .zoom-photo .locimg { width: 100%; }
+.area-editor .zoom-photo .locimg img { width: 100%; max-width: none; max-height: none; }
+.zoom-bar { display: flex; align-items: center; gap: .5rem; min-height: 2.6rem; padding: .3rem 0; }
+.zoom-bar button:not(.link) { min-width: 2.4rem; justify-content: center; font-size: 1.1rem; line-height: 1.2; padding: .3rem .5rem; }
+.area-editor .zoom-bar small { margin: 0; }
