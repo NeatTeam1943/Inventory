@@ -10,6 +10,7 @@ import { ItemFields } from './ItemFields';
 import { JustSaved } from './JustSaved';
 import { TemplatePicker } from './TemplatePicker';
 import { useItemDraft, type Previous } from './useItemDraft';
+import { useItemTemplate } from './useItemTemplate';
 
 export function ItemEditPage() {
   const params = useParams();
@@ -18,6 +19,12 @@ export function ItemEditPage() {
   const { can } = useSession();
   const { draft, set, save, home, setHome, previous, visit } = useItemDraft(id);
   const { busy, error, run } = useAction();
+  const template = useItemTemplate(visit, draft.name ?? '', set);
+
+  const checkAndRun = async (action: () => Promise<void>) => {
+    const { missing } = template;
+    if (missing.length === 0 || await ask({ title: `לא מילאת: ${missing.join(', ')}`, note: 'לשמור את החלק בכל זאת?', yes: 'שמירה בכל זאת' })) run(action);
+  };
 
   const saveAndGo = async () => {
     const savedId = await save();
@@ -36,17 +43,17 @@ export function ItemEditPage() {
       <h1>{id ? 'עריכת חלק' : 'חלק חדש'}</h1>
       {previous && <JustSaved part={previous} />}
       {!id && <p><Link className="button" to="/item/import">הוספת הרבה חלקים מאקסל</Link></p>}
-      {!id && <TemplatePicker visit={visit} set={set} />}
+      {!id && <TemplatePicker {...template} />}
       <ItemFields key={id ?? visit} draft={draft} set={set} focusName={previous !== null} />
       {!id && <PlacePicker label="איפה הוא גר (הבית, לא חובה)" value={home} onChange={setHome} kinds={['storage']} />}
       <ErrorBox error={error} />
       <div className="actions">
-        <button className="primary" disabled={busy || !draft.name || !draft.item_type_id} onClick={() => run(saveAndGo)}>שמירה</button>
+        <button className="primary" disabled={busy || !draft.name || !draft.item_type_id} onClick={() => checkAndRun(saveAndGo)}>שמירה</button>
         {id && can('inventory.manage') && (
           <button className="danger" disabled={busy}
             onClick={async () => await ask({ title: 'למחוק את החלק?', note: 'אפשר רק כשאין לו מלאי.', yes: 'מחיקה', danger: true }) && run(() => api.deleteItem(id), () => nav('/'))}>מחיקה</button>
         )}
-        {!id && <button disabled={busy || !draft.name || !draft.item_type_id} onClick={() => run(saveAndNext)}>שמירה וחלק חדש</button>}
+        {!id && <button disabled={busy || !draft.name || !draft.item_type_id} onClick={() => checkAndRun(saveAndNext)}>שמירה וחלק חדש</button>}
       </div>
       <HomesEditor itemId={id} />
     </div>

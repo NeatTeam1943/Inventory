@@ -19,7 +19,7 @@ Teamlay = team + מלאי. המלאי של Neat Team 1943 (וגם FTC 17056).
 הבית הוא הארון שהחלק שייך אליו. המיקום הנוכחי הוא איפה הוא באמת עכשיו (רובוט, טוט לתחרות).
 כשהם שונים, החלק "מחוץ למקום", עם תאריך חזרה. "החזרה למקום" מחזירה אותו לבית שלו.
 
-### הרשאות (ניהול → הרשאות לפי תפקיד; אפשר לשנות באתר)
+### הרשאות (הגדרות → מתקדם → הרשאות לפי תפקיד; אפשר לשנות באתר)
 
 | הרשאה | מה | ברירת מחדל |
 |---|---|---|
@@ -75,11 +75,12 @@ supabase/migrations/0019_area_labels.sql  מה כתוב על אזור בתמונ
 supabase/migrations/0022_boxes_lost_delete.sql  צ'קליסט: הסרת ארגז, ארגז שלא נלקח, חלק שאבד ונמצא, ומחיקה בכל שלב
 supabase/migrations/0023_unit_weight_in_list.sql  משקל יחידה ברשימת החלקים, כדי להראות גרמים וקילוגרמים
 supabase/migrations/0025_pack_from_drawers.sql    סימון בצ'קליסט לוקח גם מהמגירות שבתוך הארון, וביטול מחזיר כל יחידה לאן שהייתה
-supabase/migrations/0026_item_templates.sql       תבניות לחלק חדש (עורכים בניהול)
+supabase/migrations/0026_item_templates.sql       תבניות לחלק חדש (עורכים בהגדרות)
 supabase/migrations/0027_import_items.sql         הוספת הרבה חלקים מקובץ אקסל, הכול או כלום
+supabase/migrations/0028_part_templates.sql       תבניות עם רשימת שדות (במקום טקסט עם פסיקים), מחיקה וסדר
 supabase/tests/                          בדיקות SQL
 src/App.tsx                              הדפים והכתובות שלהם
-src/pages/                               תיקייה לכל דף: parts, item, import (אקסל), locations, packing, people, admin, labels, scan.
+src/pages/                               תיקייה לכל דף: parts, item, import (אקסל), locations, packing, people, settings, labels, scan.
                                          בכל תיקייה הדף עצמו, החלקים שלו, והלוגיקה שלו ב-hooks (use….ts)
 src/components/                          מה שמשותף לכמה דפים:
   ui/                                    חלון, שדה, תג, הודעת שגיאה, כפתור "עוד", כפתור חזרה

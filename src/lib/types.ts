@@ -18,8 +18,15 @@ export interface Person {
 export interface Permission { key: string; label: string; grp: string; sort: number; roles: string[] }
 export interface State { id: number; name: string; counts_as_usable: boolean; is_default: boolean; color: string; active: boolean; sort: number }
 export interface ItemType { id: number; name: string; quantity_mode: 'free_edit' | 'move_only'; active: boolean; sort: number }
-/** What a new part of some kind is called, and what to fill for it. `fields` is explained in lib/itemTemplates.ts. */
-export interface ItemTemplate { id: number; name: string; item_type_id: number | null; fields: string; active: boolean; sort: number }
+/** What a new part of some kind is called, and what to fill for it (lib/itemTemplates.ts writes the name). */
+export interface ItemTemplate { id: number; name: string; item_type_id: number | null; fields: TemplateField[]; active: boolean; sort: number }
+export interface TemplateField {
+  label: string; kind: 'text' | 'number' | 'choice';
+  options: string[];   // the ready answers of a choice
+  unit: string;        // a word after the answer
+  in_name: boolean;    // the label is written in the name of the part too, before the answer
+  required: boolean;
+}
 export interface Location {
   id: number; code: string; name: string; description: string | null; kind: Kind; parent_id: number | null;
   team_id: string | null; has_image: boolean; thumb: string | null; active: boolean; count_interval_days: number | null;

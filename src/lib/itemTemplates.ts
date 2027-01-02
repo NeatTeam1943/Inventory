@@ -1,33 +1,51 @@
-import type { ItemTemplate } from './types';
+import type { ItemTemplate, TemplateField } from './types';
 
-// A template is written by mentors as one line of text, for example
-//   הברגה: 10-32 | M3, אורך # אינץ', ראש: אלן | משושה
-// Commas separate the fields. After a colon come the usual answers, separated by |.
-// In the name of a field, # is the place of its value: "# שיניים" is written as "48 שיניים".
+// A template writes the name of a new part from a few short answers, always the same way:
+// "בורג" with הברגה, אורך (אינץ') and ראש gives "בורג 10-32, אורך 1 אינץ', אלן".
 
-const VALUE = '#';
+export const FIELD_KINDS: TemplateField['kind'][] = ['choice', 'number', 'text'];
+export const KIND_LABELS: Record<TemplateField['kind'], string> = { choice: 'בחירה מרשימה', number: 'מספר', text: 'טקסט חופשי' };
 
-export interface TemplateField { label: string; pattern: string; options: string[] }
+export const blankField = (): TemplateField => ({ label: '', kind: 'choice', options: [], unit: '', in_name: false, required: false });
 
+/** What the person is asked: "אורך (אינץ') *". */
+export const askedLabel = ({ label, unit, required }: TemplateField): string =>
+  `${label || 'שדה בלי שם'}${unit && unit !== label ? ` (${unit})` : ''}${required ? ' *' : ''}`;
+
+type Form = Pick<ItemTemplate, 'name' | 'fields'>;
 const clean = (parts: string[]) => parts.map((p) => p.trim()).filter(Boolean);
 
-export const fieldsOf = (template: Pick<ItemTemplate, 'fields'>): TemplateField[] =>
-  clean(template.fields.split(',')).map((text) => {
-    const [name, ...answers] = text.split(':');
-    const pattern = name.trim();
-    return {
-      // what comes after the value is its unit: "אורך # אינץ'" asks for "אורך (אינץ')"
-      label: pattern.replace(/^#\s*/, '').replace(/\s*#\s*(.+)$/, ' ($1)').replace(VALUE, '').trim(),
-      pattern: pattern.includes(VALUE) ? pattern : VALUE,
-      options: clean(answers.join(':').split('|')),
-    };
-  });
-
-/** "בורג 10-32, אורך 1 אינץ', אלן". Fields that were not filled are left out. */
-export function nameFrom(template: Pick<ItemTemplate, 'name' | 'fields'>, values: string[]): string {
-  const filled = fieldsOf(template).map((f, i) => {
+/** Fields that were not filled are left out. */
+export function nameFrom({ name, fields }: Form, values: string[]): string {
+  const filled = fields.map((f, i) => {
     const value = values[i]?.trim();
-    return value ? f.pattern.replace(VALUE, () => value) : '';   // a function: in a plain text $ has a meaning
+    return value ? clean([f.in_name ? f.label : '', value, f.unit]).join(' ') : '';
   });
-  return [template.name, clean(filled).join(', ')].join(' ').trim();
+  return clean([name, clean(filled).join(', ')]).join(' ');
+}
+
+/** A name that the template could write, to show what it does. */
+export const exampleOf = (form: Form): string =>
+  nameFrom(form, form.fields.map((f) => f.options[0] ?? (f.kind === 'number' ? '24' : '…')));
+
+/** The names of the fields that must be filled, and are not. */
+export const missingIn = ({ fields }: Form, values: string[]): string[] =>
+  fields.filter((f, i) => f.required && !values[i]?.trim()).map((f) => f.label);
+
+/** Why it can't be saved yet, or null. The database checks the same. */
+export function problemIn({ name, fields }: Form): string | null {
+  if (!name.trim()) return 'חסר שם לתבנית';
+  if (fields.some((f) => !f.label.trim())) return 'יש שדה בלי שם';
+  const empty = fields.find((f) => f.kind === 'choice' && f.options.length === 0);
+  return empty ? `לשדה ״${empty.label}״ אין עדיין תשובות לבחירה` : null;
+}
+
+/** Adds the answers in the text, separated by commas or lines, without the ones that are there already. */
+export const addOptions = (options: string[], text: string): string[] => [...new Set([...options, ...clean(text.split(/[,\n]/))])];
+
+/** The list with the thing at `at` one place up (-1) or down (1). */
+export function moved<T>(list: T[], at: number, by: -1 | 1): T[] {
+  const next = [...list];
+  [next[at], next[at + by]] = [next[at + by], next[at]];
+  return next;
 }

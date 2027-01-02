@@ -6,7 +6,7 @@ const NEW = '.card input[placeholder="שם מלא"]', MAIL = '.card input[placeh
 const IDO = withText('table.people tbody tr', 'ido@example.com');
 
 export const manage = (can: (perm: string) => boolean): Chapter => ({
-  id: 'manage', name: 'אנשים וניהול', about: 'אישור בקשות, תפקידים והגדרות',
+  id: 'manage', name: 'אנשים והגדרות', about: 'אישור בקשות, תפקידים והרשאות',
   isFor: () => ['users.approve', 'users.edit_membership', 'users.grant_permissions', 'inventory.manage'].some(can),
   steps: [
     ...when(can('users.approve'),
@@ -20,12 +20,12 @@ export const manage = (can: (perm: string) => boolean): Chapter => ({
       { at: withText('.card .primary', 'הוספה'), press: true, title: 'מוסיפים', text: 'כשמאיה תיכנס עם המייל הזה, היא לא תצטרך לחכות לאישור.' },
     ),
     ...when(can('users.grant_permissions'),
-      { page: '/admin', at: '.matrix', title: 'מי יכול לעשות מה', text: 'כל שורה היא הרשאה, וכל עמודה היא תפקיד.' },
+      { page: '/settings/advanced', at: '.matrix', title: 'מי יכול לעשות מה', text: 'כל שורה היא הרשאה, וכל עמודה היא תפקיד.' },
       { at: inside('.matrix tbody tr', 'רשימות אריזה', 'td:nth-child(2)'), press: inside('.matrix tbody tr', 'רשימות אריזה', 'input'), title: 'נותנים הרשאה', text: 'כאן מסמנים ״רשימות אריזה״ לחברי הצוות, ומעכשיו כולם יוכלו לערוך צ׳קליסטים ולהשאיל.' },
       { at: inside('.matrix tbody tr', 'רשימות אריזה', 'td:nth-child(2)'), title: 'נשמר מיד', text: 'השינוי חל על כל מי שבתפקיד הזה. לוחצים שוב כדי לבטל.' },
     ),
     ...when(can('inventory.manage'),
-      { page: '/admin', at: mark('states'), title: 'מצבים וסוגי חלקים', text: 'כאן קובעים אילו מצבים יש, למשל תקול, ואילו חלקים אפשר רק להזיז.' },
+      { page: '/settings/advanced', at: mark('states'), title: 'מצבים וסוגי חלקים', text: 'כאן קובעים אילו מצבים יש, למשל תקול, ואילו חלקים אפשר רק להזיז.' },
     ),
   ],
 });

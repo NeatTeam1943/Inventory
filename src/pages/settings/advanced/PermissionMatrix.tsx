@@ -1,9 +1,9 @@
-import { ErrorBox } from '../../components/ui';
-import { api } from '../../lib/api';
-import { roleLabel, ROLES } from '../../lib/labels';
-import { useSession } from '../../lib/session';
-import { useAction } from '../../lib/useAction';
-import { useLoad } from '../../lib/useLoad';
+import { ErrorBox } from '../../../components/ui';
+import { api } from '../../../lib/api';
+import { roleLabel, ROLES } from '../../../lib/labels';
+import { useSession } from '../../../lib/session';
+import { useAction } from '../../../lib/useAction';
+import { useLoad } from '../../../lib/useLoad';
 
 // the BOM is off the site (issue 77); its tables and permission stay in the database
 const OFF_THE_SITE = 'inventory.bom';

@@ -13,7 +13,7 @@ export const welcome = (can: (perm: string) => boolean): Chapter => ({
     { page: '/away', at: tab('/away'), title: 'מחוץ למקום', text: 'מה שלקחו ועוד לא חזר למקום הקבוע שלו.' + (can('inventory.move') ? ' מכאן גם מחזירים.' : '') },
     { page: '/packing', at: tab('/packing'), title: 'צ׳קליסטים', text: 'רשימות אריזה לתחרויות וליציאות, כדי ששום דבר לא יישכח.' },
     ...when(can('users.approve') || can('users.edit_membership'), { page: '/people', at: tab('/people'), title: 'אנשים', text: 'מי בקבוצה, באיזה צוות ובאיזה תפקיד. כאן גם מאשרים מצטרפים חדשים.' }),
-    ...when(can('inventory.manage') || can('users.grant_permissions'), { page: '/admin', at: tab('/admin'), title: 'ניהול', text: 'ההגדרות של כל האתר, למשל הרשאות וסוגי חלקים.' }),
+    ...when(can('inventory.manage') || can('users.grant_permissions'), { page: '/settings', at: tab('/settings'), title: 'הגדרות', text: 'ההגדרות של כל האתר: תבניות לחלקים חדשים, וב״מתקדם״ הרשאות וסוגי חלקים.' }),
     { page: '/', at: '.top .who', title: 'הכפתורים למעלה', text: 'סריקת תווית, משוב, ההדרכה הזאת, מצב כהה וההגדרות שלכם. בשלבים הבאים עושים את הדברים ממש, צעד אחר צעד.' },
   ],
 });

@@ -1,9 +1,9 @@
-import { ErrorBox, LabelOptions } from '../../components/ui';
-import { api } from '../../lib/api';
-import { AREA_LABELS, areaLabelName } from '../../lib/labels';
-import { useSession } from '../../lib/session';
-import type { AreaLabel } from '../../lib/types';
-import { useAction } from '../../lib/useAction';
+import { ErrorBox, LabelOptions } from '../../../components/ui';
+import { api } from '../../../lib/api';
+import { AREA_LABELS, areaLabelName } from '../../../lib/labels';
+import { useSession } from '../../../lib/session';
+import type { AreaLabel } from '../../../lib/types';
+import { useAction } from '../../../lib/useAction';
 
 // What areas show on photos, for all permanent storage (issues 95, 97). One place can differ, in its own form.
 export function AreaLabelChoice() {
